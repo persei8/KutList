@@ -322,6 +322,180 @@ private Q_SLOTS:
         QCOMPARE(s.unplaced[0].partIndex, 1);
         QVERIFY(s.sheets.empty());
     }
+
+    void preCutDisabledIsUnchanged()
+    {
+        Project p = baseProject(28000, 20700);
+        p.kerf = 32;
+        for (int i = 0; i < 12; ++i) {
+            p.parts.push_back(makePart(2000 + 731 * i % 9000, 1500 + 377 * i % 5000, 1 + i % 3));
+        }
+        const Solution a = Optimizer::optimize(p);
+        p.preCut.maxLength = 5000;
+        p.preCut.maxWidth = 3000;
+        const Solution b = Optimizer::optimize(p);
+        QCOMPARE(a.sheets.size(), b.sheets.size());
+        for (size_t i = 0; i < a.sheets.size(); ++i) {
+            QCOMPARE(a.sheets[i].placements.size(), b.sheets[i].placements.size());
+            for (size_t j = 0; j < a.sheets[i].placements.size(); ++j) {
+                QCOMPARE(a.sheets[i].placements[j].rect, b.sheets[i].placements[j].rect);
+            }
+            QVERIFY(b.sheets[i].roughPanels.empty());
+        }
+        QCOMPARE(b.stats.roughCutCount, 0);
+    }
+
+    void preCutGeometry()
+    {
+        Project p = baseProject(28000, 20700);
+        p.kerf = 32;
+        p.trim = Trim{100, 100, 100, 100};
+        p.preCut.enabled = true;
+        for (int i = 0; i < 14; ++i) {
+            p.parts.push_back(makePart(2500 + 611 * i % 9000, 1500 + 433 * i % 4500, 1 + i % 3));
+        }
+        const Solution s = Optimizer::optimize(p);
+        QVERIFY(s.unplaced.empty());
+        verifyGeometry(p, s);
+        QVERIFY(s.stats.roughCutCount > 0);
+        const Length gap = p.preCut.gap();
+        QCOMPARE(gap, Length(85));
+        for (const auto &sh : s.sheets) {
+            QVERIFY(!sh.roughPanels.empty());
+            // Every panel fits on the table saw, unless it is a single oversized part.
+            for (const Rect &panel : sh.roughPanels) {
+                QVERIFY(sh.usable.contains(panel));
+                if (!p.preCut.fits(panel.w, panel.h)) {
+                    int inside = 0;
+                    for (const auto &pl : sh.placements) {
+                        inside += panel.contains(pl.rect) ? 1 : 0;
+                    }
+                    QCOMPARE(inside, 1);
+                }
+            }
+            // Every part lies in exactly one panel.
+            for (const auto &pl : sh.placements) {
+                int n = 0;
+                for (const Rect &panel : sh.roughPanels) {
+                    n += panel.contains(pl.rect) ? 1 : 0;
+                }
+                QCOMPARE(n, 1);
+            }
+            bool fineSeen = false;
+            for (const Cut &c : sh.cuts) {
+                if (c.rough) {
+                    // Rough cuts come before all panel cuts.
+                    QVERIFY2(!fineSeen, "rough cut after a fine cut");
+                    QCOMPARE(c.panel, -1);
+                    // Nothing within the rough gap next to the cut.
+                    const Rect gapRect = c.vertical ? Rect{c.x, c.y, gap, c.length} : Rect{c.x, c.y, c.length, gap};
+                    for (const auto &pl : sh.placements) {
+                        QVERIFY2(!gapRect.intersects(pl.rect), "part inside a rough gap");
+                    }
+                    for (const Rect &panel : sh.roughPanels) {
+                        QVERIFY2(!gapRect.intersects(panel), "panel inside a rough gap");
+                    }
+                    continue;
+                }
+                if (c.panel >= 0) {
+                    fineSeen = true;
+                    // Fine cuts stay within their panel.
+                    const Rect &panel = sh.roughPanels[c.panel];
+                    const Rect line = c.vertical ? Rect{c.x, c.y, 0, c.length} : Rect{c.x, c.y, c.length, 0};
+                    QVERIFY(line.x >= panel.x && line.x + line.w <= panel.x + panel.w);
+                    QVERIFY(line.y >= panel.y && line.y + line.h <= panel.y + panel.h);
+                }
+            }
+        }
+        QVERIFY(s.stats.toleranceArea > 0);
+    }
+
+    void preCutOversizedPart()
+    {
+        Project p = baseProject(28000, 20700);
+        p.preCut.enabled = true;
+        p.parts.push_back(makePart(20000, 6000)); // larger than 1500 x 800 mm
+        const Solution s = Optimizer::optimize(p);
+        QVERIFY(s.unplaced.empty());
+        QCOMPARE(s.stats.oversizedCount, 1);
+    }
+
+    void fenceChangesObjective()
+    {
+        Project p = baseProject(28000, 20700);
+        p.kerf = 32;
+        p.options.objective = Objective::MinimizeFenceChanges;
+        p.parts.push_back(makePart(6000, 4000, 6));
+        p.parts.push_back(makePart(4000, 3000, 5));
+        const Solution s = Optimizer::optimize(p);
+        QVERIFY(s.unplaced.empty());
+        verifyGeometry(p, s);
+        QVERIFY(s.stats.fenceSettings > 0);
+        p.options.objective = Objective::MinimizeWaste;
+        const Solution w = Optimizer::optimize(p);
+        QVERIFY(s.sheets.size() <= w.sheets.size());
+        QVERIFY(s.stats.fenceSettings <= w.stats.fenceSettings);
+    }
+
+    void geneticSearchIsDeterministic()
+    {
+        Project p = baseProject(28000, 20700);
+        p.kerf = 32;
+        p.options.generations = 10;
+        for (int i = 0; i < 15; ++i) {
+            p.parts.push_back(makePart(1500 + 517 * i % 7000, 900 + 233 * i % 4000, 1 + i % 3));
+        }
+        Optimizer::Control one;
+        one.threads = 1;
+        Optimizer::Control four;
+        four.threads = 4;
+        const Solution a = Optimizer::optimize(p, one);
+        const Solution b = Optimizer::optimize(p, four);
+        QCOMPARE(a.sheets.size(), b.sheets.size());
+        for (size_t i = 0; i < a.sheets.size(); ++i) {
+            QCOMPARE(a.sheets[i].placements.size(), b.sheets[i].placements.size());
+            for (size_t j = 0; j < a.sheets[i].placements.size(); ++j) {
+                QCOMPARE(a.sheets[i].placements[j].rect, b.sheets[i].placements[j].rect);
+            }
+        }
+        verifyGeometry(p, a);
+        p.options.generations = 0;
+        const Solution c = Optimizer::optimize(p, one);
+        QVERIFY(a.stats.sheetArea <= c.stats.sheetArea);
+    }
+
+    void costs()
+    {
+        Project p = baseProject(28000, 20700);
+        Material m;
+        m.id = QStringLiteral("m");
+        m.name = QStringLiteral("Board");
+        m.pricePerSquareMetre = 10.0;
+        p.materials.push_back(m);
+        p.sheets[0].materialId = m.id;
+        EdgeBand b;
+        b.id = QStringLiteral("b");
+        b.name = QStringLiteral("Band");
+        b.pricePerMetre = 0.5;
+        p.edgeBands.push_back(b);
+        Part pt = makePart(10000, 5000);
+        pt.materialId = m.id;
+        pt.edges[EdgeL1] = b.id;
+        pt.edges[EdgeL2] = b.id;
+        p.parts.push_back(pt);
+        const Solution s = Optimizer::optimize(p);
+        QVERIFY(s.stats.hasCost);
+        QVERIFY(qAbs(s.stats.materialCost - 2.8 * 2.07 * 10.0) < 1e-9);
+        QVERIFY(qAbs(s.stats.edgeBandCost - 2 * 1.0 * 0.5) < 1e-9);
+    }
+
+    void panelLabels()
+    {
+        QCOMPARE(panelLabel(0), QStringLiteral("A"));
+        QCOMPARE(panelLabel(25), QStringLiteral("Z"));
+        QCOMPARE(panelLabel(26), QStringLiteral("AA"));
+        QCOMPARE(panelLabel(27), QStringLiteral("AB"));
+    }
 };
 
 QTEST_GUILESS_MAIN(OptimizerTest)

@@ -53,6 +53,7 @@ struct KUTLISTCORE_EXPORT EdgeBand {
     Length allowance = 0; ///< machining allowance (e.g. for flush trimming), added back on banded edges
     Length height = 0; ///< band height, optional
     QString color; ///< display colour, "#rrggbb" or empty
+    double pricePerMetre = 0.0; ///< optional, 0 = unknown
 
     bool operator==(const EdgeBand &) const = default;
 };
@@ -89,6 +90,7 @@ struct KUTLISTCORE_EXPORT Part {
 enum class Objective {
     MinimizeWaste, ///< fewest sheets / least waste, then large offcuts
     MinimizeCuts, ///< fewest cuts and shortest total cut length
+    MinimizeFenceChanges, ///< fewest different fence settings at the saw
 };
 
 KUTLISTCORE_EXPORT QString objectiveToString(Objective o);
@@ -111,9 +113,35 @@ struct KUTLISTCORE_EXPORT Options {
     bool considerGrain = true;
     int timeLimitMs = 2000;
     int randomRuns = 200; ///< number of random permutations tried in addition to sorted orders
+    int generations = 30; ///< generations of the genetic improvement search, 0 = off
     quint32 seed = 1;
 
     bool operator==(const Options &) const = default;
+};
+
+/// Pre-cutting of sheets that are too large for the table saw. Pieces larger
+/// than the limit are first divided with a rough cut (e.g. a circular hand
+/// saw); the rough gap allows for the hand saw's kerf plus its inaccuracy on
+/// both sides. The limit applies in both orientations.
+struct KUTLISTCORE_EXPORT PreCut {
+    bool enabled = false;
+    Length maxLength = 15000; ///< 1500 mm
+    Length maxWidth = 8000; ///< 800 mm
+    Length kerf = 25; ///< kerf of the hand saw, 2.5 mm
+    Length tolerance = 30; ///< inaccuracy of a rough cut, 3 mm, on each side
+
+    /// Material lost to one rough cut.
+    Length gap() const
+    {
+        return kerf + 2 * tolerance;
+    }
+    /// True if a piece of the given size can be handled on the table saw.
+    bool fits(Length a, Length b) const
+    {
+        return (a <= maxLength && b <= maxWidth) || (a <= maxWidth && b <= maxLength);
+    }
+
+    bool operator==(const PreCut &) const = default;
 };
 
 /// Trim (edge clean-up cut) per sheet edge.
@@ -127,7 +155,7 @@ struct KUTLISTCORE_EXPORT Trim {
 };
 
 struct KUTLISTCORE_EXPORT Project {
-    static constexpr int FormatVersion = 1;
+    static constexpr int FormatVersion = 2;
 
     QString name;
     Unit unit = Unit::Millimetre;
@@ -136,6 +164,8 @@ struct KUTLISTCORE_EXPORT Project {
     bool subtractEdgeThickness = true; ///< project-wide default, can be switched off per part
     Length defaultAllowance = 10; ///< default machining allowance for new edge band types (1 mm)
     Options options;
+    PreCut preCut;
+    QString currency = QStringLiteral("€");
     std::vector<Material> materials;
     std::vector<EdgeBand> edgeBands;
     std::vector<StockSheet> sheets;

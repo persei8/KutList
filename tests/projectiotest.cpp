@@ -56,6 +56,33 @@ private Q_SLOTS:
         QVERIFY(ProjectIO::deserialize(R"({"format":"kutlist","version":1})").ok);
     }
 
+    void version1HasPreCutDisabled()
+    {
+        const auto r = ProjectIO::load(QStringLiteral(KUTLIST_TEST_DATA "/cabinet.kutlist"));
+        QVERIFY(r.ok);
+        QVERIFY(!r.project.preCut.enabled);
+        QCOMPARE(r.project.preCut.maxLength, Length(15000));
+    }
+
+    void preCutRoundTrip()
+    {
+        Project p;
+        p.preCut.enabled = true;
+        p.preCut.maxLength = 12000;
+        p.preCut.maxWidth = 6000;
+        p.preCut.kerf = 20;
+        p.preCut.tolerance = 15;
+        p.options.objective = Objective::MinimizeFenceChanges;
+        p.options.generations = 7;
+        EdgeBand b;
+        b.id = QStringLiteral("b");
+        b.pricePerMetre = 0.25;
+        p.edgeBands.push_back(b);
+        const auto r = ProjectIO::fromJson(ProjectIO::toJson(p));
+        QVERIFY(r.ok);
+        QVERIFY(r.project == p);
+    }
+
     void decimalsAreKept()
     {
         Project p;

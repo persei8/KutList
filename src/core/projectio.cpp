@@ -65,8 +65,18 @@ QJsonObject toJson(const Project &p)
     opt[QStringLiteral("considerGrain")] = p.options.considerGrain;
     opt[QStringLiteral("timeLimitMs")] = p.options.timeLimitMs;
     opt[QStringLiteral("randomRuns")] = p.options.randomRuns;
+    opt[QStringLiteral("generations")] = p.options.generations;
     opt[QStringLiteral("seed")] = static_cast<qint64>(p.options.seed);
     root[QStringLiteral("options")] = opt;
+
+    QJsonObject pre;
+    pre[QStringLiteral("enabled")] = p.preCut.enabled;
+    pre[QStringLiteral("maxLength")] = len(p.preCut.maxLength);
+    pre[QStringLiteral("maxWidth")] = len(p.preCut.maxWidth);
+    pre[QStringLiteral("kerf")] = len(p.preCut.kerf);
+    pre[QStringLiteral("tolerance")] = len(p.preCut.tolerance);
+    root[QStringLiteral("preCut")] = pre;
+    root[QStringLiteral("currency")] = p.currency;
 
     QJsonArray materials;
     for (const auto &m : p.materials) {
@@ -93,6 +103,9 @@ QJsonObject toJson(const Project &p)
         }
         if (!e.color.isEmpty()) {
             o[QStringLiteral("color")] = e.color;
+        }
+        if (e.pricePerMetre > 0) {
+            o[QStringLiteral("pricePerMetre")] = e.pricePerMetre;
         }
         bands.append(o);
     }
@@ -167,7 +180,7 @@ LoadResult fromJson(const QJsonObject &root)
         r.error = QStringLiteral("The file was written by a newer version of KutList.");
         return r;
     }
-    // Future migrations from older versions go here.
+    // Version 1 files have no pre-cut settings; the defaults (disabled) apply.
 
     Project &p = r.project;
     p.name = root.value(QStringLiteral("name")).toString();
@@ -190,7 +203,19 @@ LoadResult fromJson(const QJsonObject &root)
     p.options.considerGrain = opt.value(QStringLiteral("considerGrain")).toBool(defaults.considerGrain);
     p.options.timeLimitMs = opt.value(QStringLiteral("timeLimitMs")).toInt(defaults.timeLimitMs);
     p.options.randomRuns = opt.value(QStringLiteral("randomRuns")).toInt(defaults.randomRuns);
+    p.options.generations = opt.value(QStringLiteral("generations")).toInt(defaults.generations);
     p.options.seed = static_cast<quint32>(opt.value(QStringLiteral("seed")).toInteger(defaults.seed));
+
+    if (root.contains(QStringLiteral("preCut"))) {
+        const QJsonObject pre = root.value(QStringLiteral("preCut")).toObject();
+        const PreCut d;
+        p.preCut.enabled = pre.value(QStringLiteral("enabled")).toBool(false);
+        p.preCut.maxLength = readLen(pre, "maxLength", d.maxLength);
+        p.preCut.maxWidth = readLen(pre, "maxWidth", d.maxWidth);
+        p.preCut.kerf = readLen(pre, "kerf", d.kerf);
+        p.preCut.tolerance = readLen(pre, "tolerance", d.tolerance);
+    }
+    p.currency = root.value(QStringLiteral("currency")).toString(p.currency);
 
     for (const QJsonValue &v : root.value(QStringLiteral("materials")).toArray()) {
         const QJsonObject o = v.toObject();
@@ -217,6 +242,7 @@ LoadResult fromJson(const QJsonObject &root)
         e.allowance = readLen(o, "allowance");
         e.height = readLen(o, "height");
         e.color = o.value(QStringLiteral("color")).toString();
+        e.pricePerMetre = o.value(QStringLiteral("pricePerMetre")).toDouble(0.0);
         p.edgeBands.push_back(e);
     }
 

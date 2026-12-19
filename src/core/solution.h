@@ -57,6 +57,9 @@ struct Cut {
     bool vertical = false; ///< true: cut runs along y (constant x); false: along x (constant y)
     int level = 0; ///< depth in the cut tree; 0 = trim and first cuts
     bool trim = false; ///< edge trim cut
+    bool rough = false; ///< pre-cut with the hand saw (see PreCut)
+    Length offset = 0; ///< distance from the reference edge of the piece being cut (fence setting)
+    int panel = -1; ///< index into SheetLayout::roughPanels for cuts inside a pre-cut panel
 };
 
 struct SheetLayout {
@@ -67,6 +70,9 @@ struct SheetLayout {
     std::vector<Placement> placements;
     std::vector<Cut> cuts;
     std::vector<Rect> offcuts; ///< remaining free rectangles
+    /// Pieces produced by the rough cuts that are then cut on the table saw
+    /// (labelled A, B, C, ...). Empty if no pre-cut was needed.
+    std::vector<Rect> roughPanels;
 
     Area partsArea() const;
     Area offcutArea() const;
@@ -92,11 +98,22 @@ struct Statistics {
     int cutCount = 0;
     Length cutLength = 0;
     std::map<QString, Length> edgeBandLength; ///< finished edge length per edge band id
+    int roughCutCount = 0;
+    Length roughCutLength = 0;
+    Area toleranceArea = 0; ///< area lost to the extra width of rough cuts
+    int oversizedCount = 0; ///< placed part instances larger than the table saw limit
+    int fenceSettings = 0; ///< number of distinct fence settings over all cuts
+    double materialCost = 0.0; ///< used sheets times material price
+    double edgeBandCost = 0.0;
+    bool hasCost = false; ///< any price was set
     double usage() const
     {
         return sheetArea > 0 ? double(partsArea) / double(sheetArea) : 0.0;
     }
 };
+
+/// Label of a rough panel: A, B, ..., Z, AA, AB, ...
+KUTLISTCORE_EXPORT QString panelLabel(int index);
 
 struct Solution {
     std::vector<SheetLayout> sheets;

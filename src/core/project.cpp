@@ -35,12 +35,26 @@ Grain grainFromString(const QString &s)
 
 QString objectiveToString(Objective o)
 {
-    return o == Objective::MinimizeCuts ? QStringLiteral("minCuts") : QStringLiteral("minWaste");
+    switch (o) {
+    case Objective::MinimizeCuts:
+        return QStringLiteral("minCuts");
+    case Objective::MinimizeFenceChanges:
+        return QStringLiteral("minFenceChanges");
+    case Objective::MinimizeWaste:
+        break;
+    }
+    return QStringLiteral("minWaste");
 }
 
 Objective objectiveFromString(const QString &s)
 {
-    return s == QLatin1String("minCuts") ? Objective::MinimizeCuts : Objective::MinimizeWaste;
+    if (s == QLatin1String("minCuts")) {
+        return Objective::MinimizeCuts;
+    }
+    if (s == QLatin1String("minFenceChanges")) {
+        return Objective::MinimizeFenceChanges;
+    }
+    return Objective::MinimizeWaste;
 }
 
 QString firstCutToString(FirstCut f)
