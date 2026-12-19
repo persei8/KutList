@@ -12,14 +12,14 @@ Kirigami.Page {
 
     required property Kirigami.Action undoAction
     required property Kirigami.Action redoAction
+    required property Kirigami.Action mainMenuAction
+    // Show the main menu here only when the cutting plan page is not visible.
+    property bool showMainMenu: false
 
     title: i18nc("@title:window input side of the main window", "Input")
     padding: 0
 
-    actions: [
-        undoAction,
-        redoAction
-    ]
+    actions: showMainMenu ? [undoAction, redoAction, mainMenuAction] : [undoAction, redoAction]
 
     header: QQC2.TabBar {
         id: tabBar

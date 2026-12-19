@@ -14,6 +14,7 @@ Kirigami.ScrollablePage {
     required property Kirigami.Action workshopAction
     required property Kirigami.Action exportPdfAction
     required property Kirigami.Action settingsAction
+    required property Kirigami.Action mainMenuAction
     property real zoom: 1.0
 
     title: i18nc("@title:window result side of the main window", "Cutting Plan")
@@ -81,18 +82,18 @@ Kirigami.ScrollablePage {
     readonly property Kirigami.Action stockAction: Kirigami.Action {
         text: i18nc("@action:button", "Take Offcuts into Stock…")
         icon.name: "archive-insert"
-        displayHint: Kirigami.DisplayHint.AlwaysHide
+        displayHint: Kirigami.DisplayHint.IconOnly
         enabled: ProjectController.hasSolution && !ProjectController.solutionOutdated && !ProjectController.busy
         onTriggered: stockDialog.open()
     }
     readonly property Kirigami.Action cutOrderAction: Kirigami.Action {
         text: i18nc("@action:button", "Show Cut Order")
         icon.name: "format-list-ordered"
+        displayHint: Kirigami.DisplayHint.IconOnly
         checkable: true
-        displayHint: Kirigami.DisplayHint.AlwaysHide
     }
 
-    actions: [optimizeAction, goalMenu, firstCutMenu, settingsAction, cancelAction, workshopAction, exportPdfAction, zoomInAction, zoomOutAction, cutOrderAction, stockAction]
+    actions: [optimizeAction, goalMenu, firstCutMenu, settingsAction, cancelAction, workshopAction, exportPdfAction, mainMenuAction]
 
     Kirigami.PromptDialog {
         id: stockDialog
@@ -164,10 +165,24 @@ Kirigami.ScrollablePage {
             }
         }
 
-        StatisticsBar {
+        // Statistics on the left, tools for viewing the plan on the right.
+        RowLayout {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.largeSpacing
             visible: ProjectController.hasSolution
+            spacing: Kirigami.Units.largeSpacing
+
+            StatisticsBar {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+            }
+
+            Kirigami.ActionToolBar {
+                Layout.alignment: Qt.AlignTop
+                Layout.preferredWidth: maximumContentWidth
+                Layout.maximumWidth: maximumContentWidth
+                actions: [page.cutOrderAction, page.stockAction, page.zoomOutAction, page.zoomInAction]
+            }
         }
 
         Kirigami.Separator {

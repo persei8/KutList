@@ -253,9 +253,14 @@ Kirigami.ApplicationWindow {
         onTriggered: root.close()
     }
 
-    globalDrawer: Kirigami.GlobalDrawer {
-        isMenu: !Kirigami.Settings.isMobile
-        actions: [newAction, openAction, recentAction, saveAction, saveAsAction, separator1, importAction, importSheetsAction, exportAction, separator2, undoAction, redoAction, separator3, workshopAction, settingsAction, aboutAction, quitAction]
+    // Main menu as a hamburger button at the right end of the toolbar,
+    // like other KDE applications (no global drawer on the left).
+    Kirigami.Action {
+        id: mainMenuAction
+        text: i18nc("@action:button", "Main Menu")
+        icon.name: "application-menu"
+        displayHint: Kirigami.DisplayHint.IconOnly | Kirigami.DisplayHint.KeepVisible
+        children: [newAction, openAction, recentAction, saveAction, saveAsAction, separator1, importAction, importSheetsAction, exportAction, separator2, undoAction, redoAction, separator3, workshopAction, settingsAction, aboutAction, quitAction]
     }
 
     Instantiator {
@@ -294,6 +299,8 @@ Kirigami.ApplicationWindow {
         }
         undoAction: undoAction
         redoAction: redoAction
+        mainMenuAction: mainMenuAction
+        showMainMenu: !root.pageStack.wideMode
     }
 
     ResultPage {
@@ -303,6 +310,7 @@ Kirigami.ApplicationWindow {
         workshopAction: workshopAction
         exportPdfAction: exportPdfAction
         settingsAction: settingsAction
+        mainMenuAction: mainMenuAction
     }
 
     footer: Kirigami.InlineMessage {
