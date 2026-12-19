@@ -303,7 +303,7 @@ Kirigami.ScrollablePage {
                         barIndex: barDelegate.index
                         textColor: Kirigami.Theme.textColor
                         highlightColor: Kirigami.Theme.highlightColor
-                        fontPixelSize: Math.max(8, Kirigami.Theme.smallFont.pixelSize > 0 ? Kirigami.Theme.smallFont.pixelSize : 11)
+                        fontPixelSize: 11 // fixed: theme fonts differ a lot between platforms
                     }
                 }
             }
@@ -374,7 +374,7 @@ Kirigami.ScrollablePage {
                     textColor: Kirigami.Theme.textColor
                     highlightColor: Kirigami.Theme.highlightColor
                     backgroundColor: Kirigami.Theme.backgroundColor
-                    fontPixelSize: Math.max(8, Kirigami.Theme.smallFont.pixelSize > 0 ? Kirigami.Theme.smallFont.pixelSize : 11)
+                    fontPixelSize: 11 // fixed: theme fonts differ a lot between platforms
                     showCutOrder: cutOrderAction.checked
 
                     QQC2.ToolTip.visible: hoverText.length > 0

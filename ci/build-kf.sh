@@ -16,7 +16,10 @@ FLAGS=(
     -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_PREFIX_PATH="$PREFIX;${CMAKE_PREFIX_PATH:-}"
     -DBUILD_TESTING=OFF -DBUILD_QCH=OFF -DBUILD_PYTHON_BINDINGS=OFF
     -DWITH_X11=OFF -DWITH_WAYLAND=OFF -DKWINDOWSYSTEM_X11=OFF -DKWINDOWSYSTEM_WAYLAND=OFF
-    -DUSE_DBUS=OFF -DKCONFIG_USE_DBUS=OFF -DUSE_BreezeIcons=OFF
+    -DUSE_DBUS=OFF -DKCONFIG_USE_DBUS=OFF
+    # Breeze icons compiled into a library that KIconThemes links: the app has
+    # its icons wherever it runs (AppImage, macOS).
+    -DUSE_BreezeIcons=ON -DWITH_ICON_GENERATION=OFF -DSKIP_INSTALL_ICONS=ON
     -DWITH_DMTX=OFF -DWITH_ZXING=OFF -DWITH_MULTIMEDIA=OFF -DWITH_QUICK=OFF
 )
 
@@ -33,7 +36,7 @@ build() {
 }
 
 for fw in extra-cmake-modules kcoreaddons ki18n kconfig kguiaddons kcolorscheme karchive \
-          kwidgetsaddons kwindowsystem kcrash kiconthemes kirigami prison; do
+          kwidgetsaddons kwindowsystem kcrash breeze-icons kiconthemes kirigami prison; do
     build "$fw" "v$KF_VERSION"
 done
 if [ "$(uname -s)" = Linux ]; then
