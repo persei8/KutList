@@ -20,10 +20,11 @@ a hand saw, offcut stock and a workshop mode that guides you cut by cut.
 
 ## Installing
 
-Release builds will be attached to the [releases](https://github.com/persei8/KutList/releases):
+Release builds are attached to the [releases](https://github.com/persei8/KutList/releases):
 
 - **Linux:** Flatpak bundle, install with `flatpak install --user KutList-*.flatpak`
-  (needs the `org.kde.Platform` runtime from Flathub)
+  (needs the `org.kde.Platform` runtime from Flathub), or the AppImage: `chmod +x KutList-*.AppImage`
+  and start it. `ARGV0=kutlist-cli ./KutList-*.AppImage` runs the command line tool.
 - **Windows:** zip archive, unpack and start `bin/kutlist.exe`
 - **macOS (Apple Silicon):** dmg; the app is not signed, so open it the first time with
   right-click → Open

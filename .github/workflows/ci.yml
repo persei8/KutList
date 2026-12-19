@@ -150,10 +150,58 @@ jobs:
           manifest-path: packaging/io.github.persei8.KutList.json
           cache-key: flatpak-builder-${{ github.sha }}
 
+  appimage:
+    name: AppImage
+    # Ubuntu 22.04 (glibc 2.35), so that the AppImage runs on older distributions too.
+    runs-on: ubuntu-22.04
+    env:
+      CC: gcc-12
+      CXX: g++-12
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ninja-build gcc-12 g++-12 gettext libqrencode-dev \
+            libgl-dev libegl-dev libxkbcommon-dev libxkbcommon-x11-0 libfontconfig1-dev libfreetype-dev \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 \
+            libxcb-xinerama0 libxcb-shape0 libxcb-randr0 libxcb-xkb1 \
+            libwayland-client0 libwayland-cursor0 libwayland-egl1
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.*'
+          cache: true
+      - uses: actions/cache@v6
+        id: kf-cache
+        with:
+          path: ${{ github.workspace }}/kf
+          key: kf6-6.33.0-addons-1.16.2-ubuntu22.04-qt6.10-${{ hashFiles('ci/build-kf.sh') }}
+      - name: Build KDE Frameworks
+        if: steps.kf-cache.outputs.cache-hit != 'true'
+        run: ci/build-kf.sh "$GITHUB_WORKSPACE/kf"
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/kf"
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+          LD_LIBRARY_PATH: ${{ github.workspace }}/kf/lib:${{ github.workspace }}/kf/lib/x86_64-linux-gnu
+        run: ctest --test-dir build --output-on-failure
+      - name: Package
+        run: |
+          ver=$(sed -n 's/^project(kutlist VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          [ "${GITHUB_REF_TYPE}" = tag ] && ver="${GITHUB_REF_NAME#v}"
+          QMAKE=$(command -v qmake6 || command -v qmake) ci/appimage.sh build "$GITHUB_WORKSPACE/kf" "$ver"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kutlist-appimage
+          path: KutList-*.AppImage
+
   release:
     name: Release (tags v*)
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, flatpak, windows, macos]
+    needs: [build, flatpak, appimage, windows, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -161,13 +209,13 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: dist
-      - name: Create release with Flatpak bundle, Windows zip and macOS dmg
+      - name: Create release with Flatpak bundle, AppImage, Windows zip and macOS dmg
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           ver="${GITHUB_REF_NAME#v}"
           (cd dist/kutlist-windows && zip -qr "../KutList-$ver-windows-x86_64.zip" .)
           cp dist/kutlist-macos/KutList.dmg "dist/KutList-$ver-macos-arm64.dmg"
-          gh release create "$GITHUB_REF_NAME" dist/*/*.flatpak dist/*.zip dist/*.dmg \
+          gh release create "$GITHUB_REF_NAME" dist/*/*.flatpak dist/*/*.AppImage dist/*.zip dist/*.dmg \
             --repo "$GITHUB_REPOSITORY" --title "KutList $GITHUB_REF_NAME" \
             --notes "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md). The Windows and macOS builds are not signed."

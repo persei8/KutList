@@ -29,7 +29,7 @@ First public version.
 - `kutlist-cli` command line tool
 - Cutting plans that stay readable in dark colour schemes; tables that follow the panel width
 - German translation
-- Builds for Linux (Flatpak), Windows and macOS in CI
+- Builds for Linux (Flatpak, AppImage), Windows and macOS in CI
 
 [Unreleased]: https://github.com/persei8/KutList/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/persei8/KutList/releases/tag/v0.1.0
