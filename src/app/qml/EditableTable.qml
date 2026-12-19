@@ -246,6 +246,27 @@ ColumnLayout {
 
         readonly property real charWidth: Kirigami.Units.gridUnit * 0.6
 
+        // Columns follow the width of the panel. Free space goes to the text
+        // columns (name, material, edge band). When space is short, the text
+        // columns shrink first, then the others, each down to a minimum;
+        // only below that the table scrolls. Columns the user resized keep
+        // their width.
+        function naturalWidth(column) {
+            return Math.max(Kirigami.Units.gridUnit * 2, root.model.preferredColumnWidth(column) * charWidth + Kirigami.Units.largeSpacing)
+        }
+        function stretches(column) {
+            const k = root.model.columnKind(column)
+            return k === "text" || k === "material" || k === "edgeband"
+        }
+        function minimumWidth(column) {
+            const natural = naturalWidth(column)
+            const k = root.model.columnKind(column)
+            if (k === "grain" || k === "edges" || k === "bool") {
+                return natural // icons and check boxes, the header must stay readable
+            }
+            return stretches(column) ? Math.min(natural, Kirigami.Units.gridUnit * 5)
+                                     : Math.min(natural, Math.max(Kirigami.Units.gridUnit * 2, natural * 0.6))
+        }
         columnWidthProvider: column => {
             if (root.model.columnHidden(column)) {
                 return 0
@@ -254,8 +275,42 @@ ColumnLayout {
             if (w >= 0) {
                 return w
             }
-            return Math.max(Kirigami.Units.gridUnit * 2, root.model.preferredColumnWidth(column) * charWidth + Kirigami.Units.largeSpacing)
+            let used = 0
+            let stretchSum = 0
+            let stretchSlack = 0
+            let otherSlack = 0
+            for (let c = 0; c < columns; ++c) {
+                if (root.model.columnHidden(c)) {
+                    continue
+                }
+                const e = explicitColumnWidth(c)
+                if (e >= 0) {
+                    used += e
+                    continue
+                }
+                const n = naturalWidth(c)
+                used += n
+                if (stretches(c)) {
+                    stretchSum += n
+                    stretchSlack += n - minimumWidth(c)
+                } else {
+                    otherSlack += n - minimumWidth(c)
+                }
+            }
+            const natural = naturalWidth(column)
+            const slack = natural - minimumWidth(column)
+            const extra = width - used - 1
+            if (extra >= 0) {
+                return stretches(column) && stretchSum > 0 ? Math.floor(natural + extra * natural / stretchSum) : natural
+            }
+            const deficit = -extra
+            if (stretches(column)) {
+                return Math.floor(natural - slack * Math.min(1, deficit / Math.max(1, stretchSlack)))
+            }
+            const rest = deficit - stretchSlack
+            return rest <= 0 ? natural : Math.floor(natural - slack * Math.min(1, rest / Math.max(1, otherSlack)))
         }
+        onWidthChanged: Qt.callLater(forceLayout)
         rowHeightProvider: () => Kirigami.Units.gridUnit * 1.7
 
         QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
