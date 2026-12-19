@@ -6,6 +6,8 @@
 
 #include <QTest>
 
+#include <map>
+
 using namespace KutList;
 
 namespace
@@ -194,6 +196,34 @@ private Q_SLOTS:
         for (const SheetLayout &l : s.sheets) {
             for (const Placement &pl : l.placements) {
                 QCOMPARE(effectiveThickness(p.parts[pl.partIndex], p), effectiveThickness(p.sheets[l.stockIndex], p));
+            }
+        }
+    }
+
+    // Pieces of equal width lie next to each other within a strip, so one
+    // fence setting serves several cuts in a row.
+    void equalPiecesAdjacent()
+    {
+        Project p = baseProject(28000, 20700);
+        p.options.objective = Objective::MinimizeFenceChanges;
+        Part a = makePart(5405, 3700);
+        a.quantity = 8;
+        Part b = makePart(3385, 3700);
+        b.quantity = 8;
+        p.parts = {a, b};
+        const Solution s = Optimizer::optimize(p);
+        verifyGeometry(p, s);
+        QCOMPARE(placedCount(s), 16);
+        for (const SheetLayout &l : s.sheets) {
+            std::map<std::pair<Length, Length>, std::vector<std::pair<Length, Length>>> rows; // (y, h) -> (x, w)
+            for (const Placement &pl : l.placements) {
+                rows[{pl.rect.y, pl.rect.h}].push_back({pl.rect.x, pl.rect.w});
+            }
+            for (auto &[key, row] : rows) {
+                std::sort(row.begin(), row.end());
+                for (size_t i = 1; i < row.size(); ++i) {
+                    QVERIFY2(row[i].second <= row[i - 1].second, "pieces of a strip are not sorted by width");
+                }
             }
         }
     }

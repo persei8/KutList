@@ -592,6 +592,110 @@ bool hasPlacement(const PackedSheet &s, int n)
     return false;
 }
 
+/// Moves a subtree of the cut tree by d along x (axis 2) or y (axis 1).
+void translateSubtree(PackedSheet &s, int n, int axis, Length d)
+{
+    std::vector<int> stack = {n};
+    while (!stack.empty()) {
+        const int i = stack.back();
+        stack.pop_back();
+        if (i < 0) {
+            continue;
+        }
+        Node &node = s.nodes[i];
+        (axis == 2 ? node.r.x : node.r.y) += d;
+        if (node.cut == axis) {
+            node.pos += d;
+        }
+        if (node.placement >= 0) {
+            Rect &r = s.placements[node.placement].rect;
+            (axis == 2 ? r.x : r.y) += d;
+        }
+        stack.push_back(node.child[0]);
+        stack.push_back(node.child[1]);
+    }
+}
+
+/// Reorders the pieces of each strip so that pieces of equal size lie next
+/// to each other, largest first. In a guillotine layout the pieces cut off
+/// one after another along a strip are independent subtrees, so they can be
+/// swapped without changing waste or the number of cuts; equal sizes in a row
+/// need only one fence setting.
+void groupEqualPieces(PackedSheet &s, Length kerf, Length roughGap)
+{
+    const int count = int(s.nodes.size());
+    std::vector<bool> chained(count, false);
+    for (int i = 0; i < count; ++i) {
+        const Node &n = s.nodes[i];
+        const int next = n.child[1];
+        if (n.cut != 0 && next >= 0 && s.nodes[next].cut == n.cut && s.nodes[next].rough == n.rough) {
+            chained[next] = true;
+        }
+    }
+    for (int head = 0; head < count; ++head) {
+        const int axis = s.nodes[head].cut;
+        if (axis == 0 || chained[head]) {
+            continue;
+        }
+        // Rough cuts (hand saw) and fine cuts have different gaps; a chain
+        // only contains cuts of one kind.
+        const bool rough = s.nodes[head].rough;
+        const Length gap = rough ? roughGap : kerf;
+        // Chain of cuts in the same direction: each cut separates one piece
+        // (child 0) from the rest (child 1).
+        std::vector<int> chain = {head};
+        for (int next = s.nodes[head].child[1]; next >= 0 && s.nodes[next].cut == axis && s.nodes[next].rough == rough; next = s.nodes[next].child[1]) {
+            chain.push_back(next);
+        }
+        if (chain.size() < 2) {
+            continue;
+        }
+        auto size = [&](int node) {
+            const Rect &r = s.nodes[node].r;
+            return axis == 2 ? r.w : r.h;
+        };
+        std::vector<int> pieces;
+        for (int c : chain) {
+            pieces.push_back(s.nodes[c].child[0]);
+        }
+        std::vector<int> sorted = pieces;
+        std::stable_sort(sorted.begin(), sorted.end(), [&](int a, int b) {
+            return size(a) > size(b);
+        });
+        if (sorted == pieces) {
+            continue;
+        }
+        const Rect headRect = s.nodes[head].r;
+        const Length end = axis == 2 ? headRect.x + headRect.w : headRect.y + headRect.h;
+        Length cur = axis == 2 ? headRect.x : headRect.y;
+        for (size_t k = 0; k < chain.size(); ++k) {
+            const int piece = sorted[k];
+            const Length pieceStart = axis == 2 ? s.nodes[piece].r.x : s.nodes[piece].r.y;
+            translateSubtree(s, piece, axis, cur - pieceStart);
+            // Keep the cut levels consistent: the piece now hangs below chain node k.
+            const int depthDelta = s.nodes[chain[k]].depth + 1 - s.nodes[piece].depth;
+            if (depthDelta != 0) {
+                std::vector<int> stack = {piece};
+                while (!stack.empty()) {
+                    const int i = stack.back();
+                    stack.pop_back();
+                    if (i >= 0) {
+                        s.nodes[i].depth += depthDelta;
+                        stack.push_back(s.nodes[i].child[0]);
+                        stack.push_back(s.nodes[i].child[1]);
+                    }
+                }
+            }
+            Node &cn2 = s.nodes[chain[k]];
+            (axis == 2 ? cn2.r.x : cn2.r.y) = cur;
+            (axis == 2 ? cn2.r.w : cn2.r.h) = end - cur;
+            cn2.child[0] = piece;
+            cn2.pos = cur + size(piece);
+            cur += size(piece) + gap;
+        }
+    }
+}
+
 /// Fills cuts and rough panels of a layout from the cut tree.
 void buildCuts(const Project &project, const StockSheet &st, const PackedSheet &s, SheetLayout &layout)
 {
@@ -964,7 +1068,8 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
         }
 
         // Convert the best run into sheet layouts.
-        for (const PackedSheet &ps : best.sheets) {
+        for (PackedSheet &ps : best.sheets) {
+            groupEqualPieces(ps, project.kerf, project.preCut.gap());
             const int stockIndex = g.stock[ps.stockPos];
             const StockSheet &st = project.sheets[stockIndex];
             SheetLayout layout;
