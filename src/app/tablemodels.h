@@ -35,6 +35,7 @@ public:
         Material,
         EdgeBand,
         Grain,
+        Edges, ///< icon summarizing the four edge bands, edited in a dialog
         Color,
         ReadOnly,
     };
@@ -62,6 +63,12 @@ public:
     Q_INVOKABLE QString columnKind(int column) const;
     static QString kindName(Kind kind);
     Q_INVOKABLE int preferredColumnWidth(int column) const;
+    /// Columns that exist for copy/paste and bulk edit but are not shown.
+    Q_INVOKABLE virtual bool columnHidden(int column) const
+    {
+        Q_UNUSED(column)
+        return false;
+    }
     Q_INVOKABLE QString columnTitle(int column) const;
     Q_INVOKABLE QStringList columnOptions(int column) const;
     /// Columns that can be set for several rows at once.
@@ -136,12 +143,14 @@ public:
         Quantity,
         Material,
         Grain,
+        Edges,
+        CutSize,
+        // Hidden columns: shown as the Edges icon, kept for bulk edit and copy/paste.
         EdgeL1,
         EdgeL2,
         EdgeW1,
         EdgeW2,
         Subtract,
-        CutSize,
         ColumnCount,
     };
     using ProjectTableModel::ProjectTableModel;
@@ -151,6 +160,19 @@ public:
         return true;
     }
     QString itemName() const override;
+    bool columnHidden(int column) const override
+    {
+        return column >= EdgeL1;
+    }
+
+    /// Edge settings of a row for the edge dialog:
+    /// {edges: [option index for L1, L2, W1, W2], subtract: bool, length: text, width: text}.
+    Q_INVOKABLE QVariantMap edgeSettings(int row) const;
+    /// Sets the edges of several rows in one undo step. An option index of -1
+    /// keeps the side unchanged; subtract -1 keeps, 0 clears, 1 sets the flag.
+    Q_INVOKABLE void setEdgeSettings(const QList<int> &rows, const QVariantList &edges, int subtract);
+    /// Switches the grain direction to the next value (none, along length, along width).
+    Q_INVOKABLE void cycleGrain(int row);
 
 protected:
     int count(const KutList::Project &p) const override;

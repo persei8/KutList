@@ -96,6 +96,8 @@ QString ProjectTableModel::kindName(Kind kind)
         return QStringLiteral("edgeband");
     case Kind::Grain:
         return QStringLiteral("grain");
+    case Kind::Edges:
+        return QStringLiteral("edges");
     case Kind::Color:
         return QStringLiteral("color");
     case Kind::ReadOnly:
@@ -158,7 +160,7 @@ QList<int> ProjectTableModel::bulkEditableColumns() const
 {
     QList<int> cols;
     for (int c = 0; c < columnCount(); ++c) {
-        if (kind(c) != Kind::ReadOnly) {
+        if (kind(c) != Kind::ReadOnly && kind(c) != Kind::Edges) {
             cols << c;
         }
     }
@@ -337,6 +339,8 @@ void ProjectTableModel::copyCells(const QList<int> &rows, const QList<int> &colu
             const QVariant v = display(p, r, c);
             if (kind(c) == Kind::Bool) {
                 cells << (v.toBool() ? QStringLiteral("1") : QStringLiteral("0"));
+            } else if (kind(c) == Kind::Edges) {
+                cells << QString(); // the single sides are in the hidden edge columns
             } else {
                 cells << v.toString().replace(QLatin1Char('\t'), QLatin1Char(' ')).replace(QLatin1Char('\n'), QLatin1Char(' '));
             }
@@ -478,6 +482,8 @@ ProjectTableModel::Kind PartsModel::kind(int column) const
         return Kind::Material;
     case Grain:
         return Kind::Grain;
+    case Edges:
+        return Kind::Edges;
     case EdgeL1:
     case EdgeL2:
     case EdgeW1:
@@ -505,6 +511,8 @@ QString PartsModel::header(int column) const
         return i18nc("@title:column", "Material");
     case Grain:
         return i18nc("@title:column", "Grain");
+    case Edges:
+        return i18nc("@title:column edge banding", "Edges");
     case EdgeL1:
         return i18nc("@title:column edge banding on long side 1", "Edge L1");
     case EdgeL2:
@@ -524,6 +532,9 @@ QString PartsModel::header(int column) const
 int PartsModel::widthHint(int column) const
 {
     switch (column) {
+    case Grain:
+    case Edges:
+        return 4;
     case Subtract:
         return 5;
     case CutSize:
@@ -556,6 +567,16 @@ QVariant PartsModel::display(const Project &p, int row, int column) const
         return m_controller->materialOptions().value(m_controller->materialOptionIndex(pt.materialId));
     case Grain:
         return m_controller->grainOptions().value(int(pt.grain));
+    case Edges: {
+        // One entry per side (L1, L2, W1, W2): empty = no band, otherwise the
+        // band colour, or "*" for a band without colour.
+        QStringList sides;
+        for (int e = 0; e < KutList::EdgeCount; ++e) {
+            const KutList::EdgeBand *b = p.edgeBand(pt.edges[e]);
+            sides << (b ? (b->color.isEmpty() ? QStringLiteral("*") : b->color) : QString());
+        }
+        return sides;
+    }
     case EdgeL1:
     case EdgeL2:
     case EdgeW1:
@@ -594,6 +615,9 @@ bool PartsModel::write(Project &p, int row, int column, const QVariant &value) c
         return true;
     case Grain:
         pt.grain = KutList::Grain(std::clamp(value.toInt(), 0, 2));
+        return true;
+    case Edges:
+        // Edited in the edge dialog; pasted text is ignored.
         return true;
     case EdgeL1:
     case EdgeL2:
@@ -671,6 +695,66 @@ void PartsModel::swapAt(Project &p, int row) const
     } else if (pt.grain == KutList::Grain::Width) {
         pt.grain = KutList::Grain::Length;
     }
+}
+
+QVariantMap PartsModel::edgeSettings(int row) const
+{
+    const Project &p = m_controller->project();
+    if (row < 0 || row >= count(p)) {
+        return {};
+    }
+    const Part &pt = p.parts[row];
+    QVariantList edges;
+    for (int e = 0; e < KutList::EdgeCount; ++e) {
+        edges << (pt.edges[e].isEmpty() ? 0 : m_controller->edgeBandOptionIndex(pt.edges[e]));
+    }
+    return {
+        {QStringLiteral("edges"), edges},
+        {QStringLiteral("subtract"), pt.subtractEdges},
+        {QStringLiteral("length"), m_controller->formatLength(pt.length)},
+        {QStringLiteral("width"), m_controller->formatLength(pt.width)},
+    };
+}
+
+void PartsModel::setEdgeSettings(const QList<int> &rows, const QVariantList &edges, int subtract)
+{
+    if (rows.isEmpty()) {
+        return;
+    }
+    QList<QString> ids(KutList::EdgeCount);
+    QList<bool> set(KutList::EdgeCount, false);
+    for (int e = 0; e < KutList::EdgeCount && e < edges.size(); ++e) {
+        const int option = edges[e].toInt();
+        if (option >= 0) {
+            set[e] = true;
+            ids[e] = m_controller->edgeBandIdForOption(option);
+        }
+    }
+    m_controller->modify(i18nc("@action undo text", "Edit edge banding"), [&](Project &p) {
+        for (int row : rows) {
+            if (row < 0 || row >= count(p)) {
+                continue;
+            }
+            Part &pt = p.parts[row];
+            for (int e = 0; e < KutList::EdgeCount; ++e) {
+                if (set[e]) {
+                    pt.edges[e] = ids[e];
+                }
+            }
+            if (subtract >= 0) {
+                pt.subtractEdges = subtract > 0;
+            }
+        }
+    });
+}
+
+void PartsModel::cycleGrain(int row)
+{
+    const Project &p = m_controller->project();
+    if (row < 0 || row >= count(p)) {
+        return;
+    }
+    setColumnValue({row}, Grain, (int(p.parts[row].grain) + 1) % 3);
 }
 
 // ---------------------------------------------------------------------------

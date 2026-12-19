@@ -68,6 +68,38 @@ private Q_SLOTS:
         QCOMPARE(r.newEdgeBands[0].thickness, Length(20));
         QCOMPARE(r.parts[0].edges[EdgeL1], r.newEdgeBands[0].id);
     }
+
+    // Stock sheet export of cutlistoptimizer.com (UTF-8 with byte order mark).
+    void importSheetsFromCutlistOptimizer()
+    {
+        Project project;
+        const QString text = QString(QChar(0xFEFF))
+            + QStringLiteral(
+                  "Length,Width,Qty,Material,Label,Enabled,Grain direction,Top band,Left band,Bottom band,Right band\r\n"
+                  "1500,1130,1,Furnierplatte Pappel 5,,true,,,,,\r\n"
+                  "1100,820,3,Esche 19,,true,v,,,,\r\n"
+                  "1400,1035,8,Esche 19,,false,h,,,,\r\n");
+        const auto rows = parse(text, detectDelimiter(text));
+        QList<Field> mapping;
+        for (const QString &h : rows[0]) {
+            mapping << guessField(h);
+        }
+        QCOMPARE(mapping[0], Field::Length);
+        QCOMPARE(mapping[4], Field::Name);
+        QCOMPARE(mapping[6], Field::Grain);
+        QCOMPARE(mapping[7], Field::EdgeW2); // top band: short side
+        QCOMPARE(mapping[8], Field::EdgeL1); // left band: long side
+        const Result r = toSheets(rows, mapping, true, project);
+        QCOMPARE(r.sheets.size(), size_t(3));
+        QCOMPARE(r.newMaterials.size(), size_t(2));
+        QCOMPARE(r.sheets[0].length, Length(15000));
+        QCOMPARE(r.sheets[0].name, QStringLiteral("Furnierplatte Pappel 5"));
+        QCOMPARE(r.sheets[1].quantity, 3);
+        QCOMPARE(r.sheets[1].grain, Grain::Length); // "v" = along the length
+        QCOMPARE(r.sheets[2].grain, Grain::Width);
+        QVERIFY(!r.sheets[2].enabled);
+        QCOMPARE(r.sheets[1].materialId, r.sheets[2].materialId);
+    }
 };
 
 QTEST_GUILESS_MAIN(CsvImportTest)

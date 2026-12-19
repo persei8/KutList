@@ -26,10 +26,12 @@ QString grainToString(Grain g)
 Grain grainFromString(const QString &s)
 {
     const QString l = s.trimmed().toLower();
-    if (l == QLatin1String("length") || l == QLatin1String("horizontal") || l == QLatin1String("h")) {
+    // cutlistoptimizer.com draws the length vertically: "v" is along the
+    // length, "h" along the width.
+    if (l == QLatin1String("length") || l == QLatin1String("v")) {
         return Grain::Length;
     }
-    if (l == QLatin1String("width") || l == QLatin1String("vertical") || l == QLatin1String("v")) {
+    if (l == QLatin1String("width") || l == QLatin1String("h")) {
         return Grain::Width;
     }
     return Grain::None;

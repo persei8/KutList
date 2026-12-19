@@ -31,11 +31,23 @@ Kirigami.Page {
             --stepIndex
         }
     }
-    function close() {
-        if (window) {
+    function restoreWindow() {
+        if (window && window.visibility === Window.FullScreen) {
             window.visibility = previousVisibility
         }
+    }
+    function close() {
+        restoreWindow()
         applicationWindow().pageStack.layers.pop()
+    }
+
+    // The page can also be left with the back button of the layer, or
+    // removed when a project is opened: always leave full screen.
+    Component.onDestruction: restoreWindow()
+    onVisibleChanged: {
+        if (!visible) {
+            restoreWindow()
+        }
     }
 
     Component.onCompleted: {

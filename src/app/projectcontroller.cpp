@@ -130,6 +130,7 @@ QStringList csvFieldNames()
         i18nc("csv import field", "Edge W1"),
         i18nc("csv import field", "Edge W2"),
         i18nc("csv import field", "Use"),
+        i18nc("csv import field", "Priority"),
     };
 }
 
@@ -925,7 +926,7 @@ QVariantMap ProjectController::csvPreview(const QUrl &url, const QString &delimi
     return result;
 }
 
-int ProjectController::importCsv(const QUrl &url, const QString &delimiter, const QVariantList &mapping, bool hasHeader)
+int ProjectController::importCsv(const QUrl &url, const QString &delimiter, const QVariantList &mapping, bool hasHeader, const QString &target)
 {
     QString error;
     const QString text = readText(url.isLocalFile() ? url.toLocalFile() : url.toString(), &error);
@@ -936,7 +937,27 @@ int ProjectController::importCsv(const QUrl &url, const QString &delimiter, cons
     const QList<QStringList> rows = CsvImport::parse(text, delimiterFromString(delimiter, text));
     QList<CsvImport::Field> fields;
     for (const QVariant &v : mapping) {
-        fields << CsvImport::Field(std::clamp(v.toInt(), 0, int(CsvImport::Field::Enabled)));
+        fields << CsvImport::Field(std::clamp(v.toInt(), 0, int(CsvImport::Field::Priority)));
+    }
+    if (target == QLatin1String("sheets")) {
+        const CsvImport::Result r = CsvImport::toSheets(rows, fields, hasHeader, m_project);
+        if (r.sheets.empty()) {
+            Q_EMIT errorOccurred(i18n("No stock sheets found in %1. Check the column assignment.", url.fileName()));
+            return 0;
+        }
+        modify(i18nc("@action undo text", "Import stock sheets from CSV"), [&](Project &p) {
+            p.materials.insert(p.materials.end(), r.newMaterials.begin(), r.newMaterials.end());
+            p.sheets.insert(p.sheets.end(), r.sheets.begin(), r.sheets.end());
+        });
+        if (r.skippedRows > 0) {
+            Q_EMIT message(i18np("Imported %2 stock sheets, skipped 1 row without size.",
+                                 "Imported %2 stock sheets, skipped %1 rows without size.",
+                                 r.skippedRows,
+                                 int(r.sheets.size())));
+        } else {
+            Q_EMIT message(i18np("Imported 1 stock sheet.", "Imported %1 stock sheets.", int(r.sheets.size())));
+        }
+        return int(r.sheets.size());
     }
     const CsvImport::Result r = CsvImport::toParts(rows, fields, hasHeader, m_project);
     if (r.parts.empty()) {

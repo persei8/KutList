@@ -116,7 +116,19 @@ Kirigami.ApplicationWindow {
         id: importAction
         text: i18nc("@action", "Import Parts from CSV…")
         icon.name: "document-import"
-        onTriggered: csvFileDialog.open()
+        onTriggered: {
+            csvImportDialog.target = "parts"
+            csvFileDialog.open()
+        }
+    }
+    Kirigami.Action {
+        id: importSheetsAction
+        text: i18nc("@action", "Import Stock Sheets from CSV…")
+        icon.name: "document-import"
+        onTriggered: {
+            csvImportDialog.target = "sheets"
+            csvFileDialog.open()
+        }
     }
     Kirigami.Action {
         id: undoAction
@@ -218,6 +230,16 @@ Kirigami.ApplicationWindow {
         separator: true
     }
     Kirigami.Action {
+        id: settingsAction
+        text: i18nc("@action:inmenu", "Project Settings…")
+        icon.name: "configure"
+        shortcut: "Ctrl+,"
+        onTriggered: root.pageStack.pushDialogLayer(Qt.createComponent("io.github.persei8.kutlist", "SettingsPage"), {}, {
+            width: Kirigami.Units.gridUnit * 40,
+            height: Kirigami.Units.gridUnit * 34
+        })
+    }
+    Kirigami.Action {
         id: aboutAction
         text: i18nc("@action:inmenu", "About KutList")
         icon.name: "help-about"
@@ -233,7 +255,7 @@ Kirigami.ApplicationWindow {
 
     globalDrawer: Kirigami.GlobalDrawer {
         isMenu: !Kirigami.Settings.isMobile
-        actions: [newAction, openAction, recentAction, saveAction, saveAsAction, separator1, importAction, exportAction, separator2, undoAction, redoAction, separator3, workshopAction, aboutAction, quitAction]
+        actions: [newAction, openAction, recentAction, saveAction, saveAsAction, separator1, importAction, importSheetsAction, exportAction, separator2, undoAction, redoAction, separator3, workshopAction, settingsAction, aboutAction, quitAction]
     }
 
     Instantiator {
@@ -272,7 +294,6 @@ Kirigami.ApplicationWindow {
         }
         undoAction: undoAction
         redoAction: redoAction
-        importAction: importAction
     }
 
     ResultPage {
@@ -316,7 +337,7 @@ Kirigami.ApplicationWindow {
 
     FileDialog {
         id: csvFileDialog
-        title: i18nc("@title:window", "Import Parts")
+        title: csvImportDialog.target === "sheets" ? i18nc("@title:window", "Import Stock Sheets") : i18nc("@title:window", "Import Parts")
         nameFilters: [i18n("CSV and text files (*.csv *.tsv *.txt)"), i18n("All files (*)")]
         onAccepted: {
             csvImportDialog.fileUrl = selectedFile

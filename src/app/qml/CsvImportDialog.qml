@@ -7,16 +7,17 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import io.github.persei8.kutlist
 
-/// Lets the user assign CSV columns to part fields before importing.
+/// Lets the user assign CSV columns to part or stock sheet fields before importing.
 Kirigami.Dialog {
     id: dialog
 
     property url fileUrl
+    property string target: "parts" // or "sheets"
     property var preview: ({})
     property var mapping: []
     readonly property var delimiters: ["auto", ";", ",", "tab", "|"]
 
-    title: i18nc("@title:window", "Import Parts from CSV")
+    title: target === "sheets" ? i18nc("@title:window", "Import Stock Sheets from CSV") : i18nc("@title:window", "Import Parts from CSV")
     preferredWidth: Kirigami.Units.gridUnit * 50
     padding: Kirigami.Units.largeSpacing
     standardButtons: Kirigami.Dialog.Cancel
@@ -28,7 +29,7 @@ Kirigami.Dialog {
             enabled: dialog.preview.ok === true && dialog.mapping.indexOf(2) >= 0 && dialog.mapping.indexOf(3) >= 0
             onTriggered: {
                 const d = delimiterBox.currentIndex === 0 ? (dialog.preview.delimiter ?? "") : dialog.delimiters[delimiterBox.currentIndex]
-                if (ProjectController.importCsv(dialog.fileUrl, d, dialog.mapping, headerCheck.checked) > 0) {
+                if (ProjectController.importCsv(dialog.fileUrl, d, dialog.mapping, headerCheck.checked, dialog.target) > 0) {
                     dialog.close()
                 }
             }
@@ -82,7 +83,9 @@ Kirigami.Dialog {
         QQC2.Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: i18n("Assign a field to each column. Length and width are required and use the project unit (%1). Unknown materials and edge bands are created by name.", ProjectController.unitSuffix)
+            text: dialog.target === "sheets"
+                  ? i18n("Assign a field to each column. Length and width are required and use the project unit (%1). Unknown materials are created by name; a quantity of 0 or ∞ means unlimited.", ProjectController.unitSuffix)
+                  : i18n("Assign a field to each column. Length and width are required and use the project unit (%1). Unknown materials and edge bands are created by name.", ProjectController.unitSuffix)
         }
 
         QQC2.ScrollView {

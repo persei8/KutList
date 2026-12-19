@@ -208,7 +208,8 @@ public:
     Q_INVOKABLE QVariantMap csvPreview(const QUrl &url, const QString &delimiter = QString());
     /// Imports parts from a CSV file. mapping holds a field index per column.
     /// Returns the number of imported parts, or -1 on error.
-    Q_INVOKABLE int importCsv(const QUrl &url, const QString &delimiter, const QVariantList &mapping, bool hasHeader);
+    /// target is "parts" or "sheets".
+    Q_INVOKABLE int importCsv(const QUrl &url, const QString &delimiter, const QVariantList &mapping, bool hasHeader, const QString &target = QStringLiteral("parts"));
 
     Q_INVOKABLE QString fileNameForUrl(const QUrl &url) const;
 

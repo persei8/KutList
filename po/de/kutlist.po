@@ -5,15 +5,15 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kutlist\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 08:21+0000\n"
+"POT-Creation-Date: 2026-12-19 09:19+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
-#: src/app/sheetview.cpp:104 src/app/projectcontroller.cpp:799
-#: src/app/projectcontroller.cpp:1096 src/app/projectcontroller.cpp:1172
+#: src/app/sheetview.cpp:104 src/app/projectcontroller.cpp:800
+#: src/app/projectcontroller.cpp:1117 src/app/projectcontroller.cpp:1193
 #: src/render/exporters.cpp:56 src/render/exporters.cpp:634
 #: src/render/exporters.cpp:766
 #, kde-format
@@ -37,145 +37,151 @@ msgstr ""
 "Fertigmaß: %2 × %3 %4\n"
 "Zuschnittmaß: %5 × %6 %4%7"
 
-#: src/app/tablemodels.cpp:223
+#: src/app/tablemodels.cpp:225
 #, kde-format
 msgctxt "@action undo text"
 msgid "Edit %1"
 msgstr "%1 bearbeiten"
 
-#: src/app/tablemodels.cpp:265
+#: src/app/tablemodels.cpp:267
 #, kde-format
 msgctxt "@action undo text, %1 is e.g. 'part'"
 msgid "Add %1"
 msgstr "%1 hinzufügen"
 
-#: src/app/tablemodels.cpp:276
+#: src/app/tablemodels.cpp:278
 #, kde-format
 msgctxt "@action undo text"
 msgid "Delete rows"
 msgstr "Zeilen löschen"
 
-#: src/app/tablemodels.cpp:289
+#: src/app/tablemodels.cpp:291
 #, kde-format
 msgctxt "@action undo text"
 msgid "Duplicate rows"
 msgstr "Zeilen duplizieren"
 
-#: src/app/tablemodels.cpp:303
+#: src/app/tablemodels.cpp:305
 #, kde-format
 msgctxt "@action undo text"
 msgid "Swap length and width"
 msgstr "Länge und Breite tauschen"
 
-#: src/app/tablemodels.cpp:316
+#: src/app/tablemodels.cpp:318
 #, kde-format
 msgctxt "@action undo text"
 msgid "Change %1"
 msgstr "%1 ändern"
 
-#: src/app/tablemodels.cpp:364
+#: src/app/tablemodels.cpp:368
 #, kde-format
 msgctxt "@action undo text"
 msgid "Paste"
 msgstr "Einfügen"
 
-#: src/app/tablemodels.cpp:456
+#: src/app/tablemodels.cpp:460
 #, kde-format
 msgctxt "@item table row"
 msgid "part"
 msgstr "Teil"
 
-#: src/app/tablemodels.cpp:495 src/app/tablemodels.cpp:1163
+#: src/app/tablemodels.cpp:501 src/app/tablemodels.cpp:1247
 #, kde-format
 msgctxt "@title:column part is used"
 msgid "Use"
 msgstr "Aktiv"
 
-#: src/app/tablemodels.cpp:497 src/app/tablemodels.cpp:721
-#: src/app/tablemodels.cpp:895 src/app/tablemodels.cpp:1038
-#: src/app/tablemodels.cpp:1165 src/app/tablemodels.cpp:1299
+#: src/app/tablemodels.cpp:503 src/app/tablemodels.cpp:805
+#: src/app/tablemodels.cpp:979 src/app/tablemodels.cpp:1122
+#: src/app/tablemodels.cpp:1249 src/app/tablemodels.cpp:1383
 #, kde-format
 msgctxt "@title:column"
 msgid "Name"
 msgstr "Name"
 
-#: src/app/tablemodels.cpp:499 src/app/tablemodels.cpp:723
-#: src/app/tablemodels.cpp:1167 src/app/tablemodels.cpp:1301
+#: src/app/tablemodels.cpp:505 src/app/tablemodels.cpp:807
+#: src/app/tablemodels.cpp:1251 src/app/tablemodels.cpp:1385
 #, kde-format
 msgctxt "@title:column"
 msgid "Length"
 msgstr "Länge"
 
-#: src/app/tablemodels.cpp:501 src/app/tablemodels.cpp:725
+#: src/app/tablemodels.cpp:507 src/app/tablemodels.cpp:809
 #, kde-format
 msgctxt "@title:column"
 msgid "Width"
 msgstr "Breite"
 
-#: src/app/tablemodels.cpp:503 src/app/tablemodels.cpp:727
-#: src/app/tablemodels.cpp:1169 src/app/tablemodels.cpp:1303
+#: src/app/tablemodels.cpp:509 src/app/tablemodels.cpp:811
+#: src/app/tablemodels.cpp:1253 src/app/tablemodels.cpp:1387
 #, kde-format
 msgctxt "@title:column"
 msgid "Qty"
 msgstr "Anz."
 
-#: src/app/tablemodels.cpp:505 src/app/tablemodels.cpp:729
-#: src/app/tablemodels.cpp:1171 src/app/tablemodels.cpp:1305
+#: src/app/tablemodels.cpp:511 src/app/tablemodels.cpp:813
+#: src/app/tablemodels.cpp:1255 src/app/tablemodels.cpp:1389
 #, kde-format
 msgctxt "@title:column"
 msgid "Material"
 msgstr "Material"
 
-#: src/app/tablemodels.cpp:507 src/app/tablemodels.cpp:731
+#: src/app/tablemodels.cpp:513 src/app/tablemodels.cpp:815
 #, kde-format
 msgctxt "@title:column"
 msgid "Grain"
 msgstr "Maserung"
 
-#: src/app/tablemodels.cpp:509
+#: src/app/tablemodels.cpp:515
+#, kde-format
+msgctxt "@title:column edge banding"
+msgid "Edges"
+msgstr "Kanten"
+
+#: src/app/tablemodels.cpp:517
 #, kde-format
 msgctxt "@title:column edge banding on long side 1"
 msgid "Edge L1"
 msgstr "Kante L1"
 
-#: src/app/tablemodels.cpp:511
+#: src/app/tablemodels.cpp:519
 #, kde-format
 msgctxt "@title:column edge banding on long side 2"
 msgid "Edge L2"
 msgstr "Kante L2"
 
-#: src/app/tablemodels.cpp:513
+#: src/app/tablemodels.cpp:521
 #, kde-format
 msgctxt "@title:column edge banding on short side 1"
 msgid "Edge W1"
 msgstr "Kante B1"
 
-#: src/app/tablemodels.cpp:515
+#: src/app/tablemodels.cpp:523
 #, kde-format
 msgctxt "@title:column edge banding on short side 2"
 msgid "Edge W2"
 msgstr "Kante B2"
 
-#: src/app/tablemodels.cpp:517
+#: src/app/tablemodels.cpp:525
 #, kde-format
 msgctxt "@title:column subtract edge band thickness"
 msgid "Subtract"
 msgstr "Abziehen"
 
-#: src/app/tablemodels.cpp:519
+#: src/app/tablemodels.cpp:527
 #, kde-format
 msgctxt "@title:column size after edge band subtraction"
 msgid "Cut size"
 msgstr "Zuschnittmaß"
 
-#: src/app/tablemodels.cpp:624 src/app/tablemodels.cpp:1232
+#: src/app/tablemodels.cpp:648 src/app/tablemodels.cpp:1316
 #, kde-format
 msgid "1 piece could not be placed."
 msgid_plural "%1 pieces could not be placed."
 msgstr[0] "1 Stück konnte nicht platziert werden."
 msgstr[1] "%1 Stück konnten nicht platziert werden."
 
-#: src/app/tablemodels.cpp:628
+#: src/app/tablemodels.cpp:652
 #, kde-format
 msgid ""
 "Larger than the table saw limit (%1 × %2 %3): has to be cut with the hand "
@@ -184,115 +190,121 @@ msgstr ""
 "Größer als die Grenze der Tischkreissäge (%1 × %2 %3): muss mit der "
 "Handkreissäge geschnitten werden."
 
-#: src/app/tablemodels.cpp:686
+#: src/app/tablemodels.cpp:733
+#, kde-format
+msgctxt "@action undo text"
+msgid "Edit edge banding"
+msgstr "Kanten bearbeiten"
+
+#: src/app/tablemodels.cpp:770
 #, kde-format
 msgctxt "@item table row"
 msgid "sheet"
 msgstr "Platte"
 
-#: src/app/tablemodels.cpp:719 src/app/tablemodels.cpp:1297
+#: src/app/tablemodels.cpp:803 src/app/tablemodels.cpp:1381
 #, kde-format
 msgctxt "@title:column sheet is used"
 msgid "Use"
 msgstr "Aktiv"
 
-#: src/app/tablemodels.cpp:733 src/app/tablemodels.cpp:1307
+#: src/app/tablemodels.cpp:817 src/app/tablemodels.cpp:1391
 #, kde-format
 msgctxt "@title:column lower is used first"
 msgid "Priority"
 msgstr "Priorität"
 
-#: src/app/tablemodels.cpp:823
+#: src/app/tablemodels.cpp:907
 #, kde-format
 msgctxt "default name of a new stock sheet"
 msgid "Sheet"
 msgstr "Platte"
 
-#: src/app/tablemodels.cpp:866
+#: src/app/tablemodels.cpp:950
 #, kde-format
 msgctxt "@item table row"
 msgid "edge band"
 msgstr "Kante"
 
-#: src/app/tablemodels.cpp:897 src/app/tablemodels.cpp:1040
+#: src/app/tablemodels.cpp:981 src/app/tablemodels.cpp:1124
 #, kde-format
 msgctxt "@title:column"
 msgid "Thickness"
 msgstr "Stärke"
 
-#: src/app/tablemodels.cpp:899
+#: src/app/tablemodels.cpp:983
 #, kde-format
 msgctxt "@title:column machining allowance"
 msgid "Allowance"
 msgstr "Zugabe"
 
-#: src/app/tablemodels.cpp:901
+#: src/app/tablemodels.cpp:985
 #, kde-format
 msgctxt "@title:column edge band height"
 msgid "Height"
 msgstr "Höhe"
 
-#: src/app/tablemodels.cpp:903
+#: src/app/tablemodels.cpp:987
 #, kde-format
 msgctxt "@title:column"
 msgid "Color"
 msgstr "Farbe"
 
-#: src/app/tablemodels.cpp:905
+#: src/app/tablemodels.cpp:989
 #, kde-format
 msgctxt "@title:column"
 msgid "Price per m"
 msgstr "Preis pro m"
 
-#: src/app/tablemodels.cpp:975
+#: src/app/tablemodels.cpp:1059
 #, kde-format
 msgctxt "default name of a new edge band"
 msgid "Edge band %1"
 msgstr "Kante %1"
 
-#: src/app/tablemodels.cpp:999 src/app/tablemodels.cpp:1120
+#: src/app/tablemodels.cpp:1083 src/app/tablemodels.cpp:1204
 #, kde-format
 msgctxt "name of a copied item"
 msgid "%1 (copy)"
 msgstr "%1 (Kopie)"
 
-#: src/app/tablemodels.cpp:1013
+#: src/app/tablemodels.cpp:1097
 #, kde-format
 msgctxt "@item table row"
 msgid "material"
 msgstr "Material"
 
-#: src/app/tablemodels.cpp:1042
+#: src/app/tablemodels.cpp:1126
 #, kde-format
 msgctxt "@title:column"
 msgid "Price per m²"
 msgstr "Preis pro m²"
 
-#: src/app/tablemodels.cpp:1085
+#: src/app/tablemodels.cpp:1169
 #, kde-format
 msgctxt "default name of a new material"
 msgid "Material %1"
 msgstr "Material %1"
 
-#: src/app/tablemodels.cpp:1134
+#: src/app/tablemodels.cpp:1218
 #, kde-format
 msgctxt "@item table row, a piece cut from a bar"
 msgid "piece"
 msgstr "Stück"
 
-#: src/app/tablemodels.cpp:1265
+#: src/app/tablemodels.cpp:1349
 #, kde-format
 msgctxt "@item table row"
 msgid "bar"
 msgstr "Stab"
 
-#: src/app/tablemodels.cpp:1309
+#: src/app/tablemodels.cpp:1393
 #, kde-format
 msgctxt "@title:column price of one bar"
 msgid "Price"
 msgstr "Preis"
 
-#: src/app/tablemodels.cpp:1394
+#: src/app/tablemodels.cpp:1478
 #, kde-format
 msgctxt "default name of a new bar in stock"
 msgid "Bar"
@@ -388,181 +400,290 @@ msgctxt "csv import field"
 msgid "Use"
 msgstr "Aktiv"
 
-#: src/app/projectcontroller.cpp:244
+#: src/app/projectcontroller.cpp:133
+#, kde-format
+msgctxt "csv import field"
+msgid "Priority"
+msgstr "Priorität"
+
+#: src/app/projectcontroller.cpp:245
 #, kde-format
 msgctxt "no material"
 msgid "None"
 msgstr "Keins"
 
-#: src/app/projectcontroller.cpp:246
+#: src/app/projectcontroller.cpp:247
 #, kde-format
 msgctxt "material without a name"
 msgid "(unnamed)"
 msgstr "(ohne Namen)"
 
-#: src/app/projectcontroller.cpp:253
+#: src/app/projectcontroller.cpp:254
 #, kde-format
 msgctxt "no edge banding"
 msgid "None"
 msgstr "Keine"
 
-#: src/app/projectcontroller.cpp:255
+#: src/app/projectcontroller.cpp:256
 #, kde-format
 msgctxt "edge band without a name"
 msgid "(unnamed)"
 msgstr "(ohne Namen)"
 
-#: src/app/projectcontroller.cpp:262
+#: src/app/projectcontroller.cpp:263
 #, kde-format
 msgctxt "grain direction"
 msgid "None"
 msgstr "Keine"
 
-#: src/app/projectcontroller.cpp:262
+#: src/app/projectcontroller.cpp:263
 #, kde-format
 msgctxt "grain direction"
 msgid "Along length"
 msgstr "Längs"
 
-#: src/app/projectcontroller.cpp:262
+#: src/app/projectcontroller.cpp:263
 #, kde-format
 msgctxt "grain direction"
 msgid "Along width"
 msgstr "Quer"
 
-#: src/app/projectcontroller.cpp:304
+#: src/app/projectcontroller.cpp:305
 #, kde-format
 msgctxt "name of a project that was not saved yet"
 msgid "Untitled"
 msgstr "Unbenannt"
 
-#: src/app/projectcontroller.cpp:350
+#: src/app/projectcontroller.cpp:351
 #, kde-format
 msgid "Length and width must be greater than zero."
 msgstr "Länge und Breite müssen größer als null sein."
 
-#: src/app/projectcontroller.cpp:352
+#: src/app/projectcontroller.cpp:353
 #, kde-format
 msgid "The quantity is not valid."
 msgstr "Die Anzahl ist ungültig."
 
-#: src/app/projectcontroller.cpp:354
+#: src/app/projectcontroller.cpp:355
 #, kde-format
 msgid "The edge banding is thicker than the part."
 msgstr "Die Kante ist dicker als das Teil."
 
-#: src/app/projectcontroller.cpp:356
+#: src/app/projectcontroller.cpp:357
 #, kde-format
 msgid "The material does not exist."
 msgstr "Das Material existiert nicht."
 
-#: src/app/projectcontroller.cpp:358
+#: src/app/projectcontroller.cpp:359
 #, kde-format
 msgid "The edge band does not exist."
 msgstr "Die Kante existiert nicht."
 
-#: src/app/projectcontroller.cpp:360
+#: src/app/projectcontroller.cpp:361
 #, kde-format
 msgid "The trim leaves no usable area on this sheet."
 msgstr ""
 "Der Besäumschnitt lässt auf dieser Platte keine nutzbare Fläche übrig."
 
-#: src/app/projectcontroller.cpp:464
+#: src/app/projectcontroller.cpp:465
 #, kde-format
 msgctxt "@action undo text"
 msgid "Change settings"
 msgstr "Einstellungen ändern"
 
-#: src/app/projectcontroller.cpp:546
+#: src/app/projectcontroller.cpp:547
 #, kde-format
 msgid "Could not open %1: %2"
 msgstr "%1 konnte nicht geöffnet werden: %2"
 
-#: src/app/projectcontroller.cpp:580
+#: src/app/projectcontroller.cpp:581
 #, kde-format
 msgid "Could not save %1: %2"
 msgstr "%1 konnte nicht gespeichert werden: %2"
 
-#: src/app/projectcontroller.cpp:587
+#: src/app/projectcontroller.cpp:588
 #, kde-format
 msgid "Saved %1"
 msgstr "%1 gespeichert"
 
-#: src/app/projectcontroller.cpp:754
+#: src/app/projectcontroller.cpp:755
 #, kde-format
 msgid "Optimization cancelled. Showing the best result found so far."
 msgstr ""
 "Optimierung abgebrochen. Das beste bisher gefundene Ergebnis wird angezeigt."
 
-#: src/app/projectcontroller.cpp:933
+#: src/app/projectcontroller.cpp:934
 #, kde-format
 msgid "Could not read %1: %2"
 msgstr "%1 konnte nicht gelesen werden: %2"
 
-#: src/app/projectcontroller.cpp:943
+#: src/app/projectcontroller.cpp:945
+#, kde-format
+msgid "No stock sheets found in %1. Check the column assignment."
+msgstr "Keine Platten in %1 gefunden. Bitte die Spaltenzuordnung prüfen."
+
+#: src/app/projectcontroller.cpp:948
+#, kde-format
+msgctxt "@action undo text"
+msgid "Import stock sheets from CSV"
+msgstr "Platten aus CSV importieren"
+
+#: src/app/projectcontroller.cpp:953
+#, kde-format
+msgid "Imported %2 stock sheets, skipped 1 row without size."
+msgid_plural "Imported %2 stock sheets, skipped %1 rows without size."
+msgstr[0] "%2 Platten importiert, 1 Zeile ohne Maße übersprungen."
+msgstr[1] "%2 Platten importiert, %1 Zeilen ohne Maße übersprungen."
+
+#: src/app/projectcontroller.cpp:958
+#, kde-format
+msgid "Imported 1 stock sheet."
+msgid_plural "Imported %1 stock sheets."
+msgstr[0] "1 Platte importiert."
+msgstr[1] "%1 Platten importiert."
+
+#: src/app/projectcontroller.cpp:964
 #, kde-format
 msgid "No parts found in %1. Check the column assignment."
 msgstr "Keine Teile in %1 gefunden. Bitte die Spaltenzuordnung prüfen."
 
-#: src/app/projectcontroller.cpp:946
+#: src/app/projectcontroller.cpp:967
 #, kde-format
 msgctxt "@action undo text"
 msgid "Import CSV"
 msgstr "CSV importieren"
 
-#: src/app/projectcontroller.cpp:952
+#: src/app/projectcontroller.cpp:973
 #, kde-format
 msgid "Imported %2 parts, skipped 1 row without size."
 msgid_plural "Imported %2 parts, skipped %1 rows without size."
 msgstr[0] "%2 Teile importiert, 1 Zeile ohne Maße übersprungen."
 msgstr[1] "%2 Teile importiert, %1 Zeilen ohne Maße übersprungen."
 
-#: src/app/projectcontroller.cpp:954
+#: src/app/projectcontroller.cpp:975
 #, kde-format
 msgid "Imported 1 part."
 msgid_plural "Imported %1 parts."
 msgstr[0] "1 Teil importiert."
 msgstr[1] "%1 Teile importiert."
 
-#: src/app/projectcontroller.cpp:986 src/app/projectcontroller.cpp:1002
-#: src/app/projectcontroller.cpp:1016
+#: src/app/projectcontroller.cpp:1007 src/app/projectcontroller.cpp:1023
+#: src/app/projectcontroller.cpp:1037
 #, kde-format
 msgid "Exported %1"
 msgstr "%1 exportiert"
 
-#: src/app/projectcontroller.cpp:1042
+#: src/app/projectcontroller.cpp:1063
 #, kde-format
 msgid "Exported %1 sheet"
 msgid_plural "Exported %1 sheets"
 msgstr[0] "%1 Platte exportiert"
 msgstr[1] "%1 Platten exportiert"
 
-#: src/app/projectcontroller.cpp:1074 src/render/exporters.cpp:380
+#: src/app/projectcontroller.cpp:1095 src/render/exporters.cpp:380
 #, kde-format
 msgid "Sheet %1 of %2: %3"
 msgstr "Platte %1 von %2: %3"
 
-#: src/app/projectcontroller.cpp:1092
+#: src/app/projectcontroller.cpp:1113
 #, kde-format
 msgctxt "kind of cut on a bar"
 msgid "Cut to length"
 msgstr "Ablängen"
 
-#: src/app/projectcontroller.cpp:1097
+#: src/app/projectcontroller.cpp:1118
 #, kde-format
 msgid "Bar %1 of %2: %3 (%4 %5)"
 msgstr "Stab %1 von %2: %3 (%4 %5)"
 
-#: src/app/projectcontroller.cpp:1197
+#: src/app/projectcontroller.cpp:1218
 #, kde-format
 msgctxt "@action undo text"
 msgid "Take offcuts into stock"
 msgstr "Reststücke ins Lager übernehmen"
 
-#: src/app/projectcontroller.cpp:1200
+#: src/app/projectcontroller.cpp:1221
 #, kde-format
 msgid "Added %1 sheet offcuts and %2 bar offcuts to the stock."
 msgstr "%1 Platten-Reststücke und %2 Stab-Reststücke ins Lager übernommen."
+
+#: src/app/qml/SettingsPage.qml:14
+#, kde-format
+msgctxt "@title:window"
+msgid "Project Settings"
+msgstr "Projekteinstellungen"
+
+#: src/app/qml/SettingsPage.qml:20
+#, kde-format
+msgctxt "@title:tab"
+msgid "Options"
+msgstr "Optionen"
+
+#: src/app/qml/SettingsPage.qml:24
+#, kde-format
+msgctxt "@title:tab"
+msgid "Materials"
+msgstr "Materialien"
+
+#: src/app/qml/SettingsPage.qml:36
+#, kde-format
+msgid "No materials"
+msgstr "Keine Materialien"
+
+#: src/app/qml/SettingsPage.qml:37
+#, kde-format
+msgid "Parts are only placed on sheets of the same material."
+msgstr "Teile werden nur auf Platten aus demselben Material gelegt."
+
+#: src/app/qml/EdgeDialog.qml:21
+#, kde-format
+msgctxt "edge band choice for several parts"
+msgid "(Keep)"
+msgstr "(Beibehalten)"
+
+#: src/app/qml/EdgeDialog.qml:45
+#, kde-format
+msgctxt "@title:window"
+msgid "Edge Banding of 1 Part"
+msgid_plural "Edge Banding of %1 Parts"
+msgstr[0] "Kanten von 1 Teil"
+msgstr[1] "Kanten von %1 Teilen"
+
+#: src/app/qml/EdgeDialog.qml:45
+#, kde-format
+msgctxt "@title:window"
+msgid "Edge Banding"
+msgstr "Kanten"
+
+#: src/app/qml/EdgeDialog.qml:78
+#, kde-format
+msgctxt "@label:listbox long side at the bottom of the plan"
+msgid "Long side 1 (bottom)"
+msgstr "Längsseite 1 (unten)"
+
+#: src/app/qml/EdgeDialog.qml:79
+#, kde-format
+msgctxt "@label:listbox long side at the top of the plan"
+msgid "Long side 2 (top)"
+msgstr "Längsseite 2 (oben)"
+
+#: src/app/qml/EdgeDialog.qml:80
+#, kde-format
+msgctxt "@label:listbox short side at the left of the plan"
+msgid "Short side 1 (left)"
+msgstr "Querseite 1 (links)"
+
+#: src/app/qml/EdgeDialog.qml:81
+#, kde-format
+msgctxt "@label:listbox short side at the right of the plan"
+msgid "Short side 2 (right)"
+msgstr "Querseite 2 (rechts)"
+
+#: src/app/qml/EdgeDialog.qml:116
+#, kde-format
+msgctxt "@option:check"
+msgid "Subtract the band thickness from the part size"
+msgstr "Kantenstärke vom Teilemaß abziehen"
 
 #: src/app/qml/StatisticsBar.qml:42
 #, kde-format
@@ -718,60 +839,48 @@ msgctxt "@label:textbox"
 msgid "New value:"
 msgstr "Neuer Wert:"
 
-#: src/app/qml/InputPage.qml:17
+#: src/app/qml/InputPage.qml:16
 #, kde-format
 msgctxt "@title:window input side of the main window"
 msgid "Input"
 msgstr "Eingabe"
 
-#: src/app/qml/InputPage.qml:35
+#: src/app/qml/InputPage.qml:33
 #, kde-format
 msgctxt "@title:tab"
 msgid "Parts"
 msgstr "Teile"
 
-#: src/app/qml/InputPage.qml:39
+#: src/app/qml/InputPage.qml:37
 #, kde-format
 msgctxt "@title:tab"
 msgid "Stock Sheets"
 msgstr "Platten"
 
-#: src/app/qml/InputPage.qml:43
+#: src/app/qml/InputPage.qml:41
 #, kde-format
 msgctxt "@title:tab pieces cut from bars (1D)"
 msgid "Bar Parts"
 msgstr "Stabteile"
 
-#: src/app/qml/InputPage.qml:47
+#: src/app/qml/InputPage.qml:45
 #, kde-format
 msgctxt "@title:tab bars, battens and beams in stock (1D)"
 msgid "Bar Stock"
 msgstr "Stablager"
 
-#: src/app/qml/InputPage.qml:51
+#: src/app/qml/InputPage.qml:49
 #, kde-format
 msgctxt "@title:tab"
 msgid "Edge Bands"
 msgstr "Kanten"
 
-#: src/app/qml/InputPage.qml:55
-#, kde-format
-msgctxt "@title:tab"
-msgid "Materials"
-msgstr "Materialien"
-
-#: src/app/qml/InputPage.qml:59
-#, kde-format
-msgctxt "@title:tab"
-msgid "Options"
-msgstr "Optionen"
-
-#: src/app/qml/InputPage.qml:71
+#: src/app/qml/InputPage.qml:61
 #, kde-format
 msgid "No parts yet"
 msgstr "Noch keine Teile"
 
-#: src/app/qml/InputPage.qml:72
+#: src/app/qml/InputPage.qml:62
 #, kde-format
 msgid ""
 "Add parts with the button above, paste them from a spreadsheet, or import a "
@@ -780,22 +889,22 @@ msgstr ""
 "Teile über die Schaltfläche oben hinzufügen, aus einer Tabelle einfügen oder"
 " eine CSV-Datei importieren."
 
-#: src/app/qml/InputPage.qml:76
+#: src/app/qml/InputPage.qml:66
 #, kde-format
 msgid "No stock sheets"
 msgstr "Keine Platten"
 
-#: src/app/qml/InputPage.qml:77
+#: src/app/qml/InputPage.qml:67
 #, kde-format
 msgid "Add the raw sheets you have in stock. A quantity of ∞ means unlimited."
 msgstr "Die vorhandenen Rohplatten eintragen. Anzahl ∞ bedeutet unbegrenzt."
 
-#: src/app/qml/InputPage.qml:81
+#: src/app/qml/InputPage.qml:71
 #, kde-format
 msgid "No bar parts"
 msgstr "Noch keine Stabteile"
 
-#: src/app/qml/InputPage.qml:82
+#: src/app/qml/InputPage.qml:72
 #, kde-format
 msgid ""
 "Pieces to cut from bars, battens or beams (linear cutting). Only the length "
@@ -804,12 +913,12 @@ msgstr ""
 "Teile, die aus Stäben, Leisten oder Kanthölzern abgelängt werden "
 "(1D-Zuschnitt). Nur die Länge zählt."
 
-#: src/app/qml/InputPage.qml:86
+#: src/app/qml/InputPage.qml:76
 #, kde-format
 msgid "No bars in stock"
 msgstr "Keine Stäbe im Lager"
 
-#: src/app/qml/InputPage.qml:87
+#: src/app/qml/InputPage.qml:77
 #, kde-format
 msgid ""
 "Bars, battens or beams you have in stock, with their length. A quantity of ∞"
@@ -818,12 +927,12 @@ msgstr ""
 "Vorhandene Stäbe, Leisten oder Kanthölzer mit ihrer Länge. Anzahl ∞ bedeutet"
 " unbegrenzt."
 
-#: src/app/qml/InputPage.qml:91
+#: src/app/qml/InputPage.qml:81
 #, kde-format
 msgid "No edge bands"
 msgstr "Keine Kanten"
 
-#: src/app/qml/InputPage.qml:92
+#: src/app/qml/InputPage.qml:82
 #, kde-format
 msgid ""
 "Edge band types with thickness and machining allowance. Parts reference them"
@@ -832,78 +941,85 @@ msgstr ""
 "Kantentypen mit Stärke und Bearbeitungszugabe. Teile verweisen je Seite "
 "darauf."
 
-#: src/app/qml/InputPage.qml:96
+#: src/app/qml/CsvImportDialog.qml:20
 #, kde-format
-msgid "No materials"
-msgstr "Keine Materialien"
+msgctxt "@title:window"
+msgid "Import Stock Sheets from CSV"
+msgstr "Platten aus CSV importieren"
 
-#: src/app/qml/InputPage.qml:97
-#, kde-format
-msgid "Parts are only placed on sheets of the same material."
-msgstr "Teile werden nur auf Platten aus demselben Material gelegt."
-
-#: src/app/qml/CsvImportDialog.qml:19
+#: src/app/qml/CsvImportDialog.qml:20
 #, kde-format
 msgctxt "@title:window"
 msgid "Import Parts from CSV"
 msgstr "Teile aus CSV importieren"
 
-#: src/app/qml/CsvImportDialog.qml:26
+#: src/app/qml/CsvImportDialog.qml:27
 #, kde-format
 msgctxt "@action:button"
 msgid "Import"
 msgstr "Importieren"
 
-#: src/app/qml/CsvImportDialog.qml:62
+#: src/app/qml/CsvImportDialog.qml:63
 #, kde-format
 msgctxt "@label:listbox"
 msgid "Separator:"
 msgstr "Trennzeichen:"
 
-#: src/app/qml/CsvImportDialog.qml:66
+#: src/app/qml/CsvImportDialog.qml:67
 #, kde-format
 msgctxt "csv separator"
 msgid "Detect"
 msgstr "Erkennen"
 
-#: src/app/qml/CsvImportDialog.qml:66
+#: src/app/qml/CsvImportDialog.qml:67
 #, kde-format
 msgctxt "csv separator"
 msgid "Semicolon"
 msgstr "Semikolon"
 
-#: src/app/qml/CsvImportDialog.qml:66
+#: src/app/qml/CsvImportDialog.qml:67
 #, kde-format
 msgctxt "csv separator"
 msgid "Comma"
 msgstr "Komma"
 
-#: src/app/qml/CsvImportDialog.qml:66
+#: src/app/qml/CsvImportDialog.qml:67
 #, kde-format
 msgctxt "csv separator"
 msgid "Tab"
 msgstr "Tabulator"
 
-#: src/app/qml/CsvImportDialog.qml:66
+#: src/app/qml/CsvImportDialog.qml:67
 #, kde-format
 msgctxt "csv separator"
 msgid "Pipe"
 msgstr "Senkrechter Strich"
 
-#: src/app/qml/CsvImportDialog.qml:71
+#: src/app/qml/CsvImportDialog.qml:72
 #, kde-format
 msgctxt "@option:check"
 msgid "First row is a header"
 msgstr "Erste Zeile ist Überschrift"
 
-#: src/app/qml/CsvImportDialog.qml:77
+#: src/app/qml/CsvImportDialog.qml:78
 #, kde-format
 msgid "1 row"
 msgid_plural "%1 rows"
 msgstr[0] "1 Zeile"
 msgstr[1] "%1 Zeilen"
 
-#: src/app/qml/CsvImportDialog.qml:85
+#: src/app/qml/CsvImportDialog.qml:87
+#, kde-format
+msgid ""
+"Assign a field to each column. Length and width are required and use the "
+"project unit (%1). Unknown materials are created by name; a quantity of 0 or"
+" ∞ means unlimited."
+msgstr ""
+"Jeder Spalte ein Feld zuordnen. Länge und Breite sind Pflicht und werden in "
+"der Projekteinheit (%1) gelesen. Unbekannte Materialien werden über den "
+"Namen angelegt; Anzahl 0 oder ∞ bedeutet unbegrenzt."
+
+#: src/app/qml/CsvImportDialog.qml:88
 #, kde-format
 msgid ""
 "Assign a field to each column. Length and width are required and use the "
@@ -982,54 +1098,66 @@ msgstr "Länge"
 msgid "Space: next cut · Backspace: previous · Esc: close"
 msgstr "Leertaste: nächster Schnitt · Rücktaste: vorheriger · Esc: schließen"
 
-#: src/app/qml/EditableTable.qml:121
+#: src/app/qml/EditableTable.qml:134
 #, kde-format
 msgid "Pasted 1 row"
 msgid_plural "Pasted %1 rows"
 msgstr[0] "1 Zeile eingefügt"
 msgstr[1] "%1 Zeilen eingefügt"
 
-#: src/app/qml/EditableTable.qml:127
+#: src/app/qml/EditableTable.qml:140
 #, kde-format
 msgctxt "@action:button %1 is e.g. part"
 msgid "Add %1"
 msgstr "%1 hinzufügen"
 
-#: src/app/qml/EditableTable.qml:133
+#: src/app/qml/EditableTable.qml:146
 #, kde-format
 msgctxt "@action:button"
 msgid "Duplicate"
 msgstr "Duplizieren"
 
-#: src/app/qml/EditableTable.qml:140
+#: src/app/qml/EditableTable.qml:153
 #, kde-format
 msgctxt "@action:button"
 msgid "Swap Length and Width"
 msgstr "Länge und Breite tauschen"
 
-#: src/app/qml/EditableTable.qml:149
+#: src/app/qml/EditableTable.qml:162
 #, kde-format
 msgctxt "@action:button"
 msgid "Change Selected…"
 msgstr "Auswahl ändern …"
 
-#: src/app/qml/EditableTable.qml:159
+#: src/app/qml/EditableTable.qml:172
 #, kde-format
 msgctxt "@action:button"
 msgid "Copy"
 msgstr "Kopieren"
 
-#: src/app/qml/EditableTable.qml:167
+#: src/app/qml/EditableTable.qml:180
 #, kde-format
 msgctxt "@action:button"
 msgid "Paste"
 msgstr "Einfügen"
 
-#: src/app/qml/EditableTable.qml:174
+#: src/app/qml/EditableTable.qml:187
 #, kde-format
 msgctxt "@action:button"
 msgid "Delete Rows"
 msgstr "Zeilen löschen"
+
+#: src/app/qml/EditableTable.qml:434
+#, kde-format
+msgctxt "@info:tooltip %1 is the grain direction"
+msgid "Grain: %1 (click to change)"
+msgstr "Maserung: %1 (Klick zum Ändern)"
+
+#: src/app/qml/EditableTable.qml:434
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Click to edit the edge banding"
+msgstr "Klick zum Bearbeiten der Kanten"
 
 #: src/app/qml/Main.qml:86
 #, kde-format
@@ -1061,162 +1189,180 @@ msgctxt "@action"
 msgid "Import Parts from CSV…"
 msgstr "Teile aus CSV importieren …"
 
-#: src/app/qml/Main.qml:123
+#: src/app/qml/Main.qml:126
+#, kde-format
+msgctxt "@action"
+msgid "Import Stock Sheets from CSV…"
+msgstr "Platten aus CSV importieren …"
+
+#: src/app/qml/Main.qml:135
 #, kde-format
 msgctxt "@action %1 is an action"
 msgid "Undo: %1"
 msgstr "Rückgängig: %1"
 
-#: src/app/qml/Main.qml:123
+#: src/app/qml/Main.qml:135
 #, kde-format
 msgctxt "@action"
 msgid "Undo"
 msgstr "Rückgängig"
 
-#: src/app/qml/Main.qml:131
+#: src/app/qml/Main.qml:143
 #, kde-format
 msgctxt "@action %1 is an action"
 msgid "Redo: %1"
 msgstr "Wiederherstellen: %1"
 
-#: src/app/qml/Main.qml:131
+#: src/app/qml/Main.qml:143
 #, kde-format
 msgctxt "@action"
 msgid "Redo"
 msgstr "Wiederherstellen"
 
-#: src/app/qml/Main.qml:139
+#: src/app/qml/Main.qml:151
 #, kde-format
 msgctxt "@action"
 msgid "Optimize"
 msgstr "Optimieren"
 
-#: src/app/qml/Main.qml:148
+#: src/app/qml/Main.qml:160
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Cutting Plan as PDF…"
 msgstr "Zuschnittplan als PDF …"
 
-#: src/app/qml/Main.qml:156
+#: src/app/qml/Main.qml:168
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Part Labels as PDF…"
 msgstr "Teile-Etiketten als PDF …"
 
-#: src/app/qml/Main.qml:163
+#: src/app/qml/Main.qml:175
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Part Labels with QR Codes as PDF…"
 msgstr "Teile-Etiketten mit QR-Codes als PDF …"
 
-#: src/app/qml/Main.qml:171
+#: src/app/qml/Main.qml:183
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Parts List as CSV…"
 msgstr "Teileliste als CSV …"
 
-#: src/app/qml/Main.qml:178
+#: src/app/qml/Main.qml:190
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Sheets as SVG or PNG…"
 msgstr "Platten als SVG oder PNG …"
 
-#: src/app/qml/Main.qml:185
+#: src/app/qml/Main.qml:197
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Export"
 msgstr "Exportieren"
 
-#: src/app/qml/Main.qml:192
+#: src/app/qml/Main.qml:204
 #, kde-format
 msgctxt "@action"
 msgid "Workshop Mode"
 msgstr "Werkstattmodus"
 
-#: src/app/qml/Main.qml:203
+#: src/app/qml/Main.qml:215
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Open Recent"
 msgstr "Zuletzt geöffnet"
 
-#: src/app/qml/Main.qml:222
+#: src/app/qml/Main.qml:234
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Project Settings…"
+msgstr "Projekteinstellungen…"
+
+#: src/app/qml/Main.qml:244
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "About KutList"
 msgstr "Über KutList"
 
-#: src/app/qml/Main.qml:228
+#: src/app/qml/Main.qml:250
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Quit"
 msgstr "Beenden"
 
-#: src/app/qml/Main.qml:296
+#: src/app/qml/Main.qml:317
 #, kde-format
 msgctxt "@title:window"
 msgid "Open Project"
 msgstr "Projekt öffnen"
 
-#: src/app/qml/Main.qml:297 src/app/qml/Main.qml:307
+#: src/app/qml/Main.qml:318 src/app/qml/Main.qml:328
 #, kde-format
 msgid "KutList projects (*.kutlist)"
 msgstr "KutList-Projekte (*.kutlist)"
 
-#: src/app/qml/Main.qml:297 src/app/qml/Main.qml:320
+#: src/app/qml/Main.qml:318 src/app/qml/Main.qml:341
 #, kde-format
 msgid "All files (*)"
 msgstr "Alle Dateien (*)"
 
-#: src/app/qml/Main.qml:304
+#: src/app/qml/Main.qml:325
 #, kde-format
 msgctxt "@title:window"
 msgid "Save Project"
 msgstr "Projekt speichern"
 
-#: src/app/qml/Main.qml:319
+#: src/app/qml/Main.qml:340
+#, kde-format
+msgctxt "@title:window"
+msgid "Import Stock Sheets"
+msgstr "Platten importieren"
+
+#: src/app/qml/Main.qml:340
 #, kde-format
 msgctxt "@title:window"
 msgid "Import Parts"
 msgstr "Teile importieren"
 
-#: src/app/qml/Main.qml:320
+#: src/app/qml/Main.qml:341
 #, kde-format
 msgid "CSV and text files (*.csv *.tsv *.txt)"
 msgstr "CSV- und Textdateien (*.csv *.tsv *.txt)"
 
-#: src/app/qml/Main.qml:356
+#: src/app/qml/Main.qml:377
 #, kde-format
 msgctxt "@title:window"
 msgid "Export"
 msgstr "Exportieren"
 
-#: src/app/qml/Main.qml:361
+#: src/app/qml/Main.qml:382
 #, kde-format
 msgid "CSV files (*.csv)"
 msgstr "CSV-Dateien (*.csv)"
 
-#: src/app/qml/Main.qml:363
+#: src/app/qml/Main.qml:384
 #, kde-format
 msgid "SVG images (*.svg)"
 msgstr "SVG-Bilder (*.svg)"
 
-#: src/app/qml/Main.qml:363
+#: src/app/qml/Main.qml:384
 #, kde-format
 msgid "PNG images (*.png)"
 msgstr "PNG-Bilder (*.png)"
 
-#: src/app/qml/Main.qml:365
+#: src/app/qml/Main.qml:386
 #, kde-format
 msgid "PDF documents (*.pdf)"
 msgstr "PDF-Dokumente (*.pdf)"
 
-#: src/app/qml/Main.qml:391
+#: src/app/qml/Main.qml:412
 #, kde-format
 msgctxt "@title:window"
 msgid "Save Changes?"
 msgstr "Änderungen speichern?"
 
-#: src/app/qml/Main.qml:392
+#: src/app/qml/Main.qml:413
 #, kde-format
 msgid "The project has unsaved changes. Do you want to save them?"
 msgstr ""

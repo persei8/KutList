@@ -12,15 +12,13 @@ Kirigami.Page {
 
     required property Kirigami.Action undoAction
     required property Kirigami.Action redoAction
-    required property Kirigami.Action importAction
 
     title: i18nc("@title:window input side of the main window", "Input")
     padding: 0
 
     actions: [
         undoAction,
-        redoAction,
-        importAction
+        redoAction
     ]
 
     header: QQC2.TabBar {
@@ -50,14 +48,6 @@ Kirigami.Page {
         QQC2.TabButton {
             text: i18nc("@title:tab", "Edge Bands")
             icon.name: "format-border-set-external"
-        }
-        QQC2.TabButton {
-            text: i18nc("@title:tab", "Materials")
-            icon.name: "color-management"
-        }
-        QQC2.TabButton {
-            text: i18nc("@title:tab", "Options")
-            icon.name: "configure"
         }
     }
 
@@ -91,11 +81,5 @@ Kirigami.Page {
             emptyText: i18n("No edge bands")
             emptyExplanation: i18n("Edge band types with thickness and machining allowance. Parts reference them per side.")
         }
-        EditableTable {
-            model: ProjectController.materials
-            emptyText: i18n("No materials")
-            emptyExplanation: i18n("Parts are only placed on sheets of the same material.")
-        }
-        OptionsView {}
     }
 }

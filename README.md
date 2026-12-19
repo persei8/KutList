@@ -30,10 +30,12 @@ To build from source, see [Building](#building).
 
 ## Getting started
 
-1. Enter your parts on the **Parts** tab (or paste them from a spreadsheet, or import a CSV file).
+1. Enter your parts on the **Parts** tab (or paste them from a spreadsheet, or import a CSV file
+   from the menu).
 2. Enter the sheets you have on **Stock Sheets**, and bars or battens on **Bar Parts** and
    **Bar Stock**.
-3. Set the saw kerf, edge trim and goal on **Options**, then press **Optimize** (F5).
+3. Set the saw kerf, edge trim, goal and materials in **Project Settings** (menu, Ctrl+,), then
+   press **Optimize** (F5).
 4. Export the plan as PDF (Ctrl+P), print labels, or take the plan to the saw in workshop mode
    (F11).
 
@@ -45,12 +47,15 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
 
 ## Features
 
-- Parts, stock sheets, edge bands and materials in spreadsheet-like tables
+- Parts, stock sheets, edge bands and materials in spreadsheet-like tables; grain and edge banding
+  are shown as small symbols in the parts table (click the grain symbol to switch between none,
+  along length and along width; click the edge symbol to choose the band per side)
   - typing starts editing, Enter moves down (and adds a row at the end), Tab moves right
   - copy and paste of cell ranges to and from LibreOffice Calc (tab separated)
   - duplicate, swap length and width, delete, and change a column for all selected rows
   - full undo and redo
-- CSV import with column assignment (headers in English and German are recognized)
+- CSV import of parts and stock sheets with column assignment (headers in English and German and
+  the CSV export of cutlistoptimizer.com are recognized)
 - Guillotine cutting (every cut runs through the whole piece) with
   - saw kerf and edge trim per sheet side
   - grain direction of parts and sheets
@@ -169,6 +174,8 @@ msgmerge -U po/de/kutlist.po /tmp/kutlist.pot
 | --- | --- |
 | F5 | Optimize |
 | F11 | Workshop mode |
+| Ctrl+, | Project settings (options and materials) |
+| Space or Enter on a grain / edge symbol | Switch grain / edit edge banding |
 | Ctrl+P | Export the cutting plan as PDF |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
 | Ctrl+C / Ctrl+V | Copy / paste cells |

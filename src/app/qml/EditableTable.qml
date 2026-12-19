@@ -106,6 +106,19 @@ ColumnLayout {
         }
     }
 
+    // Grain: none → along length → along width → none.
+    function cycleGrain(row, column) {
+        const value = root.model.data(root.model.index(row, column), Qt.EditRole) ?? 0
+        root.model.setColumnValue([row], column, (value + 1) % 3)
+    }
+
+    // Opens the edge dialog for the selected rows if the row is selected,
+    // otherwise for that row alone.
+    function editEdges(row) {
+        const rows = selectedRows()
+        edgeDialog.openFor(rows.indexOf(row) >= 0 ? rows : [row])
+    }
+
     function copy() {
         root.model.copyCells(selectedRows(), selectedColumns())
     }
@@ -233,6 +246,9 @@ ColumnLayout {
         readonly property real charWidth: Kirigami.Units.gridUnit * 0.6
 
         columnWidthProvider: column => {
+            if (root.model.columnHidden(column)) {
+                return 0
+            }
             const w = explicitColumnWidth(column)
             if (w >= 0) {
                 return w
@@ -256,6 +272,14 @@ ColumnLayout {
                 event.accepted = true
             } else if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier)) {
                 root.model.duplicateRows(root.selectedRows())
+                event.accepted = true
+            } else if (root.model.columnKind(table.currentColumn) === "grain"
+                       && (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                root.cycleGrain(table.currentRow, table.currentColumn)
+                event.accepted = true
+            } else if (root.model.columnKind(table.currentColumn) === "edges"
+                       && (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_F2)) {
+                root.editEdges(table.currentRow)
                 event.accepted = true
             } else if (event.key === Qt.Key_Space && root.model.columnKind(table.currentColumn) === "bool") {
                 const idx = table.selectionModel.currentIndex
@@ -339,7 +363,7 @@ ColumnLayout {
                 anchors.fill: parent
                 anchors.leftMargin: Kirigami.Units.smallSpacing
                 anchors.rightMargin: Kirigami.Units.smallSpacing
-                visible: cell.kind !== "bool" && cell.kind !== "color" && !cell.editing
+                visible: cell.kind !== "bool" && cell.kind !== "color" && cell.kind !== "grain" && cell.kind !== "edges" && !cell.editing
                 text: cell.display ?? ""
                 elide: Text.ElideRight
                 verticalAlignment: Text.AlignVCenter
@@ -352,10 +376,10 @@ ColumnLayout {
                 anchors.leftMargin: Kirigami.Units.smallSpacing
                 visible: cell.kind === "color" && !cell.editing
                 Rectangle {
-                    visible: (cell.display ?? "").length > 0
+                    visible: cell.kind === "color" && (cell.display ?? "").length > 0
                     Layout.preferredWidth: Kirigami.Units.iconSizes.small
                     Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                    color: cell.display.length > 0 ? cell.display : "transparent"
+                    color: cell.kind === "color" && (cell.display ?? "").length > 0 ? cell.display : "transparent"
                     border.color: Kirigami.Theme.textColor
                     border.width: 1
                 }
@@ -372,6 +396,43 @@ ColumnLayout {
                 checked: cell.kind === "bool" && cell.display === true
                 focusPolicy: Qt.NoFocus
                 onToggled: cell.model.edit = checked
+            }
+
+            // Grain and edges are shown as symbols; a click cycles the grain
+            // or opens the edge dialog.
+            QQC2.AbstractButton {
+                id: symbolButton
+                anchors.fill: parent
+                visible: (cell.kind === "grain" || cell.kind === "edges") && !cell.editing
+                focusPolicy: Qt.NoFocus
+                hoverEnabled: true
+                contentItem: Item {
+                    GrainIcon {
+                        anchors.centerIn: parent
+                        visible: cell.kind === "grain"
+                        grain: cell.kind === "grain" ? (cell.model.edit ?? 0) : 0
+                        lineColor: symbolButton.hovered ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                    }
+                    EdgesIcon {
+                        anchors.centerIn: parent
+                        visible: cell.kind === "edges"
+                        sides: cell.kind === "edges" ? (cell.display ?? []) : []
+                        lineColor: symbolButton.hovered ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                    }
+                }
+                onClicked: {
+                    const row = cell.row
+                    const column = cell.column
+                    if (cell.kind === "grain") {
+                        root.setCurrent(row, column)
+                        root.cycleGrain(row, column)
+                    } else {
+                        root.editEdges(row)
+                    }
+                }
+                QQC2.ToolTip.visible: hovered && cell.problem.length === 0 && !cell.hasWarning
+                QQC2.ToolTip.text: cell.kind === "grain" ? i18nc("@info:tooltip %1 is the grain direction", "Grain: %1 (click to change)", cell.display ?? "") : i18nc("@info:tooltip", "Click to edit the edge banding")
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
 
             HoverHandler {
@@ -412,7 +473,17 @@ ColumnLayout {
                     id: loader
                     anchors.fill: parent
                     focus: true
-                    sourceComponent: editor.isCombo ? comboEditor : (cell.kind === "bool" || cell.kind === "readonly" ? null : textEditor)
+                    sourceComponent: editor.isCombo ? comboEditor : (cell.kind === "bool" || cell.kind === "readonly" || cell.kind === "edges" ? null : textEditor)
+                    // The edge symbol has no inline editor: open the dialog instead.
+                    Component.onCompleted: {
+                        if (cell.kind === "edges") {
+                            const row = cell.row
+                            Qt.callLater(() => {
+                                table.closeEditor()
+                                root.editEdges(row)
+                            })
+                        }
+                    }
                 }
 
                 Component {
@@ -502,6 +573,11 @@ ColumnLayout {
 
     BulkEditDialog {
         id: bulkDialog
+        model: root.model
+    }
+
+    EdgeDialog {
+        id: edgeDialog
         model: root.model
     }
 }

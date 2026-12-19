@@ -8,6 +8,8 @@
 
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QDir>
+#include <QTemporaryFile>
 #include <QTest>
 
 using namespace KutList;
@@ -81,6 +83,59 @@ private Q_SLOTS:
         c.edgeBands()->removeRowList({0});
         QVERIFY(c.project().parts[0].edges[EdgeL1].isEmpty());
         QCOMPARE(parts->data(parts->index(0, PartsModel::CutSize)).toString(), QStringLiteral("600 × 400"));
+    }
+
+    void edgeDialogAndGrainCycle()
+    {
+        ProjectController c;
+        PartsModel *parts = c.parts();
+        parts->pasteText(0, PartsModel::Name, QStringLiteral("A\t600\t400\nB\t500\t300\n"));
+        QVERIFY(parts->columnHidden(PartsModel::EdgeL1));
+        QVERIFY(!parts->columnHidden(PartsModel::Edges));
+
+        // Both rows in one undo step; -1 keeps a side.
+        parts->setEdgeSettings({0, 1}, {1, 1, 0, -1}, 0);
+        QCOMPARE(c.project().parts[1].edges[EdgeL2], c.project().edgeBands[0].id);
+        QVERIFY(c.project().parts[1].edges[EdgeW1].isEmpty());
+        QVERIFY(!c.project().parts[1].subtractEdges);
+        const QStringList sides = parts->data(parts->index(0, PartsModel::Edges)).toStringList();
+        QCOMPARE(sides.size(), 4);
+        QVERIFY(!sides[0].isEmpty());
+        QVERIFY(sides[2].isEmpty());
+        const QVariantMap settings = parts->edgeSettings(0);
+        QCOMPARE(settings.value(QStringLiteral("edges")).toList().value(1).toInt(), 1);
+        QCOMPARE(settings.value(QStringLiteral("subtract")).toBool(), false);
+        c.undo();
+        QVERIFY(c.project().parts[0].edges[EdgeL1].isEmpty());
+        QVERIFY(c.project().parts[1].subtractEdges);
+
+        QCOMPARE(c.project().parts[0].grain, Grain::None);
+        parts->cycleGrain(0);
+        QCOMPARE(c.project().parts[0].grain, Grain::Length);
+        parts->cycleGrain(0);
+        QCOMPARE(c.project().parts[0].grain, Grain::Width);
+        parts->cycleGrain(0);
+        QCOMPARE(c.project().parts[0].grain, Grain::None);
+    }
+
+    void importStockSheetsCsv()
+    {
+        QTemporaryFile file(QDir::tempPath() + QStringLiteral("/sheetsXXXXXX.csv"));
+        QVERIFY(file.open());
+        file.write("\xEF\xBB\xBFLength,Width,Qty,Material,Label,Enabled,Grain direction,Top band,Left band,Bottom band,Right band\r\n"
+                   "1100,820,3,Esche 19,,true,v,,,,\r\n");
+        file.close();
+        ProjectController c;
+        const int sheetsBefore = c.sheets()->rowCount();
+        const QUrl url = QUrl::fromLocalFile(file.fileName());
+        const QVariantMap preview = c.csvPreview(url);
+        QVERIFY(preview.value(QStringLiteral("hasHeader")).toBool());
+        QCOMPARE(c.importCsv(url, QString(), preview.value(QStringLiteral("mapping")).toList(), true, QStringLiteral("sheets")), 1);
+        QCOMPARE(c.sheets()->rowCount(), sheetsBefore + 1);
+        QCOMPARE(c.project().sheets.back().quantity, 3);
+        QCOMPARE(c.project().sheets.back().grain, Grain::Length);
+        c.undo();
+        QCOMPARE(c.sheets()->rowCount(), sheetsBefore);
     }
 
     void pasteFromSpreadsheet()

@@ -14,8 +14,8 @@
 namespace KutList
 {
 
-/// Import of parts from CSV files or tab separated clipboard text
-/// (e.g. copied from LibreOffice Calc).
+/// Import of parts and stock sheets from CSV files or tab separated clipboard
+/// text (e.g. copied from LibreOffice Calc or exported from cutlistoptimizer.com).
 namespace CsvImport
 {
 
@@ -33,6 +33,7 @@ enum class Field {
     EdgeW1,
     EdgeW2,
     Enabled,
+    Priority, ///< stock sheets only
 };
 
 /// Guesses the delimiter from the first lines: tab, semicolon, comma or pipe.
@@ -47,6 +48,7 @@ KUTLISTCORE_EXPORT Field guessField(const QString &header);
 
 struct Result {
     std::vector<Part> parts;
+    std::vector<StockSheet> sheets;
     std::vector<Material> newMaterials; ///< materials referenced by name that did not exist yet
     std::vector<EdgeBand> newEdgeBands;
     int skippedRows = 0; ///< rows without valid length or width
@@ -56,6 +58,10 @@ struct Result {
 /// by name (case-insensitive) against the project; unknown names create new
 /// entries. Lengths are interpreted in the project's unit.
 KUTLISTCORE_EXPORT Result toParts(const QList<QStringList> &rows, const QList<Field> &mapping, bool hasHeader, const Project &project);
+
+/// Converts parsed rows into stock sheets. Edge band columns are ignored.
+/// A quantity of 0, "∞" or "unlimited" means unlimited stock.
+KUTLISTCORE_EXPORT Result toSheets(const QList<QStringList> &rows, const QList<Field> &mapping, bool hasHeader, const Project &project);
 
 } // namespace CsvImport
 } // namespace KutList

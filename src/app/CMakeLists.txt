@@ -26,6 +26,10 @@ ecm_target_qml_sources(kutlist SOURCES
     qml/CsvImportDialog.qml
     qml/StatisticsBar.qml
     qml/WorkshopPage.qml
+    qml/GrainIcon.qml
+    qml/EdgesIcon.qml
+    qml/EdgeDialog.qml
+    qml/SettingsPage.qml
 )
 
 target_include_directories(kutlist PRIVATE ${CMAKE_BINARY_DIR}/src)
