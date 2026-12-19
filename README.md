@@ -137,7 +137,7 @@ cmake -B build-core -DBUILD_APP=OFF && cmake --build build-core && ctest --test-
 CI builds Windows with MSYS2 UCRT64 (KDE Frameworks from MSYS2 packages, deployed with
 `windeployqt6`) and macOS with Homebrew Qt; KDE Frameworks are built from source there with
 `ci/build-kf.sh <prefix>`. The packages are uploaded as workflow artifacts (`kutlist-windows`,
-`kutlist-macos` with a `.dmg`). They are not signed.
+`kutlist-macos` with a `.dmg`). They are not signed. These jobs run only for release tags (`v*`) or when the workflow is started by hand (`workflow_dispatch`).
 
 ### Flatpak
 
