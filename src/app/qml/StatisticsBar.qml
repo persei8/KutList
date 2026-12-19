@@ -66,6 +66,23 @@ Flow {
         label: i18nc("@label statistics", "Cut length")
         value: root.stats.cutLength ?? ""
     }
+    Figure {
+        visible: (root.stats.roughCuts ?? 0) > 0
+        label: i18nc("@label statistics, pre-cuts with the hand saw", "Rough cuts")
+        value: root.stats.roughCuts ?? 0
+        toolTip: i18n("Rough cut length: %1. Area lost to the inaccuracy allowance: %2", root.stats.roughCutLength ?? "", root.stats.toleranceArea ?? "")
+    }
+    Figure {
+        label: i18nc("@label statistics, number of different fence positions", "Fence settings")
+        value: root.stats.fenceSettings ?? 0
+        toolTip: i18n("Number of different fence settings for the fine cuts")
+    }
+    Figure {
+        visible: root.stats.hasCost ?? false
+        label: i18nc("@label statistics", "Cost")
+        value: root.stats.totalCost ?? ""
+        toolTip: i18n("Material: %1, edge banding: %2", root.stats.materialCost ?? "", root.stats.edgeBandCost ?? "")
+    }
     Repeater {
         model: root.stats.edgeBands ?? []
         delegate: Figure {

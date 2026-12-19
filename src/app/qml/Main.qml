@@ -144,6 +144,61 @@ Kirigami.ApplicationWindow {
     }
 
     Kirigami.Action {
+        id: exportPdfAction
+        text: i18nc("@action:inmenu", "Cutting Plan as PDF…")
+        icon.name: "application-pdf"
+        shortcut: "Ctrl+P"
+        enabled: ProjectController.hasSolution
+        onTriggered: exportDialog.start("pdf")
+    }
+    Kirigami.Action {
+        id: exportLabelsAction
+        text: i18nc("@action:inmenu", "Part Labels as PDF…")
+        icon.name: "tag"
+        enabled: ProjectController.hasSolution
+        onTriggered: exportDialog.start("labels")
+    }
+    Kirigami.Action {
+        id: exportLabelsQrAction
+        text: i18nc("@action:inmenu", "Part Labels with QR Codes as PDF…")
+        icon.name: "view-barcode-qr"
+        visible: ProjectController.qrSupported
+        enabled: ProjectController.hasSolution
+        onTriggered: exportDialog.start("labelsQr")
+    }
+    Kirigami.Action {
+        id: exportCsvAction
+        text: i18nc("@action:inmenu", "Parts List as CSV…")
+        icon.name: "text-csv"
+        enabled: ProjectController.hasSolution
+        onTriggered: exportDialog.start("csv")
+    }
+    Kirigami.Action {
+        id: exportImagesAction
+        text: i18nc("@action:inmenu", "Sheets as SVG or PNG…")
+        icon.name: "image-x-generic"
+        enabled: ProjectController.hasSolution
+        onTriggered: exportDialog.start("images")
+    }
+    Kirigami.Action {
+        id: exportAction
+        text: i18nc("@action:inmenu", "Export")
+        icon.name: "document-export"
+        enabled: ProjectController.hasSolution
+        children: [exportPdfAction, exportLabelsAction, exportLabelsQrAction, exportCsvAction, exportImagesAction]
+    }
+    Kirigami.Action {
+        id: workshopAction
+        text: i18nc("@action", "Workshop Mode")
+        icon.name: "view-fullscreen"
+        shortcut: "F11"
+        enabled: ProjectController.hasSolution && !ProjectController.busy
+        onTriggered: root.pageStack.layers.push(Qt.createComponent("io.github.persei8.kutlist", "WorkshopPage"), {
+            window: root
+        })
+    }
+
+    Kirigami.Action {
         id: recentAction
         text: i18nc("@action:inmenu", "Open Recent")
         icon.name: "document-open-recent"
@@ -178,7 +233,7 @@ Kirigami.ApplicationWindow {
 
     globalDrawer: Kirigami.GlobalDrawer {
         isMenu: !Kirigami.Settings.isMobile
-        actions: [newAction, openAction, recentAction, saveAction, saveAsAction, separator1, importAction, separator2, undoAction, redoAction, separator3, aboutAction, quitAction]
+        actions: [newAction, openAction, recentAction, saveAction, saveAsAction, separator1, importAction, exportAction, separator2, undoAction, redoAction, separator3, workshopAction, aboutAction, quitAction]
     }
 
     Instantiator {
@@ -224,6 +279,8 @@ Kirigami.ApplicationWindow {
         id: resultPage
         Kirigami.ColumnView.fillWidth: true
         optimizeAction: optimizeAction
+        workshopAction: workshopAction
+        exportPdfAction: exportPdfAction
     }
 
     footer: Kirigami.InlineMessage {
@@ -269,6 +326,64 @@ Kirigami.ApplicationWindow {
 
     CsvImportDialog {
         id: csvImportDialog
+    }
+
+    FileDialog {
+        id: exportDialog
+        property string kind: "pdf"
+
+        function baseName() {
+            const name = ProjectController.displayName
+            return name.endsWith(".kutlist") ? name.slice(0, -8) : name
+        }
+        function start(k) {
+            kind = k
+            const folder = ProjectController.fileUrl.toString() !== "" ? ProjectController.fileUrl.toString().replace(/[^/]*$/, "") : ""
+            const suffix = {
+                pdf: ".pdf",
+                labels: "-labels.pdf",
+                labelsQr: "-labels.pdf",
+                csv: ".csv",
+                images: ".svg"
+            }[k]
+            if (folder !== "") {
+                currentFolder = folder
+            }
+            selectedFile = (folder !== "" ? folder : currentFolder.toString() + "/") + encodeURIComponent(baseName() + suffix)
+            open()
+        }
+
+        title: i18nc("@title:window", "Export")
+        fileMode: FileDialog.SaveFile
+        nameFilters: {
+            switch (kind) {
+            case "csv":
+                return [i18n("CSV files (*.csv)")]
+            case "images":
+                return [i18n("SVG images (*.svg)"), i18n("PNG images (*.png)")]
+            default:
+                return [i18n("PDF documents (*.pdf)")]
+            }
+        }
+        onAccepted: {
+            switch (kind) {
+            case "pdf":
+                ProjectController.exportPdf(selectedFile, true, true, true)
+                break
+            case "labels":
+                ProjectController.exportLabels(selectedFile, false)
+                break
+            case "labelsQr":
+                ProjectController.exportLabels(selectedFile, true)
+                break
+            case "csv":
+                ProjectController.exportCsv(selectedFile)
+                break
+            case "images":
+                ProjectController.exportImages(selectedFile)
+                break
+            }
+        }
     }
 
     Kirigami.PromptDialog {

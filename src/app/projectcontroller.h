@@ -60,6 +60,9 @@ class ProjectController : public QObject
     /// Width of the input panel set by the user, 0 = default. Stored in the app config.
     Q_PROPERTY(double inputPanelWidth READ inputPanelWidth WRITE setInputPanelWidth NOTIFY inputPanelWidthChanged)
 
+    /// True if part labels can carry QR codes (built with KF6 Prison).
+    Q_PROPERTY(bool qrSupported READ qrSupported CONSTANT)
+
     /// Part index (into the project parts) that is highlighted in table and plan, or -1.
     Q_PROPERTY(int highlightedPart READ highlightedPart WRITE setHighlightedPart NOTIFY highlightedPartChanged)
 
@@ -186,6 +189,18 @@ public:
     Q_INVOKABLE int importCsv(const QUrl &url, const QString &delimiter, const QVariantList &mapping, bool hasHeader);
 
     Q_INVOKABLE QString fileNameForUrl(const QUrl &url) const;
+
+    bool qrSupported() const;
+    // Export of the current solution. Each returns false and emits errorOccurred on failure.
+    Q_INVOKABLE bool exportPdf(const QUrl &url, bool partsList, bool cutLists, bool preCutPages);
+    Q_INVOKABLE bool exportLabels(const QUrl &url, bool qrCode);
+    Q_INVOKABLE bool exportCsv(const QUrl &url);
+    /// Writes all sheets as SVG or PNG (by file extension); several sheets get "-1", "-2", ... appended.
+    Q_INVOKABLE bool exportImages(const QUrl &url);
+
+    /// All cuts of the solution in sawing order for the workshop mode:
+    /// list of {sheet, cut, number, count, kind, text, sheetTitle}.
+    Q_INVOKABLE QVariantList workshopSteps() const;
 
 Q_SIGNALS:
     void projectChanged();

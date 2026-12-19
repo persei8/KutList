@@ -25,13 +25,19 @@ public:
         QColor highlight = QColor(0x3d, 0xae, 0xe9);
         QColor edgeBand = QColor(0x23, 0x26, 0x29);
         QColor dimension = QColor(0xc0, 0x39, 0x2b);
+        QColor rough = QColor(0xe6, 0x7e, 0x22);
         bool showLabels = true;
         bool showOffcutSizes = true;
         bool showCutNumbers = false;
         /// Overall sheet dimensions drawn outside the sheet (bottom and right).
         bool showSheetDimensions = true;
+        /// Pre-cut overview: panels with their sizes, only rough cuts.
+        bool preCutView = false;
+        /// Workshop mode: index of the current cut, -1 = off.
+        int currentCut = -1;
         int highlightedPart = -1;
         qreal fontPixelSize = 11;
+        qreal grainSpacing = 7; ///< distance of the grain lines, 0 = no grain lines
     };
 
     LayoutRenderer(const KutList::Project &project, const KutList::SheetLayout &layout);

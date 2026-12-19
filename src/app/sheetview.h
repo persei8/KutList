@@ -24,6 +24,10 @@ class SheetView : public QQuickPaintedItem
     Q_PROPERTY(qreal fontPixelSize MEMBER m_fontPixelSize NOTIFY styleChanged)
     Q_PROPERTY(bool showLabels MEMBER m_showLabels NOTIFY styleChanged)
     Q_PROPERTY(bool showCutOrder MEMBER m_showCutOrder NOTIFY styleChanged)
+    /// Workshop mode: index of the cut to highlight on this sheet, -1 = none.
+    Q_PROPERTY(int currentCut MEMBER m_currentCut NOTIFY styleChanged)
+    /// Disables hover highlighting (workshop mode).
+    Q_PROPERTY(bool interactive MEMBER m_interactive NOTIFY styleChanged)
     /// Description of the part under the mouse, for a tooltip.
     Q_PROPERTY(QString hoverText READ hoverText NOTIFY hoverTextChanged)
 
@@ -58,6 +62,8 @@ protected:
     void hoverLeaveEvent(QHoverEvent *event) override;
 
 private:
+    int m_currentCut = -1;
+    bool m_interactive = true;
     void setHoverText(const QString &text);
 
     QPointer<ProjectController> m_controller;

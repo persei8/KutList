@@ -89,6 +89,27 @@ QRectF drawEdgeDimensions(QPainter *painter, const QRectF &r, const QString &hor
     return inner.adjusted(showV ? h : 0, showH ? h : 0, 0, 0);
 }
 
+/// Parallel lines showing the grain direction inside rectangle r.
+void drawGrain(QPainter *painter, const QRectF &r, bool alongX, const QColor &color, qreal spacing)
+{
+    if (spacing <= 0) {
+        return;
+    }
+    painter->save();
+    painter->setClipRect(r);
+    painter->setPen(QPen(color, 0.8));
+    if (alongX) {
+        for (qreal y = r.top() + spacing / 2; y < r.bottom(); y += spacing) {
+            painter->drawLine(QPointF(r.left(), y), QPointF(r.right(), y));
+        }
+    } else {
+        for (qreal x = r.left() + spacing / 2; x < r.right(); x += spacing) {
+            painter->drawLine(QPointF(x, r.top()), QPointF(x, r.bottom()));
+        }
+    }
+    painter->restore();
+}
+
 /// Dimension line with end ticks from a to b (screen coordinates), label centred beside it.
 void drawDimensionLine(QPainter *painter, QPointF a, QPointF b, const QString &text, bool vertical)
 {
@@ -136,7 +157,8 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
     // Kerf and slivers show in the sheet colour, slightly darker than offcuts.
     painter->fillRect(usableRect, style.sheet.darker(115));
 
-    // Offcuts: hatched.
+    const Grain sheetGrain = m_layout.stockIndex >= 0 && m_layout.stockIndex < int(m_project.sheets.size()) ? m_project.sheets[m_layout.stockIndex].grain : Grain::None;
+    // Offcuts: hatched, or with the sheet grain.
     QFont font = painter->font();
     font.setPixelSize(int(style.fontPixelSize));
     painter->setFont(font);
@@ -144,8 +166,13 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
     for (const Rect &o : m_layout.offcuts) {
         const QRectF r = mapRect(o);
         painter->fillRect(r, style.sheet);
-        QBrush hatch(style.sheet.darker(140), Qt::BDiagPattern);
-        painter->fillRect(r, hatch);
+        if (sheetGrain != Grain::None) {
+            // Offcuts keep the grain of the sheet; show it instead of the hatch.
+            drawGrain(painter, r, sheetGrain == Grain::Length, style.sheet.darker(125), style.grainSpacing);
+        } else {
+            QBrush hatch(style.sheet.darker(140), Qt::BDiagPattern);
+            painter->fillRect(r, hatch);
+        }
         if (style.showOffcutSizes) {
             QColor c = style.text;
             c.setAlphaF(0.6);
@@ -169,6 +196,12 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
             fill = style.highlight.lighter(150);
         }
         painter->fillRect(r, fill);
+        // Grain as fine lines in its direction. Grain "Length" runs along the
+        // part length, which is the sheet x axis unless the part is rotated.
+        if (part && part->grain != Grain::None) {
+            const bool alongX = (part->grain == Grain::Length) != pl.rotated;
+            drawGrain(painter, r, alongX, fill.darker(120), style.grainSpacing);
+        }
         painter->setPen(QPen(highlighted ? style.highlight : fill.darker(170), highlighted ? 2.0 : 1.0));
         painter->drawRect(r.adjusted(0.5, 0.5, -0.5, -0.5));
 
@@ -242,14 +275,74 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
         }
     }
 
-    if (style.showCutNumbers) {
-        painter->setPen(QPen(Qt::red, 1));
-        int n = 1;
-        for (const Cut &c : m_layout.cuts) {
-            const QPointF a = t.map(QPointF(qreal(c.x), qreal(c.y)));
-            const QPointF b = t.map(c.vertical ? QPointF(qreal(c.x), qreal(c.y + c.length)) : QPointF(qreal(c.x + c.length), qreal(c.y)));
-            painter->drawLine(a, b);
-            painter->drawText((a + b) / 2, QString::number(n++));
+    // Pre-cut panels: dashed outline and a letter in the corner.
+    if (!m_layout.roughPanels.empty()) {
+        QFont bold = font;
+        bold.setBold(true);
+        bold.setPixelSize(int(style.fontPixelSize * 1.3));
+        for (size_t i = 0; i < m_layout.roughPanels.size(); ++i) {
+            const QRectF r = mapRect(m_layout.roughPanels[i]);
+            painter->setPen(QPen(style.rough, 1.5, Qt::DashLine));
+            painter->setBrush(Qt::NoBrush);
+            painter->drawRect(r);
+            const QString label = panelLabel(int(i));
+            painter->setFont(bold);
+            const QFontMetricsF bfm(bold);
+            const QRectF box(r.left() + 2, r.bottom() - bfm.height() - 2, bfm.horizontalAdvance(label) + 6, bfm.height());
+            painter->fillRect(box, style.rough);
+            painter->setPen(Qt::white);
+            painter->drawText(box, Qt::AlignCenter, label);
+            if (style.preCutView) {
+                painter->setPen(style.text);
+                const QString size = QStringLiteral("%1 × %2").arg(formatLength(m_layout.roughPanels[i].w, m_project.unit),
+                                                                   formatLength(m_layout.roughPanels[i].h, m_project.unit));
+                painter->fillRect(QRectF(r.center().x() - bfm.horizontalAdvance(size) / 2 - 4, r.center().y() - bfm.height() / 2, bfm.horizontalAdvance(size) + 8, bfm.height()),
+                                  QColor(255, 255, 255, 200));
+                painter->drawText(r, Qt::AlignCenter, size);
+            }
+            painter->setFont(font);
+        }
+    }
+
+    // Cuts: rough cuts always, fine cuts with numbers on request or in the
+    // workshop mode (current cut highlighted, earlier cuts greyed out).
+    const bool workshop = style.currentCut >= 0;
+    for (size_t i = 0; i < m_layout.cuts.size(); ++i) {
+        const Cut &c = m_layout.cuts[i];
+        const bool current = workshop && int(i) == style.currentCut;
+        if (!c.rough && !style.showCutNumbers && !current) {
+            continue;
+        }
+        if (style.preCutView && !c.rough) {
+            continue;
+        }
+        // The cut is the kerf (or rough gap) after position c.x / c.y; draw its centre line.
+        const Length gap = c.rough ? m_project.preCut.gap() : (c.trim ? 0 : m_project.kerf);
+        const qreal mid = qreal(gap) / 2.0;
+        const QPointF a = t.map(c.vertical ? QPointF(qreal(c.x) + mid, qreal(c.y)) : QPointF(qreal(c.x), qreal(c.y) + mid));
+        const QPointF b = t.map(c.vertical ? QPointF(qreal(c.x) + mid, qreal(c.y + c.length)) : QPointF(qreal(c.x + c.length), qreal(c.y) + mid));
+        QColor color = c.rough ? style.rough : style.dimension;
+        qreal width = c.rough ? std::max(2.0, gap * std::abs(t.m11())) : 1.0;
+        if (workshop) {
+            if (int(i) < style.currentCut) {
+                color = QColor(128, 128, 128, 140);
+            } else if (current) {
+                color = style.highlight;
+                width = std::max(width, 4.0);
+            } else if (!c.rough) {
+                continue;
+            }
+        }
+        painter->setPen(QPen(color, width, c.rough && !current ? Qt::DashLine : Qt::SolidLine, Qt::FlatCap));
+        painter->drawLine(a, b);
+        if (style.showCutNumbers || current) {
+            const QString num = QString::number(i + 1);
+            const QFontMetricsF nfm(font);
+            const QRectF box(QPointF(0, 0), QSizeF(nfm.horizontalAdvance(num) + 6, nfm.height()));
+            const QRectF placed = box.translated((a + b) / 2 - box.center());
+            painter->fillRect(placed, current ? style.highlight : color);
+            painter->setPen(Qt::white);
+            painter->drawText(placed, Qt::AlignCenter, num);
         }
     }
 

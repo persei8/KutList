@@ -4,5 +4,7 @@
 add_subdirectory(core)
 
 if(BUILD_APP)
+    add_subdirectory(render)
     add_subdirectory(app)
+    add_subdirectory(cli)
 endif()

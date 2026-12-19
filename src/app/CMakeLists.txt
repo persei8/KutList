@@ -13,7 +13,6 @@ ecm_add_qml_module(kutlist
 target_sources(kutlist PRIVATE
     projectcontroller.cpp projectcontroller.h
     tablemodels.cpp tablemodels.h
-    layoutrenderer.cpp layoutrenderer.h
     sheetview.cpp sheetview.h
 )
 
@@ -26,12 +25,14 @@ ecm_target_qml_sources(kutlist SOURCES
     qml/BulkEditDialog.qml
     qml/CsvImportDialog.qml
     qml/StatisticsBar.qml
+    qml/WorkshopPage.qml
 )
 
 target_include_directories(kutlist PRIVATE ${CMAKE_BINARY_DIR}/src)
 
 target_link_libraries(kutlist PRIVATE
     kutlistcore
+    kutlistrender
     Qt6::Core
     Qt6::Gui
     Qt6::Qml

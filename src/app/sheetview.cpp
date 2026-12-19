@@ -69,13 +69,14 @@ void SheetView::paint(QPainter *painter)
     style.fontPixelSize = m_fontPixelSize;
     style.showLabels = m_showLabels;
     style.showCutNumbers = m_showCutOrder;
-    style.highlightedPart = m_controller->highlightedPart();
+    style.highlightedPart = m_interactive ? m_controller->highlightedPart() : -1;
+    style.currentCut = m_currentCut;
     renderer.paint(painter, boundingRect().adjusted(1, 1, -1, -1), style);
 }
 
 void SheetView::hoverMoveEvent(QHoverEvent *event)
 {
-    if (!m_controller || !m_controller->solution()) {
+    if (!m_interactive || !m_controller || !m_controller->solution()) {
         return;
     }
     const Solution *s = m_controller->solution();

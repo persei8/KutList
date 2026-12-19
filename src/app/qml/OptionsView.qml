@@ -82,6 +82,58 @@ QQC2.ScrollView {
         }
 
         FormCard.FormHeader {
+            title: i18nc("@title:group", "Pre-cut")
+        }
+        FormCard.FormCard {
+            FormCard.FormSwitchDelegate {
+                id: preCutSwitch
+                text: i18nc("@option:check", "Pre-cut large sheets")
+                description: i18n("Pieces larger than the table saw can handle are first divided with rough cuts, for example with a circular hand saw.")
+                checked: root.opt("preCutEnabled")
+                onToggled: ProjectController.setOption("preCutEnabled", checked)
+            }
+            FormCard.FormDelegateSeparator {}
+            LengthField {
+                key: "preCutMaxLength"
+                enabled: preCutSwitch.checked
+                label: i18nc("@label:textbox", "Largest piece on the table saw, length")
+            }
+            LengthField {
+                key: "preCutMaxWidth"
+                enabled: preCutSwitch.checked
+                label: i18nc("@label:textbox", "Largest piece on the table saw, width")
+            }
+            LengthField {
+                key: "preCutKerf"
+                enabled: preCutSwitch.checked
+                label: i18nc("@label:textbox", "Kerf of the hand saw")
+            }
+            LengthField {
+                key: "preCutTolerance"
+                enabled: preCutSwitch.checked
+                label: i18nc("@label:textbox", "Inaccuracy of a rough cut")
+            }
+            FormCard.FormTextDelegate {
+                enabled: preCutSwitch.checked
+                description: i18n("Each rough cut takes %1 %2: the hand saw kerf plus the inaccuracy on both sides. The panels are then trimmed and cut on the table saw.", root.opt("preCutGap"), ProjectController.unitSuffix)
+            }
+        }
+
+        FormCard.FormHeader {
+            title: i18nc("@title:group", "Costs")
+        }
+        FormCard.FormCard {
+            FormCard.FormTextFieldDelegate {
+                label: i18nc("@label:textbox", "Currency")
+                text: root.opt("currency")
+                onEditingFinished: ProjectController.setOption("currency", text)
+            }
+            FormCard.FormTextDelegate {
+                description: i18n("Enter prices in the Materials (per m²) and Edge Bands (per m) tables. Used sheets are charged in full.")
+            }
+        }
+
+        FormCard.FormHeader {
             title: i18nc("@title:group", "Edge Banding")
         }
         FormCard.FormCard {
@@ -107,7 +159,7 @@ QQC2.ScrollView {
         FormCard.FormCard {
             FormCard.FormComboBoxDelegate {
                 text: i18nc("@label:listbox", "Goal")
-                model: [i18nc("optimization goal", "Least waste"), i18nc("optimization goal", "Fewest cuts")]
+                model: [i18nc("optimization goal", "Least waste"), i18nc("optimization goal", "Fewest cuts"), i18nc("optimization goal", "Fewest fence changes")]
                 currentIndex: root.opt("objective")
                 onActivated: index => ProjectController.setOption("objective", index)
             }
@@ -151,6 +203,14 @@ QQC2.ScrollView {
                 stepSize: 100
                 value: root.opt("randomRuns")
                 onValueModified: ProjectController.setOption("randomRuns", value)
+            }
+            FormCard.FormSpinBoxDelegate {
+                label: i18nc("@label:spinbox", "Improvement rounds (genetic search)")
+                from: 0
+                to: 10000
+                stepSize: 10
+                value: root.opt("generations")
+                onValueModified: ProjectController.setOption("generations", value)
             }
             FormCard.FormDelegateSeparator {}
             FormCard.FormSwitchDelegate {

@@ -19,6 +19,27 @@ using namespace KutList;
 
 namespace
 {
+/// Parses a price; empty means "no price". Accepts a decimal comma.
+bool writePrice(double &target, const QVariant &value)
+{
+    QString t = value.toString().trimmed();
+    if (t.isEmpty()) {
+        target = 0;
+        return true;
+    }
+    t.replace(QLatin1Char(','), QLatin1Char('.'));
+    bool ok = false;
+    const double v = t.toDouble(&ok);
+    if (!ok || v < 0) {
+        return false;
+    }
+    target = v;
+    return true;
+}
+} // namespace
+
+namespace
+{
 
 QList<int> sortedUnique(const QList<int> &rows, int count)
 {
@@ -833,6 +854,8 @@ ProjectTableModel::Kind EdgeBandsModel::kind(int column) const
         return Kind::Length;
     case Color:
         return Kind::Color;
+    case Price:
+        return Kind::Number;
     }
     return Kind::ReadOnly;
 }
@@ -850,6 +873,8 @@ QString EdgeBandsModel::header(int column) const
         return i18nc("@title:column edge band height", "Height");
     case Color:
         return i18nc("@title:column", "Color");
+    case Price:
+        return i18nc("@title:column", "Price per m");
     }
     return {};
 }
@@ -873,6 +898,8 @@ QVariant EdgeBandsModel::display(const Project &p, int row, int column) const
         return e.height > 0 ? m_controller->formatLength(e.height) : QString();
     case Color:
         return e.color;
+    case Price:
+        return e.pricePerMetre > 0 ? QString::number(e.pricePerMetre, 'f', 2) : QString();
     }
     return {};
 }
@@ -907,6 +934,8 @@ bool EdgeBandsModel::write(Project &p, int row, int column, const QVariant &valu
         e.color = color.name();
         return true;
     }
+    case Price:
+        return writePrice(e.pricePerMetre, value);
     }
     return false;
 }
@@ -1015,21 +1044,8 @@ bool MaterialsModel::write(Project &p, int row, int column, const QVariant &valu
         return true;
     case Thickness:
         return writeLength(m.thickness, value, true);
-    case Price: {
-        QString t = value.toString().trimmed();
-        if (t.isEmpty()) {
-            m.pricePerSquareMetre = 0;
-            return true;
-        }
-        t.replace(QLatin1Char(','), QLatin1Char('.'));
-        bool ok = false;
-        const double v = t.toDouble(&ok);
-        if (!ok || v < 0) {
-            return false;
-        }
-        m.pricePerSquareMetre = v;
-        return true;
-    }
+    case Price:
+        return writePrice(m.pricePerSquareMetre, value);
     }
     return false;
 }

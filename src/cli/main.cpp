@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 KutList contributors
+
+// Command line tool: optimizes a project and writes PDF, labels, CSV, SVG or PNG.
+
+#include "exporters.h"
+#include "kutlist-version.h"
+#include "optimizer.h"
+#include "projectio.h"
+
+#include <KLocalizedString>
+
+#include <QCommandLineParser>
+#include <QGuiApplication>
+#include <QTextStream>
+
+using namespace KutList;
+
+int main(int argc, char *argv[])
+{
+    // Fonts and painting work without a display.
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+    }
+    QGuiApplication app(argc, argv);
+    KLocalizedString::setApplicationDomain("kutlist");
+    QCoreApplication::setApplicationName(QStringLiteral("kutlist-cli"));
+    QCoreApplication::setApplicationVersion(QStringLiteral(KUTLIST_VERSION_STRING));
+
+    QCommandLineParser parser;
+    parser.setApplicationDescription(i18n("Optimizes a KutList project and exports the cutting plan."));
+    parser.addHelpOption();
+    parser.addVersionOption();
+    parser.addPositionalArgument(QStringLiteral("project"), i18n("Project file (.kutlist)"));
+    const QCommandLineOption pdfOpt(QStringLiteral("pdf"), i18n("Write the cutting plan as PDF."), QStringLiteral("file"));
+    const QCommandLineOption labelsOpt(QStringLiteral("labels"), i18n("Write part labels (A4, 3 × 8) as PDF."), QStringLiteral("file"));
+    const QCommandLineOption qrOpt(QStringLiteral("qr"), i18n("Add QR codes to the labels."));
+    const QCommandLineOption csvOpt(QStringLiteral("csv"), i18n("Write the placed parts as CSV."), QStringLiteral("file"));
+    const QCommandLineOption svgOpt(QStringLiteral("svg"), i18n("Write each sheet as SVG: <prefix>-<n>.svg."), QStringLiteral("prefix"));
+    const QCommandLineOption pngOpt(QStringLiteral("png"), i18n("Write each sheet as PNG: <prefix>-<n>.png."), QStringLiteral("prefix"));
+    const QCommandLineOption timeOpt(QStringLiteral("time-limit"), i18n("Time limit of the optimization in seconds."), QStringLiteral("seconds"));
+    const QCommandLineOption quietOpt({QStringLiteral("q"), QStringLiteral("quiet")}, i18n("Do not print the summary."));
+    parser.addOptions({pdfOpt, labelsOpt, qrOpt, csvOpt, svgOpt, pngOpt, timeOpt, quietOpt});
+    parser.process(app);
+
+    QTextStream out(stdout);
+    QTextStream err(stderr);
+    if (parser.positionalArguments().size() != 1) {
+        parser.showHelp(1);
+    }
+    const auto loaded = ProjectIO::load(parser.positionalArguments().constFirst());
+    if (!loaded.ok) {
+        err << i18n("Could not open the project: %1", loaded.error) << Qt::endl;
+        return 1;
+    }
+    Project project = loaded.project;
+    if (parser.isSet(timeOpt)) {
+        project.options.timeLimitMs = int(parser.value(timeOpt).toDouble() * 1000.0);
+    }
+
+    const Solution solution = Optimizer::optimize(project);
+    const Statistics &st = solution.stats;
+    if (!parser.isSet(quietOpt)) {
+        out << i18n("Sheets: %1", st.sheetCount) << Qt::endl;
+        out << i18n("Parts: %1 placed, %2 not placed", st.partCount, st.unplacedCount) << Qt::endl;
+        out << i18n("Usage: %1 %", QString::number(st.usage() * 100.0, 'f', 1)) << Qt::endl;
+        out << i18n("Cuts: %1, %2 m", st.cutCount, QString::number(double(st.cutLength) / 1e4, 'f', 2)) << Qt::endl;
+        if (st.roughCutCount > 0) {
+            out << i18n("Rough cuts: %1, %2 m", st.roughCutCount, QString::number(double(st.roughCutLength) / 1e4, 'f', 2)) << Qt::endl;
+        }
+        if (st.hasCost) {
+            out << i18n("Cost: %1 %2", QString::number(st.materialCost + st.edgeBandCost, 'f', 2), project.currency) << Qt::endl;
+        }
+        for (size_t i = 0; i < solution.sheets.size(); ++i) {
+            out << QStringLiteral("  %1. %2: %3 %").arg(i + 1).arg(Export::sheetTitle(project, solution.sheets[i]), QString::number(solution.sheets[i].usage() * 100.0, 'f', 1))
+                << Qt::endl;
+        }
+    }
+
+    QString error;
+    bool ok = true;
+    auto check = [&](bool result) {
+        if (!result) {
+            err << error << Qt::endl;
+            ok = false;
+        }
+    };
+    if (parser.isSet(pdfOpt)) {
+        check(Export::writePlanPdf(project, solution, parser.value(pdfOpt), Export::PdfOptions(), &error));
+    }
+    if (parser.isSet(labelsOpt)) {
+        Export::LabelOptions lo;
+        lo.qrCode = parser.isSet(qrOpt);
+        if (lo.qrCode && !Export::hasQrSupport()) {
+            err << i18n("QR codes are not available in this build.") << Qt::endl;
+        }
+        check(Export::writeLabelsPdf(project, solution, parser.value(labelsOpt), lo, &error));
+    }
+    if (parser.isSet(csvOpt)) {
+        check(Export::writeTextFile(parser.value(csvOpt), Export::cutListCsv(project, solution), &error));
+    }
+    for (size_t i = 0; i < solution.sheets.size(); ++i) {
+        if (parser.isSet(svgOpt)) {
+            check(Export::writeSheetSvg(project, solution.sheets[i], QStringLiteral("%1-%2.svg").arg(parser.value(svgOpt)).arg(i + 1), &error));
+        }
+        if (parser.isSet(pngOpt)) {
+            check(Export::writeSheetPng(project, solution.sheets[i], QStringLiteral("%1-%2.png").arg(parser.value(pngOpt)).arg(i + 1), 2000, &error));
+        }
+    }
+    if (!ok) {
+        return 1;
+    }
+    return solution.unplaced.empty() ? 0 : 2;
+}

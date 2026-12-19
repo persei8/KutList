@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 KutList contributors
+
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import io.github.persei8.kutlist
+
+/// Full screen view for the saw: one cut per step in large type.
+/// Space, Enter or Right: next cut. Backspace or Left: previous. Escape: close.
+Kirigami.Page {
+    id: page
+
+    property var window: null
+    readonly property var steps: ProjectController.workshopSteps()
+    property int stepIndex: 0
+    readonly property var step: steps.length > 0 ? steps[Math.min(stepIndex, steps.length - 1)] : null
+    property int previousVisibility: Window.Windowed
+
+    title: i18nc("@title", "Workshop Mode")
+    padding: Kirigami.Units.largeSpacing * 2
+
+    function next() {
+        if (stepIndex < steps.length - 1) {
+            ++stepIndex
+        }
+    }
+    function previous() {
+        if (stepIndex > 0) {
+            --stepIndex
+        }
+    }
+    function close() {
+        if (window) {
+            window.visibility = previousVisibility
+        }
+        applicationWindow().pageStack.layers.pop()
+    }
+
+    Component.onCompleted: {
+        if (window) {
+            previousVisibility = window.visibility
+            window.showFullScreen()
+        }
+        forceActiveFocus()
+    }
+
+    actions: [
+        Kirigami.Action {
+            text: i18nc("@action:button", "Previous Cut")
+            icon.name: "go-previous"
+            enabled: page.stepIndex > 0
+            onTriggered: page.previous()
+        },
+        Kirigami.Action {
+            text: i18nc("@action:button", "Next Cut")
+            icon.name: "go-next"
+            enabled: page.stepIndex < page.steps.length - 1
+            onTriggered: page.next()
+        },
+        Kirigami.Action {
+            text: i18nc("@action:button", "Close")
+            icon.name: "window-close"
+            onTriggered: page.close()
+        }
+    ]
+
+    Keys.onPressed: event => {
+        switch (event.key) {
+        case Qt.Key_Space:
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+        case Qt.Key_Right:
+        case Qt.Key_PageDown:
+            page.next()
+            event.accepted = true
+            break
+        case Qt.Key_Backspace:
+        case Qt.Key_Left:
+        case Qt.Key_PageUp:
+            page.previous()
+            event.accepted = true
+            break
+        case Qt.Key_Escape:
+            page.close()
+            event.accepted = true
+            break
+        }
+    }
+
+    Kirigami.PlaceholderMessage {
+        anchors.centerIn: parent
+        visible: page.step === null
+        text: i18n("No cuts in the plan.")
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        visible: page.step !== null
+        spacing: Kirigami.Units.gridUnit
+
+        ColumnLayout {
+            Layout.preferredWidth: Math.max(Kirigami.Units.gridUnit * 18, page.width * 0.3)
+            Layout.maximumWidth: Layout.preferredWidth
+            Layout.fillWidth: false
+            Layout.fillHeight: true
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.Label {
+                text: page.step ? i18nc("@info %1 current cut, %2 all cuts", "Cut %1 of %2", page.step.number, page.step.count) : ""
+                color: Kirigami.Theme.disabledTextColor
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.5
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: page.step ? page.step.sheetTitle : ""
+                wrapMode: Text.Wrap
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.3
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: page.step ? page.step.kind + (page.step.panel !== "" ? " · " + i18n("Panel %1", page.step.panel) : "") : ""
+                wrapMode: Text.Wrap
+                font.bold: true
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 2.5
+                color: page.step && page.step.rough ? "#e67e22" : Kirigami.Theme.textColor
+            }
+            QQC2.Label {
+                visible: page.step && page.step.fence !== ""
+                text: i18nc("@label distance of the cut from the reference edge", "Fence")
+                color: Kirigami.Theme.disabledTextColor
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.5
+            }
+            QQC2.Label {
+                visible: page.step && page.step.fence !== ""
+                text: page.step ? page.step.fence : ""
+                font.bold: true
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 5
+            }
+            QQC2.Label {
+                text: i18nc("@label length of the cut", "Length")
+                color: Kirigami.Theme.disabledTextColor
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.5
+            }
+            QQC2.Label {
+                text: page.step ? page.step.length : ""
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 3
+            }
+            Item {
+                Layout.fillHeight: true
+            }
+            QQC2.ProgressBar {
+                Layout.fillWidth: true
+                from: 0
+                to: Math.max(1, page.steps.length)
+                value: page.stepIndex + 1
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: Kirigami.Theme.disabledTextColor
+                text: i18n("Space: next cut · Backspace: previous · Esc: close")
+            }
+        }
+
+        Item {
+            id: viewArea
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            readonly property var sheet: page.step ? ProjectController.resultSheets[page.step.sheet] : null
+            readonly property real aspect: sheet ? sheet.aspect : 1
+
+            SheetView {
+                anchors.centerIn: parent
+                width: Math.min(parent.width, parent.height * viewArea.aspect)
+                height: width / Math.max(0.1, viewArea.aspect)
+                controller: ProjectController
+                sheetIndex: page.step ? page.step.sheet : -1
+                currentCut: page.step ? page.step.cut : -1
+                interactive: false
+                textColor: Kirigami.Theme.textColor
+                highlightColor: Kirigami.Theme.highlightColor
+                backgroundColor: Kirigami.Theme.backgroundColor
+                fontPixelSize: Math.max(10, Kirigami.Theme.defaultFont.pixelSize > 0 ? Kirigami.Theme.defaultFont.pixelSize : 13)
+            }
+        }
+    }
+}

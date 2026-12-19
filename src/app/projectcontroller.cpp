@@ -5,6 +5,7 @@
 #include "tablemodels.h"
 
 #include "csvimport.h"
+#include "exporters.h"
 #include "optimizer.h"
 #include "projectio.h"
 
@@ -14,7 +15,9 @@
 #include <KSharedConfig>
 
 #include <QFile>
+#include <QDir>
 #include <QFileInfo>
+#include <QLocale>
 #include <QStringDecoder>
 #include <QtConcurrent>
 
@@ -400,6 +403,30 @@ QVariant ProjectController::option(const QString &key) const
     if (key == QLatin1String("randomRuns")) {
         return p.options.randomRuns;
     }
+    if (key == QLatin1String("generations")) {
+        return p.options.generations;
+    }
+    if (key == QLatin1String("preCutEnabled")) {
+        return p.preCut.enabled;
+    }
+    if (key == QLatin1String("preCutMaxLength")) {
+        return formatLength(p.preCut.maxLength);
+    }
+    if (key == QLatin1String("preCutMaxWidth")) {
+        return formatLength(p.preCut.maxWidth);
+    }
+    if (key == QLatin1String("preCutKerf")) {
+        return formatLength(p.preCut.kerf);
+    }
+    if (key == QLatin1String("preCutTolerance")) {
+        return formatLength(p.preCut.tolerance);
+    }
+    if (key == QLatin1String("preCutGap")) {
+        return formatLength(p.preCut.gap());
+    }
+    if (key == QLatin1String("currency")) {
+        return p.currency;
+    }
     qWarning() << "Unknown option" << key;
     return {};
 }
@@ -432,7 +459,7 @@ void ProjectController::setOption(const QString &key, const QVariant &value)
         } else if (key == QLatin1String("defaultAllowance")) {
             setLength(p.defaultAllowance);
         } else if (key == QLatin1String("objective")) {
-            p.options.objective = Objective(std::clamp(value.toInt(), 0, 1));
+            p.options.objective = Objective(std::clamp(value.toInt(), 0, 2));
         } else if (key == QLatin1String("firstCut")) {
             p.options.firstCut = FirstCut(std::clamp(value.toInt(), 0, 2));
         } else if (key == QLatin1String("singleSheetSize")) {
@@ -445,6 +472,20 @@ void ProjectController::setOption(const QString &key, const QVariant &value)
             p.options.timeLimitMs = std::clamp(int(value.toDouble() * 1000.0), 100, 600000);
         } else if (key == QLatin1String("randomRuns")) {
             p.options.randomRuns = std::clamp(value.toInt(), 0, 100000);
+        } else if (key == QLatin1String("generations")) {
+            p.options.generations = std::clamp(value.toInt(), 0, 10000);
+        } else if (key == QLatin1String("preCutEnabled")) {
+            p.preCut.enabled = value.toBool();
+        } else if (key == QLatin1String("preCutMaxLength")) {
+            setLength(p.preCut.maxLength);
+        } else if (key == QLatin1String("preCutMaxWidth")) {
+            setLength(p.preCut.maxWidth);
+        } else if (key == QLatin1String("preCutKerf")) {
+            setLength(p.preCut.kerf);
+        } else if (key == QLatin1String("preCutTolerance")) {
+            setLength(p.preCut.tolerance);
+        } else if (key == QLatin1String("currency")) {
+            p.currency = value.toString().trimmed();
         } else {
             qWarning() << "Unknown option" << key;
         }
@@ -707,6 +748,7 @@ QVariantList ProjectController::resultSheets() const
         e[QStringLiteral("parts")] = int(s.placements.size());
         e[QStringLiteral("cuts")] = int(s.cuts.size());
         e[QStringLiteral("usage")] = s.usage();
+        e[QStringLiteral("panels")] = int(s.roughPanels.size());
         list << e;
     }
     return list;
@@ -762,6 +804,19 @@ QVariantMap ProjectController::statistics() const
     m[QStringLiteral("cutLength")] = p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(st.cutLength / 3048.0, 0, 'f', 1)
                                                          : QStringLiteral("%1 m").arg(st.cutLength / 10000.0, 0, 'f', 2);
     m[QStringLiteral("runs")] = m_solution->runs;
+    m[QStringLiteral("roughCuts")] = st.roughCutCount;
+    m[QStringLiteral("roughCutLength")] = p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(st.roughCutLength / 3048.0, 0, 'f', 1)
+                                                              : QStringLiteral("%1 m").arg(st.roughCutLength / 10000.0, 0, 'f', 2);
+    m[QStringLiteral("toleranceArea")] = area(st.toleranceArea);
+    m[QStringLiteral("oversized")] = st.oversizedCount;
+    m[QStringLiteral("fenceSettings")] = st.fenceSettings;
+    m[QStringLiteral("hasCost")] = st.hasCost;
+    auto money = [&](double v) {
+        return QStringLiteral("%1 %2").arg(QLocale().toString(v, 'f', 2), p.currency);
+    };
+    m[QStringLiteral("materialCost")] = money(st.materialCost);
+    m[QStringLiteral("edgeBandCost")] = money(st.edgeBandCost);
+    m[QStringLiteral("totalCost")] = money(st.materialCost + st.edgeBandCost);
 
     QVariantList bands;
     for (const auto &[id, length] : st.edgeBandLength) {
@@ -858,4 +913,126 @@ int ProjectController::importCsv(const QUrl &url, const QString &delimiter, cons
         Q_EMIT message(i18np("Imported 1 part.", "Imported %1 parts.", int(r.parts.size())));
     }
     return int(r.parts.size());
+}
+
+bool ProjectController::qrSupported() const
+{
+    return KutList::Export::hasQrSupport();
+}
+
+namespace
+{
+QString localPath(const QUrl &url)
+{
+    return url.isLocalFile() ? url.toLocalFile() : url.toString();
+}
+}
+
+bool ProjectController::exportPdf(const QUrl &url, bool partsList, bool cutLists, bool preCutPages)
+{
+    if (!m_solution) {
+        return false;
+    }
+    KutList::Export::PdfOptions o;
+    o.partsList = partsList;
+    o.cutLists = cutLists;
+    o.preCutPages = preCutPages;
+    QString error;
+    if (!KutList::Export::writePlanPdf(m_solutionProject, *m_solution, localPath(url), o, &error)) {
+        Q_EMIT errorOccurred(error);
+        return false;
+    }
+    Q_EMIT message(i18n("Exported %1", url.fileName()));
+    return true;
+}
+
+bool ProjectController::exportLabels(const QUrl &url, bool qrCode)
+{
+    if (!m_solution) {
+        return false;
+    }
+    KutList::Export::LabelOptions o;
+    o.qrCode = qrCode;
+    QString error;
+    if (!KutList::Export::writeLabelsPdf(m_solutionProject, *m_solution, localPath(url), o, &error)) {
+        Q_EMIT errorOccurred(error);
+        return false;
+    }
+    Q_EMIT message(i18n("Exported %1", url.fileName()));
+    return true;
+}
+
+bool ProjectController::exportCsv(const QUrl &url)
+{
+    if (!m_solution) {
+        return false;
+    }
+    QString error;
+    if (!KutList::Export::writeTextFile(localPath(url), KutList::Export::cutListCsv(m_solutionProject, *m_solution), &error)) {
+        Q_EMIT errorOccurred(error);
+        return false;
+    }
+    Q_EMIT message(i18n("Exported %1", url.fileName()));
+    return true;
+}
+
+bool ProjectController::exportImages(const QUrl &url)
+{
+    if (!m_solution || m_solution->sheets.empty()) {
+        return false;
+    }
+    const QString path = localPath(url);
+    const QFileInfo info(path);
+    const bool svg = info.suffix().compare(QLatin1String("svg"), Qt::CaseInsensitive) == 0;
+    const size_t n = m_solution->sheets.size();
+    for (size_t i = 0; i < n; ++i) {
+        QString target = path;
+        if (n > 1) {
+            target = info.dir().filePath(QStringLiteral("%1-%2.%3").arg(info.completeBaseName()).arg(i + 1).arg(info.suffix()));
+        }
+        QString error;
+        const bool ok = svg ? KutList::Export::writeSheetSvg(m_solutionProject, m_solution->sheets[i], target, &error)
+                            : KutList::Export::writeSheetPng(m_solutionProject, m_solution->sheets[i], target, 2400, &error);
+        if (!ok) {
+            Q_EMIT errorOccurred(error);
+            return false;
+        }
+    }
+    Q_EMIT message(i18np("Exported %1 sheet", "Exported %1 sheets", int(n)));
+    return true;
+}
+
+QVariantList ProjectController::workshopSteps() const
+{
+    QVariantList list;
+    if (!m_solution) {
+        return list;
+    }
+    const Project &p = m_solutionProject;
+    int total = 0;
+    for (const auto &s : m_solution->sheets) {
+        total += int(s.cuts.size());
+    }
+    int number = 0;
+    for (size_t si = 0; si < m_solution->sheets.size(); ++si) {
+        const SheetLayout &s = m_solution->sheets[si];
+        for (size_t ci = 0; ci < s.cuts.size(); ++ci) {
+            const Cut &c = s.cuts[ci];
+            QVariantMap e;
+            e[QStringLiteral("sheet")] = int(si);
+            e[QStringLiteral("cut")] = int(ci);
+            e[QStringLiteral("number")] = ++number;
+            e[QStringLiteral("count")] = total;
+            e[QStringLiteral("cutsOnSheet")] = int(s.cuts.size());
+            e[QStringLiteral("kind")] = KutList::Export::cutKind(c);
+            e[QStringLiteral("rough")] = c.rough;
+            e[QStringLiteral("panel")] = c.panel >= 0 ? panelLabel(c.panel) : QString();
+            e[QStringLiteral("fence")] = c.trim ? QString() : QStringLiteral("%1 %2").arg(KutList::formatLength(c.offset, p.unit), unitToString(p.unit));
+            e[QStringLiteral("length")] = QStringLiteral("%1 %2").arg(KutList::formatLength(c.length, p.unit), unitToString(p.unit));
+            e[QStringLiteral("text")] = KutList::Export::cutDescription(p, c);
+            e[QStringLiteral("sheetTitle")] = i18n("Sheet %1 of %2: %3", si + 1, m_solution->sheets.size(), KutList::Export::sheetTitle(p, s));
+            list << e;
+        }
+    }
+    return list;
 }

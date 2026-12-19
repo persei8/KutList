@@ -11,6 +11,8 @@ Kirigami.ScrollablePage {
     id: page
 
     required property Kirigami.Action optimizeAction
+    required property Kirigami.Action workshopAction
+    required property Kirigami.Action exportPdfAction
     property real zoom: 1.0
 
     title: i18nc("@title:window result side of the main window", "Cutting Plan")
@@ -44,7 +46,7 @@ Kirigami.ScrollablePage {
         displayHint: Kirigami.DisplayHint.AlwaysHide
     }
 
-    actions: [optimizeAction, cancelAction, zoomInAction, zoomOutAction, cutOrderAction]
+    actions: [optimizeAction, cancelAction, workshopAction, exportPdfAction, zoomInAction, zoomOutAction, cutOrderAction]
 
     header: ColumnLayout {
         spacing: 0
@@ -77,6 +79,16 @@ Kirigami.ScrollablePage {
                 const names = list.map(u => u.count > 1 ? i18nc("%1 count, %2 name, %3 size", "%1 × %2 (%3)", u.count, u.name, u.size) : i18nc("%1 name, %2 size", "%1 (%2)", u.name, u.size))
                 return i18np("1 part could not be placed: %2", "%1 parts could not be placed: %2", ProjectController.statistics.unplaced ?? 0, names.join(", "))
             }
+        }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            visible: (ProjectController.statistics.oversized ?? 0) > 0
+            type: Kirigami.MessageType.Warning
+            text: i18np("1 part is larger than the table saw limit and has to be cut with the hand saw.",
+                        "%1 parts are larger than the table saw limit and have to be cut with the hand saw.",
+                        ProjectController.statistics.oversized ?? 0)
         }
 
         StatisticsBar {

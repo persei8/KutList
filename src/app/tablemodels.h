@@ -220,6 +220,7 @@ public:
         Allowance,
         Height,
         Color,
+        Price,
         ColumnCount,
     };
     using ProjectTableModel::ProjectTableModel;
