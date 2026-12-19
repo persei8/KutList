@@ -64,6 +64,10 @@ void SheetView::paint(QPainter *painter)
     LayoutRenderer renderer(m_controller->solutionProject(), s->sheets[m_sheetIndex]);
     LayoutRenderer::Style style;
     style.text = m_textColor;
+    if (m_textColor.lightness() > 128) {
+        // Dark colour scheme: the default dimension red is too dark on it.
+        style.dimension = QColor(0xf4, 0x7c, 0x6e);
+    }
     style.highlight = m_highlightColor;
     style.background = m_backgroundColor;
     style.fontPixelSize = m_fontPixelSize;
@@ -166,6 +170,10 @@ void BarView::paint(QPainter *painter)
     }
     LayoutRenderer::Style style;
     style.text = m_textColor;
+    if (m_textColor.lightness() > 128) {
+        // Dark colour scheme: the default dimension red is too dark on it.
+        style.dimension = QColor(0xf4, 0x7c, 0x6e);
+    }
     style.highlight = m_highlightColor;
     style.fontPixelSize = m_fontPixelSize;
     LayoutRenderer::paintBar(painter, boundingRect().adjusted(1, 1, -1, -1), m_controller->solutionProject(), s->bars[m_barIndex], style, m_currentPiece);

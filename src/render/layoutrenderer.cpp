@@ -181,7 +181,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
             painter->fillRect(r, hatch);
         }
         if (style.showOffcutSizes) {
-            QColor c = style.text;
+            QColor c = style.ink;
             c.setAlphaF(0.6);
             painter->setPen(c);
             QFont f = font;
@@ -265,7 +265,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
             QFont f = font;
             f.setPixelSize(int(labelFontSize(r, style.fontPixelSize)));
             painter->setFont(f);
-            painter->setPen(style.text);
+            painter->setPen(style.ink);
             const qreal inset = 2 + (part->edges[0].isEmpty() && part->edges[1].isEmpty() && part->edges[2].isEmpty() && part->edges[3].isEmpty()
                                          ? 0
                                          : std::clamp(std::min(r.width(), r.height()) * 0.06, 2.0, 4.0));
@@ -274,7 +274,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
             // Name in the middle, in a muted colour, rotated for tall parts.
             const QString name = part->name.isEmpty() ? QStringLiteral("#%1").arg(pl.partIndex + 1) : part->name;
             const QFontMetricsF nfm(f);
-            QColor muted = style.text;
+            QColor muted = style.ink;
             muted.setAlphaF(0.55);
             painter->setPen(muted);
             const bool vertical = inner.height() > inner.width() && nfm.horizontalAdvance(name) > inner.width();
@@ -311,7 +311,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
             painter->setPen(Qt::white);
             painter->drawText(box, Qt::AlignCenter, label);
             if (style.preCutView) {
-                painter->setPen(style.text);
+                painter->setPen(style.ink);
                 const QString size = QStringLiteral("%1 × %2").arg(formatLength(m_layout.roughPanels[i].w, m_project.unit),
                                                                    formatLength(m_layout.roughPanels[i].h, m_project.unit));
                 painter->fillRect(QRectF(r.center().x() - bfm.horizontalAdvance(size) / 2 - 4, r.center().y() - bfm.height() / 2, bfm.horizontalAdvance(size) + 8, bfm.height()),
@@ -468,7 +468,7 @@ void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Pro
         const QRectF r(xAt(bar.length - bar.offcut), barRect.top(), qreal(bar.offcut) * scale, barRect.height());
         painter->fillRect(r, style.sheet);
         painter->fillRect(r, QBrush(style.sheet.darker(140), Qt::BDiagPattern));
-        QColor c = style.text;
+        QColor c = style.ink;
         c.setAlphaF(bar.offcut >= project.minBarOffcut ? 0.9 : 0.6);
         painter->setPen(c);
         const QString t = formatLength(bar.offcut, project.unit);
@@ -493,13 +493,13 @@ void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Pro
         if (!style.showLabels || !lp) {
             continue;
         }
-        painter->setPen(style.text);
+        painter->setPen(style.ink);
         const QString len = formatLength(pc.length, project.unit);
         const QString name = lp->name.isEmpty() ? QStringLiteral("#%1").arg(pc.partIndex + 1) : lp->name;
         const QRectF inner = r.adjusted(2, 1, -2, -1);
         if (inner.height() >= fm.height() * 2 && fm.horizontalAdvance(len) <= inner.width()) {
             painter->drawText(QRectF(inner.left(), inner.top(), inner.width(), fm.height()), Qt::AlignHCenter | Qt::AlignTop, len);
-            QColor muted = style.text;
+            QColor muted = style.ink;
             muted.setAlphaF(0.55);
             painter->setPen(muted);
             painter->drawText(QRectF(inner.left(), inner.top() + fm.height(), inner.width(), inner.height() - fm.height()), Qt::AlignCenter,
