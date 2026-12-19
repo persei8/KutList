@@ -1,5 +1,11 @@
 # KutList
 
+> [!WARNING]
+> KutList is in early development. Version 0.1 is a development release: features, the
+> project file format and the user interface can still change, and there will be bugs.
+> Check the cutting plans before you cut expensive material, and please report problems in the
+> [issue tracker](https://github.com/persei8/KutList/issues).
+
 KutList is a cut list optimizer for sheet goods, built with Qt 6, KDE Frameworks 6 and Kirigami.
 It distributes parts on stock sheets and creates cutting plans with little waste, offline and
 without limits on the number of calculations.
@@ -12,7 +18,7 @@ a hand saw, offcut stock and a workshop mode that guides you cut by cut.
 
 ![Cutting plan](docs/screenshots/main.png)
 
-**Status:** version 0.1.0 is in preparation. The user interface is in English and German.
+**Status:** version 0.1.0 is a development release. The user interface is in English and German.
 
 ## Installing
 
