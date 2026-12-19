@@ -17,7 +17,7 @@ jobs:
           pacman -Syu --noconfirm --needed base-devel git cmake ninja \
             extra-cmake-modules qt6-base qt6-declarative \
             kirigami kirigami-addons ki18n kconfig kcoreaddons kcrash kiconthemes
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Configure
         run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
       - name: Build
@@ -34,7 +34,7 @@ jobs:
       image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11
       options: --privileged
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
           bundle: kutlist.flatpak
