@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kutlist\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 09:52+0000\n"
+"POT-Creation-Date: 2026-12-19 10:26+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1300,7 +1300,7 @@ msgstr "Zuletzt geöffnet"
 
 #: src/app/qml/Main.qml:234
 #, kde-format
-msgctxt "@action:inmenu"
+msgctxt "@action"
 msgid "Project Settings…"
 msgstr "Projekteinstellungen…"
 
@@ -1316,78 +1316,78 @@ msgctxt "@action:inmenu"
 msgid "Quit"
 msgstr "Beenden"
 
-#: src/app/qml/Main.qml:317
+#: src/app/qml/Main.qml:318
 #, kde-format
 msgctxt "@title:window"
 msgid "Open Project"
 msgstr "Projekt öffnen"
 
-#: src/app/qml/Main.qml:318 src/app/qml/Main.qml:328
+#: src/app/qml/Main.qml:319 src/app/qml/Main.qml:329
 #, kde-format
 msgid "KutList projects (*.kutlist)"
 msgstr "KutList-Projekte (*.kutlist)"
 
-#: src/app/qml/Main.qml:318 src/app/qml/Main.qml:341
+#: src/app/qml/Main.qml:319 src/app/qml/Main.qml:342
 #, kde-format
 msgid "All files (*)"
 msgstr "Alle Dateien (*)"
 
-#: src/app/qml/Main.qml:325
+#: src/app/qml/Main.qml:326
 #, kde-format
 msgctxt "@title:window"
 msgid "Save Project"
 msgstr "Projekt speichern"
 
-#: src/app/qml/Main.qml:340
+#: src/app/qml/Main.qml:341
 #, kde-format
 msgctxt "@title:window"
 msgid "Import Stock Sheets"
 msgstr "Platten importieren"
 
-#: src/app/qml/Main.qml:340
+#: src/app/qml/Main.qml:341
 #, kde-format
 msgctxt "@title:window"
 msgid "Import Parts"
 msgstr "Teile importieren"
 
-#: src/app/qml/Main.qml:341
+#: src/app/qml/Main.qml:342
 #, kde-format
 msgid "CSV and text files (*.csv *.tsv *.txt)"
 msgstr "CSV- und Textdateien (*.csv *.tsv *.txt)"
 
-#: src/app/qml/Main.qml:377
+#: src/app/qml/Main.qml:378
 #, kde-format
 msgctxt "@title:window"
 msgid "Export"
 msgstr "Exportieren"
 
-#: src/app/qml/Main.qml:382
+#: src/app/qml/Main.qml:383
 #, kde-format
 msgid "CSV files (*.csv)"
 msgstr "CSV-Dateien (*.csv)"
 
-#: src/app/qml/Main.qml:384
+#: src/app/qml/Main.qml:385
 #, kde-format
 msgid "SVG images (*.svg)"
 msgstr "SVG-Bilder (*.svg)"
 
-#: src/app/qml/Main.qml:384
+#: src/app/qml/Main.qml:385
 #, kde-format
 msgid "PNG images (*.png)"
 msgstr "PNG-Bilder (*.png)"
 
-#: src/app/qml/Main.qml:386
+#: src/app/qml/Main.qml:387
 #, kde-format
 msgid "PDF documents (*.pdf)"
 msgstr "PDF-Dokumente (*.pdf)"
 
-#: src/app/qml/Main.qml:412
+#: src/app/qml/Main.qml:413
 #, kde-format
 msgctxt "@title:window"
 msgid "Save Changes?"
 msgstr "Änderungen speichern?"
 
-#: src/app/qml/Main.qml:413
+#: src/app/qml/Main.qml:414
 #, kde-format
 msgid "The project has unsaved changes. Do you want to save them?"
 msgstr ""
@@ -1645,19 +1645,19 @@ msgctxt "@label:listbox"
 msgid "Goal"
 msgstr "Ziel"
 
-#: src/app/qml/OptionsView.qml:196
+#: src/app/qml/OptionsView.qml:196 src/app/qml/ResultPage.qml:26
 #, kde-format
 msgctxt "optimization goal"
 msgid "Least waste"
 msgstr "Wenig Verschnitt"
 
-#: src/app/qml/OptionsView.qml:196
+#: src/app/qml/OptionsView.qml:196 src/app/qml/ResultPage.qml:26
 #, kde-format
 msgctxt "optimization goal"
 msgid "Fewest cuts"
 msgstr "Wenig Schnitte"
 
-#: src/app/qml/OptionsView.qml:196
+#: src/app/qml/OptionsView.qml:196 src/app/qml/ResultPage.qml:26
 #, kde-format
 msgctxt "optimization goal"
 msgid "Fewest fence changes"
@@ -1669,19 +1669,19 @@ msgctxt "@label:listbox"
 msgid "First cut"
 msgstr "Erster Schnitt"
 
-#: src/app/qml/OptionsView.qml:203
+#: src/app/qml/OptionsView.qml:203 src/app/qml/ResultPage.qml:28
 #, kde-format
 msgctxt "first cut direction"
 msgid "Automatic"
 msgstr "Automatisch"
 
-#: src/app/qml/OptionsView.qml:203
+#: src/app/qml/OptionsView.qml:203 src/app/qml/ResultPage.qml:28
 #, kde-format
 msgctxt "first cut direction"
 msgid "Along the sheet length (rip)"
 msgstr "Entlang der Plattenlänge (längs)"
 
-#: src/app/qml/OptionsView.qml:203
+#: src/app/qml/OptionsView.qml:203 src/app/qml/ResultPage.qml:28
 #, kde-format
 msgctxt "first cut direction"
 msgid "Across the sheet (cross cut)"
@@ -1740,49 +1740,91 @@ msgctxt "@option:check"
 msgid "Optimize automatically after changes"
 msgstr "Nach Änderungen automatisch optimieren"
 
-#: src/app/qml/ResultPage.qml:18
+#: src/app/qml/ResultPage.qml:19
 #, kde-format
 msgctxt "@title:window result side of the main window"
 msgid "Cutting Plan"
 msgstr "Zuschnittplan"
 
-#: src/app/qml/ResultPage.qml:21
+#: src/app/qml/ResultPage.qml:27
+#, kde-format
+msgctxt "first cut direction, short"
+msgid "Auto"
+msgstr "Auto"
+
+#: src/app/qml/ResultPage.qml:27
+#, kde-format
+msgctxt "first cut direction, short"
+msgid "Rip"
+msgstr "Längs"
+
+#: src/app/qml/ResultPage.qml:27
+#, kde-format
+msgctxt "first cut direction, short"
+msgid "Cross cut"
+msgstr "Quer"
+
+#: src/app/qml/ResultPage.qml:42
+#, kde-format
+msgctxt "@action:button %1 is the optimization goal"
+msgid "Goal: %1"
+msgstr "Ziel: %1"
+
+#: src/app/qml/ResultPage.qml:43
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Optimization goal"
+msgstr "Optimierungsziel"
+
+#: src/app/qml/ResultPage.qml:51
+#, kde-format
+msgctxt "@action:button %1 is the first cut direction"
+msgid "First cut: %1"
+msgstr "Erster Schnitt: %1"
+
+#: src/app/qml/ResultPage.qml:52
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Direction of the first cut"
+msgstr "Richtung des ersten Schnitts"
+
+#: src/app/qml/ResultPage.qml:60
 #, kde-format
 msgctxt "@action:button"
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: src/app/qml/ResultPage.qml:27
+#: src/app/qml/ResultPage.qml:66
 #, kde-format
 msgctxt "@action:button"
 msgid "Zoom In"
 msgstr "Vergrößern"
 
-#: src/app/qml/ResultPage.qml:35
+#: src/app/qml/ResultPage.qml:74
 #, kde-format
 msgctxt "@action:button"
 msgid "Zoom Out"
 msgstr "Verkleinern"
 
-#: src/app/qml/ResultPage.qml:43
+#: src/app/qml/ResultPage.qml:82
 #, kde-format
 msgctxt "@action:button"
 msgid "Take Offcuts into Stock…"
 msgstr "Reststücke ins Lager übernehmen…"
 
-#: src/app/qml/ResultPage.qml:50
+#: src/app/qml/ResultPage.qml:89
 #, kde-format
 msgctxt "@action:button"
 msgid "Show Cut Order"
 msgstr "Schnittreihenfolge anzeigen"
 
-#: src/app/qml/ResultPage.qml:60
+#: src/app/qml/ResultPage.qml:99
 #, kde-format
 msgctxt "@title:window"
 msgid "Take Offcuts into Stock"
 msgstr "Reststücke ins Lager übernehmen"
 
-#: src/app/qml/ResultPage.qml:61
+#: src/app/qml/ResultPage.qml:100
 #, kde-format
 msgid ""
 "1 offcut of this plan is large enough to keep. It is added to the stock with"
@@ -1797,30 +1839,30 @@ msgstr[1] ""
 "%1 Reststücke dieses Plans sind groß genug zum Aufheben. Sie werden mit "
 "Priorität −1 ins Lager übernommen und zuerst verwendet."
 
-#: src/app/qml/ResultPage.qml:67
+#: src/app/qml/ResultPage.qml:106
 #, kde-format
 msgctxt "@option:check"
 msgid "Remove the used sheets and bars from the stock"
 msgstr "Verbrauchte Platten und Stäbe aus dem Lager entfernen"
 
-#: src/app/qml/ResultPage.qml:90
+#: src/app/qml/ResultPage.qml:129
 #, kde-format
 msgid "The input has changed since the last optimization."
 msgstr "Die Eingabe hat sich seit der letzten Optimierung geändert."
 
-#: src/app/qml/ResultPage.qml:101 src/app/qml/ResultPage.qml:123
+#: src/app/qml/ResultPage.qml:140 src/app/qml/ResultPage.qml:162
 #, kde-format
 msgctxt "%1 count, %2 name, %3 size"
 msgid "%1 × %2 (%3)"
 msgstr "%1 × %2 (%3)"
 
-#: src/app/qml/ResultPage.qml:101 src/app/qml/ResultPage.qml:123
+#: src/app/qml/ResultPage.qml:140 src/app/qml/ResultPage.qml:162
 #, kde-format
 msgctxt "%1 name, %2 size"
 msgid "%1 (%2)"
 msgstr "%1 (%2)"
 
-#: src/app/qml/ResultPage.qml:102
+#: src/app/qml/ResultPage.qml:141
 #, kde-format
 msgid "1 part could not be placed: %2. It is marked in the parts table."
 msgid_plural ""
@@ -1831,7 +1873,7 @@ msgstr[1] ""
 "%1 Teile konnten nicht platziert werden: %2. Sie sind in der Teileliste "
 "markiert."
 
-#: src/app/qml/ResultPage.qml:111
+#: src/app/qml/ResultPage.qml:150
 #, kde-format
 msgid ""
 "1 part is larger than the table saw limit and has to be cut with the hand "
@@ -1848,7 +1890,7 @@ msgstr[1] ""
 "Handkreissäge geschnitten werden. Sie sind in der Teileliste und im Plan "
 "markiert."
 
-#: src/app/qml/ResultPage.qml:124
+#: src/app/qml/ResultPage.qml:163
 #, kde-format
 msgid ""
 "1 bar part could not be placed: %2. It is marked in the bar parts table."
@@ -1862,66 +1904,66 @@ msgstr[1] ""
 "%1 Stabteile konnten nicht platziert werden: %2. Sie sind in der Tabelle "
 "Stabteile markiert."
 
-#: src/app/qml/ResultPage.qml:153
+#: src/app/qml/ResultPage.qml:192
 #, kde-format
 msgid "Optimizing…"
 msgstr "Optimiere …"
 
-#: src/app/qml/ResultPage.qml:153
+#: src/app/qml/ResultPage.qml:192
 #, kde-format
 msgid "No cutting plan yet"
 msgstr "Noch kein Zuschnittplan"
 
-#: src/app/qml/ResultPage.qml:154
+#: src/app/qml/ResultPage.qml:193
 #, kde-format
 msgid "Enter parts and stock sheets, then press Optimize."
 msgstr "Teile und Platten eingeben, dann auf Optimieren klicken."
 
-#: src/app/qml/ResultPage.qml:167 src/render/exporters.cpp:452
+#: src/app/qml/ResultPage.qml:206 src/render/exporters.cpp:452
 #, kde-format
 msgctxt "@title linear cutting"
 msgid "Bars"
 msgstr "Stäbe"
 
-#: src/app/qml/ResultPage.qml:183
+#: src/app/qml/ResultPage.qml:222
 #, kde-format
 msgctxt "@title %1 number, %2 bar name"
 msgid "Bar %1: %2"
 msgstr "Stab %1: %2"
 
-#: src/app/qml/ResultPage.qml:193
+#: src/app/qml/ResultPage.qml:232
 #, kde-format
 msgid "1 piece"
 msgid_plural "%1 pieces"
 msgstr[0] "1 Stück"
 msgstr[1] "%1 Stück"
 
-#: src/app/qml/ResultPage.qml:194
+#: src/app/qml/ResultPage.qml:233
 #, kde-format
 msgctxt "remaining length of a bar"
 msgid "offcut %1"
 msgstr "Rest %1"
 
-#: src/app/qml/ResultPage.qml:195 src/app/qml/ResultPage.qml:242
+#: src/app/qml/ResultPage.qml:234 src/app/qml/ResultPage.qml:281
 #, kde-format
 msgctxt "usage percentage"
 msgid "%1 % used"
 msgstr "%1 % genutzt"
 
-#: src/app/qml/ResultPage.qml:229
+#: src/app/qml/ResultPage.qml:268
 #, kde-format
 msgctxt "@title %1 number, %2 sheet name"
 msgid "Sheet %1: %2"
 msgstr "Platte %1: %2"
 
-#: src/app/qml/ResultPage.qml:240
+#: src/app/qml/ResultPage.qml:279
 #, kde-format
 msgid "1 part"
 msgid_plural "%1 parts"
 msgstr[0] "1 Teil"
 msgstr[1] "%1 Teile"
 
-#: src/app/qml/ResultPage.qml:241
+#: src/app/qml/ResultPage.qml:280
 #, kde-format
 msgid "1 cut"
 msgid_plural "%1 cuts"

@@ -13,9 +13,48 @@ Kirigami.ScrollablePage {
     required property Kirigami.Action optimizeAction
     required property Kirigami.Action workshopAction
     required property Kirigami.Action exportPdfAction
+    required property Kirigami.Action settingsAction
     property real zoom: 1.0
 
     title: i18nc("@title:window result side of the main window", "Cutting Plan")
+
+    // Optimizer options that are changed often, as a drop-down next to Optimize.
+    function opt(key) {
+        ProjectController.revision
+        return ProjectController.option(key)
+    }
+    readonly property var goalNames: [i18nc("optimization goal", "Least waste"), i18nc("optimization goal", "Fewest cuts"), i18nc("optimization goal", "Fewest fence changes")]
+    readonly property var firstCutShort: [i18nc("first cut direction, short", "Auto"), i18nc("first cut direction, short", "Rip"), i18nc("first cut direction, short", "Cross cut")]
+    readonly property var firstCutNames: [i18nc("first cut direction", "Automatic"), i18nc("first cut direction", "Along the sheet length (rip)"), i18nc("first cut direction", "Across the sheet (cross cut)")]
+
+    component OptionChoice: Kirigami.Action {
+        required property string key
+        required property int value
+        checkable: true
+        checked: page.opt(key) == value
+        onTriggered: {
+            ProjectController.setOption(key, value)
+            checked = Qt.binding(() => page.opt(key) == value)
+        }
+    }
+
+    readonly property Kirigami.Action goalMenu: Kirigami.Action {
+        text: i18nc("@action:button %1 is the optimization goal", "Goal: %1", page.goalNames[page.opt("objective")] ?? "")
+        tooltip: i18nc("@info:tooltip", "Optimization goal")
+        icon.name: "games-highscores"
+        OptionChoice { key: "objective"; value: 0; text: page.goalNames[0] }
+        OptionChoice { key: "objective"; value: 1; text: page.goalNames[1] }
+        OptionChoice { key: "objective"; value: 2; text: page.goalNames[2] }
+    }
+
+    readonly property Kirigami.Action firstCutMenu: Kirigami.Action {
+        text: i18nc("@action:button %1 is the first cut direction", "First cut: %1", page.firstCutShort[page.opt("firstCut")] ?? "")
+        tooltip: i18nc("@info:tooltip", "Direction of the first cut")
+        icon.name: "transform-move-horizontal"
+        OptionChoice { key: "firstCut"; value: 0; text: page.firstCutNames[0] }
+        OptionChoice { key: "firstCut"; value: 1; text: page.firstCutNames[1] }
+        OptionChoice { key: "firstCut"; value: 2; text: page.firstCutNames[2] }
+    }
 
     readonly property Kirigami.Action cancelAction: Kirigami.Action {
         text: i18nc("@action:button", "Cancel")
@@ -53,7 +92,7 @@ Kirigami.ScrollablePage {
         displayHint: Kirigami.DisplayHint.AlwaysHide
     }
 
-    actions: [optimizeAction, cancelAction, workshopAction, exportPdfAction, zoomInAction, zoomOutAction, cutOrderAction, stockAction]
+    actions: [optimizeAction, goalMenu, firstCutMenu, settingsAction, cancelAction, workshopAction, exportPdfAction, zoomInAction, zoomOutAction, cutOrderAction, stockAction]
 
     Kirigami.PromptDialog {
         id: stockDialog

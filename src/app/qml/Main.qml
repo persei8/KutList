@@ -231,7 +231,7 @@ Kirigami.ApplicationWindow {
     }
     Kirigami.Action {
         id: settingsAction
-        text: i18nc("@action:inmenu", "Project Settings…")
+        text: i18nc("@action", "Project Settings…")
         icon.name: "configure"
         shortcut: "Ctrl+,"
         onTriggered: root.pageStack.pushDialogLayer(Qt.createComponent("io.github.persei8.kutlist", "SettingsPage"), {}, {
@@ -302,6 +302,7 @@ Kirigami.ApplicationWindow {
         optimizeAction: optimizeAction
         workshopAction: workshopAction
         exportPdfAction: exportPdfAction
+        settingsAction: settingsAction
     }
 
     footer: Kirigami.InlineMessage {
