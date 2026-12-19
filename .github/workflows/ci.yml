@@ -15,8 +15,8 @@ jobs:
       - name: Install dependencies
         run: |
           pacman -Syu --noconfirm --needed base-devel git cmake ninja \
-            extra-cmake-modules qt6-base qt6-declarative \
-            kirigami kirigami-addons ki18n kconfig kcoreaddons kcrash kiconthemes
+            extra-cmake-modules qt6-base qt6-declarative qt6-svg \
+            kirigami kirigami-addons ki18n kconfig kcoreaddons kcrash kiconthemes prison gettext
       - uses: actions/checkout@v7
       - name: Configure
         run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
