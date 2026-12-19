@@ -6,7 +6,7 @@ All notable changes to KutList are listed here. The format follows
 
 ## [Unreleased]
 
-## [0.1.0] - not yet released
+## [0.1.0] - 2026-12-19
 
 First public version.
 
@@ -27,6 +27,7 @@ First public version.
 - Workshop mode (F11) that shows one cut at a time
 - Export: PDF cutting plan, labels with QR codes, CSV, SVG and PNG
 - `kutlist-cli` command line tool
+- Cutting plans that stay readable in dark colour schemes; tables that follow the panel width
 - German translation
 - Builds for Linux (Flatpak), Windows and macOS in CI
 
