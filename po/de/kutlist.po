@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kutlist\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 10:29+0000\n"
+"POT-Creation-Date: 2026-12-19 10:53+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1675,19 +1675,19 @@ msgctxt "@label:listbox"
 msgid "First cut"
 msgstr "Erster Schnitt"
 
-#: src/app/qml/OptionsView.qml:203 src/app/qml/ResultPage.qml:29
+#: src/app/qml/OptionsView.qml:203 src/app/qml/ResultPage.qml:28
 #, kde-format
 msgctxt "first cut direction"
 msgid "Automatic"
 msgstr "Automatisch"
 
-#: src/app/qml/OptionsView.qml:203 src/app/qml/ResultPage.qml:29
+#: src/app/qml/OptionsView.qml:203 src/app/qml/ResultPage.qml:28
 #, kde-format
 msgctxt "first cut direction"
 msgid "Along the sheet length (rip)"
 msgstr "Entlang der Plattenlänge (längs)"
 
-#: src/app/qml/OptionsView.qml:203 src/app/qml/ResultPage.qml:29
+#: src/app/qml/OptionsView.qml:203 src/app/qml/ResultPage.qml:28
 #, kde-format
 msgctxt "first cut direction"
 msgid "Across the sheet (cross cut)"
@@ -1752,85 +1752,71 @@ msgctxt "@title:window result side of the main window"
 msgid "Cutting Plan"
 msgstr "Zuschnittplan"
 
-#: src/app/qml/ResultPage.qml:28
+#: src/app/qml/ResultPage.qml:76
 #, kde-format
-msgctxt "first cut direction, short"
-msgid "Auto"
-msgstr "Auto"
+msgctxt "@action:button"
+msgid "Optimization Settings"
+msgstr "Optimierungseinstellungen"
 
-#: src/app/qml/ResultPage.qml:28
+#: src/app/qml/ResultPage.qml:80
 #, kde-format
-msgctxt "first cut direction, short"
-msgid "Rip"
-msgstr "Längs"
+msgctxt "@info:tooltip %1 goal, %2 first cut"
+msgid ""
+"Goal: %1\n"
+"First cut: %2"
+msgstr ""
+"Ziel: %1\n"
+"Erster Schnitt: %2"
 
-#: src/app/qml/ResultPage.qml:28
+#: src/app/qml/ResultPage.qml:89
 #, kde-format
-msgctxt "first cut direction, short"
-msgid "Cross cut"
-msgstr "Quer"
+msgctxt "@title:menu"
+msgid "Goal"
+msgstr "Ziel"
 
-#: src/app/qml/ResultPage.qml:43
+#: src/app/qml/ResultPage.qml:94
 #, kde-format
-msgctxt "@action:button %1 is the optimization goal"
-msgid "Goal: %1"
-msgstr "Ziel: %1"
+msgctxt "@title:menu"
+msgid "First Cut"
+msgstr "Erster Schnitt"
 
-#: src/app/qml/ResultPage.qml:44
-#, kde-format
-msgctxt "@info:tooltip"
-msgid "Optimization goal"
-msgstr "Optimierungsziel"
-
-#: src/app/qml/ResultPage.qml:52
-#, kde-format
-msgctxt "@action:button %1 is the first cut direction"
-msgid "First cut: %1"
-msgstr "Erster Schnitt: %1"
-
-#: src/app/qml/ResultPage.qml:53
-#, kde-format
-msgctxt "@info:tooltip"
-msgid "Direction of the first cut"
-msgstr "Richtung des ersten Schnitts"
-
-#: src/app/qml/ResultPage.qml:61
+#: src/app/qml/ResultPage.qml:105
 #, kde-format
 msgctxt "@action:button"
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: src/app/qml/ResultPage.qml:67
+#: src/app/qml/ResultPage.qml:111
 #, kde-format
 msgctxt "@action:button"
 msgid "Zoom In"
 msgstr "Vergrößern"
 
-#: src/app/qml/ResultPage.qml:75
+#: src/app/qml/ResultPage.qml:119
 #, kde-format
 msgctxt "@action:button"
 msgid "Zoom Out"
 msgstr "Verkleinern"
 
-#: src/app/qml/ResultPage.qml:83
+#: src/app/qml/ResultPage.qml:127
 #, kde-format
 msgctxt "@action:button"
 msgid "Take Offcuts into Stock…"
 msgstr "Reststücke ins Lager übernehmen…"
 
-#: src/app/qml/ResultPage.qml:90
+#: src/app/qml/ResultPage.qml:134
 #, kde-format
 msgctxt "@action:button"
 msgid "Show Cut Order"
 msgstr "Schnittreihenfolge anzeigen"
 
-#: src/app/qml/ResultPage.qml:100
+#: src/app/qml/ResultPage.qml:144
 #, kde-format
 msgctxt "@title:window"
 msgid "Take Offcuts into Stock"
 msgstr "Reststücke ins Lager übernehmen"
 
-#: src/app/qml/ResultPage.qml:101
+#: src/app/qml/ResultPage.qml:145
 #, kde-format
 msgid ""
 "1 offcut of this plan is large enough to keep. It is added to the stock with"
@@ -1845,30 +1831,30 @@ msgstr[1] ""
 "%1 Reststücke dieses Plans sind groß genug zum Aufheben. Sie werden mit "
 "Priorität −1 ins Lager übernommen und zuerst verwendet."
 
-#: src/app/qml/ResultPage.qml:107
+#: src/app/qml/ResultPage.qml:151
 #, kde-format
 msgctxt "@option:check"
 msgid "Remove the used sheets and bars from the stock"
 msgstr "Verbrauchte Platten und Stäbe aus dem Lager entfernen"
 
-#: src/app/qml/ResultPage.qml:130
+#: src/app/qml/ResultPage.qml:174
 #, kde-format
 msgid "The input has changed since the last optimization."
 msgstr "Die Eingabe hat sich seit der letzten Optimierung geändert."
 
-#: src/app/qml/ResultPage.qml:141 src/app/qml/ResultPage.qml:163
+#: src/app/qml/ResultPage.qml:185 src/app/qml/ResultPage.qml:207
 #, kde-format
 msgctxt "%1 count, %2 name, %3 size"
 msgid "%1 × %2 (%3)"
 msgstr "%1 × %2 (%3)"
 
-#: src/app/qml/ResultPage.qml:141 src/app/qml/ResultPage.qml:163
+#: src/app/qml/ResultPage.qml:185 src/app/qml/ResultPage.qml:207
 #, kde-format
 msgctxt "%1 name, %2 size"
 msgid "%1 (%2)"
 msgstr "%1 (%2)"
 
-#: src/app/qml/ResultPage.qml:142
+#: src/app/qml/ResultPage.qml:186
 #, kde-format
 msgid "1 part could not be placed: %2. It is marked in the parts table."
 msgid_plural ""
@@ -1879,7 +1865,7 @@ msgstr[1] ""
 "%1 Teile konnten nicht platziert werden: %2. Sie sind in der Teileliste "
 "markiert."
 
-#: src/app/qml/ResultPage.qml:151
+#: src/app/qml/ResultPage.qml:195
 #, kde-format
 msgid ""
 "1 part is larger than the table saw limit and has to be cut with the hand "
@@ -1896,7 +1882,7 @@ msgstr[1] ""
 "Handkreissäge geschnitten werden. Sie sind in der Teileliste und im Plan "
 "markiert."
 
-#: src/app/qml/ResultPage.qml:164
+#: src/app/qml/ResultPage.qml:208
 #, kde-format
 msgid ""
 "1 bar part could not be placed: %2. It is marked in the bar parts table."
@@ -1910,66 +1896,66 @@ msgstr[1] ""
 "%1 Stabteile konnten nicht platziert werden: %2. Sie sind in der Tabelle "
 "Stabteile markiert."
 
-#: src/app/qml/ResultPage.qml:207
+#: src/app/qml/ResultPage.qml:251
 #, kde-format
 msgid "Optimizing…"
 msgstr "Optimiere …"
 
-#: src/app/qml/ResultPage.qml:207
+#: src/app/qml/ResultPage.qml:251
 #, kde-format
 msgid "No cutting plan yet"
 msgstr "Noch kein Zuschnittplan"
 
-#: src/app/qml/ResultPage.qml:208
+#: src/app/qml/ResultPage.qml:252
 #, kde-format
 msgid "Enter parts and stock sheets, then press Optimize."
 msgstr "Teile und Platten eingeben, dann auf Optimieren klicken."
 
-#: src/app/qml/ResultPage.qml:221 src/render/exporters.cpp:452
+#: src/app/qml/ResultPage.qml:265 src/render/exporters.cpp:452
 #, kde-format
 msgctxt "@title linear cutting"
 msgid "Bars"
 msgstr "Stäbe"
 
-#: src/app/qml/ResultPage.qml:237
+#: src/app/qml/ResultPage.qml:281
 #, kde-format
 msgctxt "@title %1 number, %2 bar name"
 msgid "Bar %1: %2"
 msgstr "Stab %1: %2"
 
-#: src/app/qml/ResultPage.qml:247
+#: src/app/qml/ResultPage.qml:291
 #, kde-format
 msgid "1 piece"
 msgid_plural "%1 pieces"
 msgstr[0] "1 Stück"
 msgstr[1] "%1 Stück"
 
-#: src/app/qml/ResultPage.qml:248
+#: src/app/qml/ResultPage.qml:292
 #, kde-format
 msgctxt "remaining length of a bar"
 msgid "offcut %1"
 msgstr "Rest %1"
 
-#: src/app/qml/ResultPage.qml:249 src/app/qml/ResultPage.qml:296
+#: src/app/qml/ResultPage.qml:293 src/app/qml/ResultPage.qml:340
 #, kde-format
 msgctxt "usage percentage"
 msgid "%1 % used"
 msgstr "%1 % genutzt"
 
-#: src/app/qml/ResultPage.qml:283
+#: src/app/qml/ResultPage.qml:327
 #, kde-format
 msgctxt "@title %1 number, %2 sheet name"
 msgid "Sheet %1: %2"
 msgstr "Platte %1: %2"
 
-#: src/app/qml/ResultPage.qml:294
+#: src/app/qml/ResultPage.qml:338
 #, kde-format
 msgid "1 part"
 msgid_plural "%1 parts"
 msgstr[0] "1 Teil"
 msgstr[1] "%1 Teile"
 
-#: src/app/qml/ResultPage.qml:295
+#: src/app/qml/ResultPage.qml:339
 #, kde-format
 msgid "1 cut"
 msgid_plural "%1 cuts"
@@ -2429,3 +2415,28 @@ msgstr "Stäbe: %1, %2 Teile platziert, %3 nicht platziert, Ausnutzung %4 %"
 #, kde-format
 msgid "QR codes are not available in this build."
 msgstr "QR-Codes sind in dieser Version nicht verfügbar."
+
+#, kde-format
+#~ msgctxt "first cut direction, short"
+#~ msgid "Auto"
+#~ msgstr "Auto"
+
+#, kde-format
+#~ msgctxt "first cut direction, short"
+#~ msgid "Rip"
+#~ msgstr "Längs"
+
+#, kde-format
+#~ msgctxt "first cut direction, short"
+#~ msgid "Cross cut"
+#~ msgstr "Quer"
+
+#, kde-format
+#~ msgctxt "@action:button %1 is the optimization goal"
+#~ msgid "Goal: %1"
+#~ msgstr "Ziel: %1"
+
+#, kde-format
+#~ msgctxt "@info:tooltip"
+#~ msgid "Direction of the first cut"
+#~ msgstr "Richtung des ersten Schnitts"

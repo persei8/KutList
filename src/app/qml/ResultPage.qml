@@ -25,36 +25,80 @@ Kirigami.ScrollablePage {
         return ProjectController.option(key)
     }
     readonly property var goalNames: [i18nc("optimization goal", "Least waste"), i18nc("optimization goal", "Fewest cuts"), i18nc("optimization goal", "Fewest fence changes")]
-    readonly property var firstCutShort: [i18nc("first cut direction, short", "Auto"), i18nc("first cut direction, short", "Rip"), i18nc("first cut direction, short", "Cross cut")]
     readonly property var firstCutNames: [i18nc("first cut direction", "Automatic"), i18nc("first cut direction", "Along the sheet length (rip)"), i18nc("first cut direction", "Across the sheet (cross cut)")]
 
-    component OptionChoice: Kirigami.Action {
+    // A menu entry that selects one value of an optimizer option, shown as a
+    // radio button (exclusive within its ButtonGroup).
+    component OptionItem: QQC2.MenuItem {
+        id: optionItem
         required property string key
         required property int value
         checkable: true
         checked: page.opt(key) == value
-        onTriggered: {
-            ProjectController.setOption(key, value)
-            checked = Qt.binding(() => page.opt(key) == value)
+        onTriggered: ProjectController.setOption(key, value)
+        Connections {
+            target: optionItem.menu
+            function onAboutToShow() {
+                optionItem.checked = page.opt(optionItem.key) == optionItem.value
+            }
         }
     }
-
-    readonly property Kirigami.Action goalMenu: Kirigami.Action {
-        text: i18nc("@action:button %1 is the optimization goal", "Goal: %1", page.goalNames[page.opt("objective")] ?? "")
-        tooltip: i18nc("@info:tooltip", "Optimization goal")
-        icon.name: "games-highscores"
-        OptionChoice { key: "objective"; value: 0; text: page.goalNames[0] }
-        OptionChoice { key: "objective"; value: 1; text: page.goalNames[1] }
-        OptionChoice { key: "objective"; value: 2; text: page.goalNames[2] }
+    component MenuSection: Kirigami.Heading {
+        level: 5
+        leftPadding: Kirigami.Units.largeSpacing
+        rightPadding: Kirigami.Units.largeSpacing
+        topPadding: Kirigami.Units.smallSpacing
+        bottomPadding: Kirigami.Units.smallSpacing
+        opacity: 0.7
     }
 
-    readonly property Kirigami.Action firstCutMenu: Kirigami.Action {
-        text: i18nc("@action:button %1 is the first cut direction", "First cut: %1", page.firstCutShort[page.opt("firstCut")] ?? "")
-        tooltip: i18nc("@info:tooltip", "Direction of the first cut")
-        icon.name: "transform-move-horizontal"
-        OptionChoice { key: "firstCut"; value: 0; text: page.firstCutNames[0] }
-        OptionChoice { key: "firstCut"; value: 1; text: page.firstCutNames[1] }
-        OptionChoice { key: "firstCut"; value: 2; text: page.firstCutNames[2] }
+    // Optimize as a split button: the arrow opens the goal and first cut choices.
+    readonly property Kirigami.Action optimizeSplitAction: Kirigami.Action {
+        text: page.optimizeAction.text
+        icon.name: page.optimizeAction.icon.name
+        enabled: page.optimizeAction.enabled
+        onTriggered: page.optimizeAction.trigger()
+        displayComponent: Component {
+            Row {
+                spacing: 0
+                QQC2.ToolButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    action: page.optimizeAction
+                    display: QQC2.AbstractButton.TextBesideIcon
+                    QQC2.ToolTip.text: page.optimizeAction.tooltip
+                    QQC2.ToolTip.visible: hovered && page.optimizeAction.tooltip.length > 0
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                }
+                QQC2.ToolButton {
+                    id: arrowButton
+                    anchors.verticalCenter: parent.verticalCenter
+                    icon.name: "arrow-down"
+                    text: i18nc("@action:button", "Optimization Settings")
+                    display: QQC2.AbstractButton.IconOnly
+                    down: optionsMenu.visible || pressed
+                    onClicked: optionsMenu.visible ? optionsMenu.close() : optionsMenu.popup(arrowButton, 0, arrowButton.height)
+                    QQC2.ToolTip.text: i18nc("@info:tooltip %1 goal, %2 first cut", "Goal: %1\nFirst cut: %2", page.goalNames[page.opt("objective")] ?? "", page.firstCutNames[page.opt("firstCut")] ?? "")
+                    QQC2.ToolTip.visible: hovered && !optionsMenu.visible
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+
+                    QQC2.ButtonGroup { id: goalGroup }
+                    QQC2.ButtonGroup { id: firstCutGroup }
+
+                    QQC2.Menu {
+                        id: optionsMenu
+                        MenuSection { text: i18nc("@title:menu", "Goal") }
+                        OptionItem { key: "objective"; value: 0; text: page.goalNames[0]; QQC2.ButtonGroup.group: goalGroup }
+                        OptionItem { key: "objective"; value: 1; text: page.goalNames[1]; QQC2.ButtonGroup.group: goalGroup }
+                        OptionItem { key: "objective"; value: 2; text: page.goalNames[2]; QQC2.ButtonGroup.group: goalGroup }
+                        QQC2.MenuSeparator {}
+                        MenuSection { text: i18nc("@title:menu", "First Cut") }
+                        OptionItem { key: "firstCut"; value: 0; text: page.firstCutNames[0]; QQC2.ButtonGroup.group: firstCutGroup }
+                        OptionItem { key: "firstCut"; value: 1; text: page.firstCutNames[1]; QQC2.ButtonGroup.group: firstCutGroup }
+                        OptionItem { key: "firstCut"; value: 2; text: page.firstCutNames[2]; QQC2.ButtonGroup.group: firstCutGroup }
+                    }
+                }
+            }
+        }
     }
 
     readonly property Kirigami.Action cancelAction: Kirigami.Action {
@@ -93,7 +137,7 @@ Kirigami.ScrollablePage {
         checkable: true
     }
 
-    actions: [optimizeAction, goalMenu, firstCutMenu, settingsAction, cancelAction, workshopAction, exportPdfAction, mainMenuAction]
+    actions: [optimizeSplitAction, settingsAction, cancelAction, workshopAction, exportPdfAction, mainMenuAction]
 
     Kirigami.PromptDialog {
         id: stockDialog
