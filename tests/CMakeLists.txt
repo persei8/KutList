@@ -14,3 +14,16 @@ ecm_add_tests(
 
 target_compile_definitions(projectiotest PRIVATE KUTLIST_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 target_compile_definitions(optimizertest PRIVATE KUTLIST_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
+if(BUILD_APP)
+    # Tests for the table models and controller, built from the app sources.
+    add_executable(modelstest
+        modelstest.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/projectcontroller.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/tablemodels.cpp
+    )
+    target_include_directories(modelstest PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+    target_link_libraries(modelstest PRIVATE kutlistcore Qt6::Test Qt6::Gui Qt6::Qml Qt6::Concurrent KF6::I18n KF6::ConfigCore)
+    add_test(NAME modelstest COMMAND modelstest)
+    set_tests_properties(modelstest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()

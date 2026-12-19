@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# SPDX-FileCopyrightText: 2026 KutList contributors
+
+add_executable(kutlist
+    main.cpp
+)
+
+ecm_add_qml_module(kutlist
+    URI io.github.persei8.kutlist
+    GENERATE_PLUGIN_SOURCE
+)
+
+target_sources(kutlist PRIVATE
+    projectcontroller.cpp projectcontroller.h
+    tablemodels.cpp tablemodels.h
+    layoutrenderer.cpp layoutrenderer.h
+    sheetview.cpp sheetview.h
+)
+
+ecm_target_qml_sources(kutlist SOURCES
+    qml/Main.qml
+    qml/InputPage.qml
+    qml/ResultPage.qml
+    qml/EditableTable.qml
+    qml/OptionsView.qml
+    qml/BulkEditDialog.qml
+    qml/CsvImportDialog.qml
+    qml/StatisticsBar.qml
+)
+
+target_include_directories(kutlist PRIVATE ${CMAKE_BINARY_DIR}/src)
+
+target_link_libraries(kutlist PRIVATE
+    kutlistcore
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::QuickControls2
+    Qt6::Widgets
+    Qt6::Concurrent
+    KF6::I18n
+    KF6::I18nQml
+    KF6::CoreAddons
+    KF6::ConfigCore
+)
+
+if(TARGET KF6::Crash)
+    target_link_libraries(kutlist PRIVATE KF6::Crash)
+    target_compile_definitions(kutlist PRIVATE HAVE_KCRASH)
+endif()
+if(TARGET KF6::IconThemes)
+    target_link_libraries(kutlist PRIVATE KF6::IconThemes)
+    target_compile_definitions(kutlist PRIVATE HAVE_KICONTHEMES)
+endif()
+
+install(TARGETS kutlist ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+install(PROGRAMS io.github.persei8.KutList.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+install(FILES io.github.persei8.KutList.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
+install(FILES io.github.persei8.KutList.mime.xml DESTINATION ${KDE_INSTALL_MIMEDIR})
+install(FILES io.github.persei8.KutList.svg DESTINATION ${KDE_INSTALL_FULL_ICONDIR}/hicolor/scalable/apps)

@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 KutList contributors
+
+#include "projectcontroller.h"
+#include "tablemodels.h"
+
+#include <KLocalizedString>
+
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTest>
+
+using namespace KutList;
+
+class ModelsTest : public QObject
+{
+    Q_OBJECT
+private Q_SLOTS:
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        KLocalizedString::setApplicationDomain("kutlist");
+    }
+
+    void editAndUndo()
+    {
+        ProjectController c;
+        PartsModel *parts = c.parts();
+        QCOMPARE(parts->rowCount(), 0);
+        parts->addRow();
+        QCOMPARE(parts->rowCount(), 1);
+        QVERIFY(parts->setData(parts->index(0, PartsModel::Length), QStringLiteral("600")));
+        QVERIFY(parts->setData(parts->index(0, PartsModel::Width), QStringLiteral("400,5")));
+        QCOMPARE(c.project().parts[0].length, Length(6000));
+        QCOMPARE(c.project().parts[0].width, Length(4005));
+        QVERIFY(c.isModified());
+
+        // Invalid input is rejected and does not create an undo step.
+        QVERIFY(!parts->setData(parts->index(0, PartsModel::Length), QStringLiteral("abc")));
+        QCOMPARE(c.project().parts[0].length, Length(6000));
+
+        c.undo();
+        QCOMPARE(c.project().parts[0].width, Length(0));
+        c.undo();
+        c.undo();
+        QCOMPARE(parts->rowCount(), 0);
+        QVERIFY(!c.isModified());
+        c.redo();
+        QCOMPARE(parts->rowCount(), 1);
+    }
+
+    void edgeBandsAndCutSize()
+    {
+        ProjectController c;
+        PartsModel *parts = c.parts();
+        parts->addRow();
+        parts->setData(parts->index(0, PartsModel::Length), QStringLiteral("600"));
+        parts->setData(parts->index(0, PartsModel::Width), QStringLiteral("400"));
+        // Option 1 is the first edge band of the default project (ABS 2 mm, 1 mm allowance).
+        parts->setData(parts->index(0, PartsModel::EdgeL1), 1);
+        parts->setData(parts->index(0, PartsModel::EdgeL2), 1);
+        QCOMPARE(parts->data(parts->index(0, PartsModel::CutSize)).toString(), QStringLiteral("600 × 398"));
+        QCOMPARE(parts->data(parts->index(0, PartsModel::EdgeL1), Qt::EditRole).toInt(), 1);
+
+        // Deleting the edge band clears the references.
+        c.edgeBands()->removeRowList({0});
+        QVERIFY(c.project().parts[0].edges[EdgeL1].isEmpty());
+        QCOMPARE(parts->data(parts->index(0, PartsModel::CutSize)).toString(), QStringLiteral("600 × 400"));
+    }
+
+    void pasteFromSpreadsheet()
+    {
+        ProjectController c;
+        PartsModel *parts = c.parts();
+        const int n = parts->pasteText(0, PartsModel::Name, QStringLiteral("Side\t720\t560\t2\nShelf\t560\t500\t3\n"));
+        QCOMPARE(n, 2);
+        QCOMPARE(parts->rowCount(), 2);
+        QCOMPARE(c.project().parts[1].name, QStringLiteral("Shelf"));
+        QCOMPARE(c.project().parts[1].quantity, 3);
+        // One undo step for the whole paste.
+        c.undo();
+        QCOMPARE(parts->rowCount(), 0);
+    }
+
+    void bulkEditAndSwap()
+    {
+        ProjectController c;
+        PartsModel *parts = c.parts();
+        parts->pasteText(0, PartsModel::Name, QStringLiteral("A\t100\t50\nB\t200\t80\n"));
+        parts->setColumnValue({0, 1}, PartsModel::Grain, 1);
+        QCOMPARE(c.project().parts[0].grain, Grain::Length);
+        QCOMPARE(c.project().parts[1].grain, Grain::Length);
+        parts->swapDimensions({1});
+        QCOMPARE(c.project().parts[1].length, Length(800));
+        QCOMPARE(c.project().parts[1].width, Length(2000));
+        QCOMPARE(c.project().parts[1].grain, Grain::Width);
+        parts->duplicateRows({0});
+        QCOMPARE(parts->rowCount(), 3);
+        QCOMPARE(c.project().parts[1].name, QStringLiteral("A"));
+    }
+
+    void optimizeInBackground()
+    {
+        ProjectController c;
+        c.parts()->pasteText(0, PartsModel::Name, QStringLiteral("A\t700\t500\t4\n"));
+        c.setOption(QStringLiteral("timeLimit"), 1);
+        QSignalSpy spy(&c, &ProjectController::solutionChanged);
+        c.optimize();
+        QVERIFY(c.isBusy());
+        QVERIFY(spy.wait(10000));
+        QVERIFY(c.hasSolution());
+        QCOMPARE(c.statistics().value(QStringLiteral("parts")).toInt(), 4);
+        QCOMPARE(c.resultSheets().size(), 1);
+        QVERIFY(!c.isSolutionOutdated());
+        c.parts()->setData(c.parts()->index(0, PartsModel::Quantity), QStringLiteral("5"));
+        QVERIFY(c.isSolutionOutdated());
+    }
+};
+
+QTEST_MAIN(ModelsTest)
+#include "modelstest.moc"

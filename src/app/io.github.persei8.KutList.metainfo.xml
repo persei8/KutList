@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<component type="desktop-application">
+    <id>io.github.persei8.KutList</id>
+    <metadata_license>CC0-1.0</metadata_license>
+    <project_license>GPL-3.0-or-later</project_license>
+    <name>KutList</name>
+    <summary>Cut list optimizer for sheet goods</summary>
+    <summary xml:lang="de">Zuschnittoptimierung für Plattenware</summary>
+    <description>
+        <p>KutList distributes parts on stock sheets and creates cutting plans with little waste.
+        It runs offline without limits on the number of calculations.</p>
+        <ul>
+            <li>Parts and stock sheets in editable tables with copy and paste from spreadsheets</li>
+            <li>Guillotine cuts with saw kerf, edge trim, grain direction and materials</li>
+            <li>Edge banding per side, with optional subtraction of the band thickness and a machining allowance</li>
+            <li>Cutting plans with statistics on waste, cuts and edge band length</li>
+        </ul>
+    </description>
+    <launchable type="desktop-id">io.github.persei8.KutList.desktop</launchable>
+    <url type="homepage">https://github.com/persei8/KutList</url>
+    <url type="bugtracker">https://github.com/persei8/KutList/issues</url>
+    <developer id="io.github.persei8">
+        <name>KutList contributors</name>
+    </developer>
+    <content_rating type="oars-1.1"/>
+    <provides>
+        <binary>kutlist</binary>
+        <mediatype>application/x-kutlist</mediatype>
+    </provides>
+    <releases>
+        <release version="0.1.0" date="2026-12-19" type="development"/>
+    </releases>
+</component>

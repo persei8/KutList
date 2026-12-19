@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 KutList contributors
+
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import io.github.persei8.kutlist
+
+/// Summary figures of the current solution.
+Flow {
+    id: root
+
+    readonly property var stats: ProjectController.statistics
+
+    spacing: Kirigami.Units.largeSpacing
+
+    component Figure: ColumnLayout {
+        property alias label: labelItem.text
+        property alias value: valueItem.text
+        property string toolTip
+        spacing: 0
+        QQC2.Label {
+            id: valueItem
+            font.bold: true
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
+        }
+        QQC2.Label {
+            id: labelItem
+            color: Kirigami.Theme.disabledTextColor
+            font: Kirigami.Theme.smallFont
+        }
+        HoverHandler {
+            id: hover
+        }
+        QQC2.ToolTip.visible: hover.hovered && toolTip.length > 0
+        QQC2.ToolTip.text: toolTip
+        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+    }
+
+    Figure {
+        label: i18nc("@label statistics", "Sheets")
+        value: root.stats.sheets ?? 0
+        toolTip: i18n("Total sheet area: %1", root.stats.sheetArea ?? "")
+    }
+    Figure {
+        label: i18nc("@label statistics", "Parts")
+        value: root.stats.parts ?? 0
+        toolTip: i18n("Parts area: %1", root.stats.partsArea ?? "")
+    }
+    Figure {
+        label: i18nc("@label statistics, share of the sheet area used by parts", "Usage")
+        value: root.stats.usage ?? ""
+    }
+    Figure {
+        label: i18nc("@label statistics, reusable remaining pieces", "Offcuts")
+        value: root.stats.offcutArea ?? ""
+        toolTip: i18n("%1 of the sheet area. Trim: %2, kerf and slivers: %3", root.stats.offcutPercent ?? "", root.stats.trimArea ?? "", root.stats.kerfArea ?? "")
+    }
+    Figure {
+        label: i18nc("@label statistics", "Cuts")
+        value: root.stats.cuts ?? 0
+        toolTip: i18n("Total cut length: %1", root.stats.cutLength ?? "")
+    }
+    Figure {
+        label: i18nc("@label statistics", "Cut length")
+        value: root.stats.cutLength ?? ""
+    }
+    Repeater {
+        model: root.stats.edgeBands ?? []
+        delegate: Figure {
+            required property var modelData
+            label: modelData.name
+            value: modelData.length
+            toolTip: i18n("Edge band length (finished part sizes, without overhang)")
+        }
+    }
+}

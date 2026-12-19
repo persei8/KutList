@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 KutList contributors
+
+#pragma once
+
+#include "project.h"
+#include "solution.h"
+
+#include <QFutureWatcher>
+#include <QObject>
+#include <QQmlEngine>
+#include <QTimer>
+#include <QUndoStack>
+#include <QUrl>
+#include <QVariant>
+
+#include <atomic>
+#include <functional>
+#include <memory>
+
+#include "tablemodels.h"
+
+/// Central object of the application: owns the project, the undo stack, the
+/// table models and the optimization result. Exposed to QML as a singleton.
+class ProjectController : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
+
+    Q_PROPERTY(PartsModel *parts READ parts CONSTANT)
+    Q_PROPERTY(SheetsModel *sheets READ sheets CONSTANT)
+    Q_PROPERTY(EdgeBandsModel *edgeBands READ edgeBands CONSTANT)
+    Q_PROPERTY(MaterialsModel *materials READ materials CONSTANT)
+
+    /// Increases on every project change; QML bindings on options depend on it.
+    Q_PROPERTY(int revision READ revision NOTIFY projectChanged)
+    Q_PROPERTY(QString unitSuffix READ unitSuffix NOTIFY projectChanged)
+    Q_PROPERTY(QStringList materialOptions READ materialOptions NOTIFY projectChanged)
+    Q_PROPERTY(QStringList edgeBandOptions READ edgeBandOptions NOTIFY projectChanged)
+    Q_PROPERTY(QStringList grainOptions READ grainOptions CONSTANT)
+
+    Q_PROPERTY(QUrl fileUrl READ fileUrl NOTIFY fileUrlChanged)
+    Q_PROPERTY(QString displayName READ displayName NOTIFY fileUrlChanged)
+    Q_PROPERTY(bool modified READ isModified NOTIFY modifiedChanged)
+    Q_PROPERTY(bool canUndo READ canUndo NOTIFY undoStateChanged)
+    Q_PROPERTY(bool canRedo READ canRedo NOTIFY undoStateChanged)
+    Q_PROPERTY(QString undoText READ undoText NOTIFY undoStateChanged)
+    Q_PROPERTY(QString redoText READ redoText NOTIFY undoStateChanged)
+    Q_PROPERTY(QStringList recentFiles READ recentFiles NOTIFY recentFilesChanged)
+
+    Q_PROPERTY(bool busy READ isBusy NOTIFY busyChanged)
+    Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
+    Q_PROPERTY(bool hasSolution READ hasSolution NOTIFY solutionChanged)
+    Q_PROPERTY(bool solutionOutdated READ isSolutionOutdated NOTIFY solutionOutdatedChanged)
+    Q_PROPERTY(QVariantList resultSheets READ resultSheets NOTIFY solutionChanged)
+    Q_PROPERTY(QVariantList unplacedParts READ unplacedParts NOTIFY solutionChanged)
+    Q_PROPERTY(QVariantMap statistics READ statistics NOTIFY solutionChanged)
+    Q_PROPERTY(bool autoOptimize READ autoOptimize WRITE setAutoOptimize NOTIFY autoOptimizeChanged)
+
+    /// Part index (into the project parts) that is highlighted in table and plan, or -1.
+    Q_PROPERTY(int highlightedPart READ highlightedPart WRITE setHighlightedPart NOTIFY highlightedPartChanged)
+
+public:
+    explicit ProjectController(QObject *parent = nullptr);
+    ~ProjectController() override;
+
+    const KutList::Project &project() const
+    {
+        return m_project;
+    }
+
+    /// Applies a change to a copy of the project and pushes it on the undo stack.
+    /// Does nothing if the change leaves the project unchanged.
+    void modify(const QString &actionText, const std::function<void(KutList::Project &)> &change);
+
+    /// Replaces the project without undo (used by the undo commands).
+    void setProjectInternal(const KutList::Project &project);
+
+    PartsModel *parts() const;
+    SheetsModel *sheets() const;
+    EdgeBandsModel *edgeBands() const;
+    MaterialsModel *materials() const;
+
+    int revision() const
+    {
+        return m_revision;
+    }
+    QString unitSuffix() const;
+    QStringList materialOptions() const;
+    QStringList edgeBandOptions() const;
+    QStringList grainOptions() const;
+
+    /// Option index in materialOptions / edgeBandOptions for an id, 0 = none.
+    int materialOptionIndex(const QString &id) const;
+    int edgeBandOptionIndex(const QString &id) const;
+    QString materialIdForOption(int index) const;
+    QString edgeBandIdForOption(int index) const;
+
+    QUrl fileUrl() const
+    {
+        return m_fileUrl;
+    }
+    QString displayName() const;
+    bool isModified() const;
+    bool canUndo() const;
+    bool canRedo() const;
+    QString undoText() const;
+    QString redoText() const;
+    QStringList recentFiles() const
+    {
+        return m_recentFiles;
+    }
+
+    bool isBusy() const
+    {
+        return m_busy;
+    }
+    double progress() const
+    {
+        return m_progress;
+    }
+    bool hasSolution() const
+    {
+        return m_solution != nullptr;
+    }
+    bool isSolutionOutdated() const
+    {
+        return m_solutionOutdated;
+    }
+    QVariantList resultSheets() const;
+    QVariantList unplacedParts() const;
+    QVariantMap statistics() const;
+    bool autoOptimize() const
+    {
+        return m_autoOptimize;
+    }
+    void setAutoOptimize(bool on);
+
+    int highlightedPart() const
+    {
+        return m_highlightedPart;
+    }
+    void setHighlightedPart(int part);
+
+    /// The solution and the project it was computed from (indices refer to it).
+    const KutList::Solution *solution() const
+    {
+        return m_solution.get();
+    }
+    const KutList::Project &solutionProject() const
+    {
+        return m_solutionProject;
+    }
+
+    QString formatLength(KutList::Length l) const;
+    std::optional<KutList::Length> parseLength(const QString &text) const;
+    static QString problemText(KutList::Problem problem);
+
+    // Options and project settings, accessed by key from QML.
+    Q_INVOKABLE QVariant option(const QString &key) const;
+    Q_INVOKABLE void setOption(const QString &key, const QVariant &value);
+
+    Q_INVOKABLE void newProject();
+    Q_INVOKABLE bool open(const QUrl &url);
+    Q_INVOKABLE bool save();
+    Q_INVOKABLE bool saveAs(const QUrl &url);
+    Q_INVOKABLE void undo();
+    Q_INVOKABLE void redo();
+    Q_INVOKABLE void clearRecentFiles();
+
+    Q_INVOKABLE void optimize();
+    Q_INVOKABLE void cancel();
+
+    /// Reads a CSV file and returns {ok, error, delimiter, headers, preview, mapping, fieldNames}.
+    Q_INVOKABLE QVariantMap csvPreview(const QUrl &url, const QString &delimiter = QString());
+    /// Imports parts from a CSV file. mapping holds a field index per column.
+    /// Returns the number of imported parts, or -1 on error.
+    Q_INVOKABLE int importCsv(const QUrl &url, const QString &delimiter, const QVariantList &mapping, bool hasHeader);
+
+    Q_INVOKABLE QString fileNameForUrl(const QUrl &url) const;
+
+Q_SIGNALS:
+    void projectChanged();
+    void fileUrlChanged();
+    void modifiedChanged();
+    void undoStateChanged();
+    void recentFilesChanged();
+    void busyChanged();
+    void progressChanged();
+    void solutionChanged();
+    void solutionOutdatedChanged();
+    void autoOptimizeChanged();
+    void highlightedPartChanged();
+    /// Shown as a passive notification in the UI.
+    void message(const QString &text);
+    void errorOccurred(const QString &text);
+
+private:
+    void setFileUrl(const QUrl &url);
+    void addRecentFile(const QUrl &url);
+    void loadSettings();
+    void saveSettings() const;
+    void setSolutionOutdated(bool outdated);
+    void onOptimizationFinished();
+    void resetModels();
+
+    KutList::Project m_project;
+    int m_revision = 0;
+    QUndoStack m_undoStack;
+    QUrl m_fileUrl;
+    QStringList m_recentFiles;
+
+    std::vector<ProjectTableModel *> m_models;
+    PartsModel *m_parts = nullptr;
+    SheetsModel *m_sheets = nullptr;
+    EdgeBandsModel *m_edgeBands = nullptr;
+    MaterialsModel *m_materials = nullptr;
+
+    bool m_busy = false;
+    bool m_restartPending = false;
+    double m_progress = 0.0;
+    std::atomic<bool> m_cancel{false};
+    std::atomic<int> m_progressDone{0};
+    std::atomic<int> m_progressTotal{0};
+    QTimer m_progressTimer;
+    QTimer m_autoTimer;
+    QFutureWatcher<KutList::Solution> m_watcher;
+    KutList::Project m_runningProject;
+    std::unique_ptr<KutList::Solution> m_solution;
+    KutList::Project m_solutionProject;
+    bool m_solutionOutdated = false;
+    bool m_autoOptimize = false;
+    int m_highlightedPart = -1;
+};

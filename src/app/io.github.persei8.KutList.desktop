@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=KutList
+Name[de]=KutList
+GenericName=Cut List Optimizer
+GenericName[de]=Zuschnittoptimierung
+Comment=Plan cutting of sheet goods with little waste
+Comment[de]=Zuschnitt von Plattenware mit wenig Verschnitt planen
+Exec=kutlist %f
+Icon=io.github.persei8.KutList
+MimeType=application/x-kutlist;
+Categories=Qt;KDE;Utility;Engineering;
+Keywords=cut list;cutting;sheet;panel;woodworking;optimizer;
+Keywords[de]=Zuschnitt;Schnittplan;Platte;Holz;Optimierung;
+StartupNotify=true

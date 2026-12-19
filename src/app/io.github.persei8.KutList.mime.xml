@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+    <mime-type type="application/x-kutlist">
+        <comment>KutList project</comment>
+        <comment xml:lang="de">KutList-Projekt</comment>
+        <sub-class-of type="application/json"/>
+        <glob pattern="*.kutlist"/>
+        <icon name="io.github.persei8.KutList"/>
+    </mime-type>
+</mime-info>

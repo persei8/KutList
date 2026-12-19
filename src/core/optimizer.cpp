@@ -624,8 +624,12 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
         if (!part.enabled || part.quantity < 1) {
             continue;
         }
+        if (part.length <= 0 || part.width <= 0) {
+            // Incomplete table rows are ignored rather than reported as unplaced.
+            continue;
+        }
         const CutSize cs = cutSize(part, project);
-        if (part.length <= 0 || part.width <= 0 || cs.length <= 0 || cs.width <= 0) {
+        if (cs.length <= 0 || cs.width <= 0) {
             unplaced[int(pi)] += part.quantity;
             continue;
         }

@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 KutList contributors
+
+#pragma once
+
+#include "project.h"
+#include "solution.h"
+
+#include <QColor>
+#include <QRectF>
+#include <QTransform>
+
+class QPainter;
+
+/// Draws one sheet layout with QPainter. Used by the on-screen view and,
+/// later, by PDF export, so that both look the same.
+class LayoutRenderer
+{
+public:
+    struct Style {
+        QColor background = Qt::white;
+        QColor text = Qt::black;
+        QColor sheet = QColor(0xe8, 0xdc, 0xc4);
+        QColor trim = QColor(0xb0, 0xa8, 0x98);
+        QColor highlight = QColor(0x3d, 0xae, 0xe9);
+        QColor edgeBand = QColor(0x23, 0x26, 0x29);
+        bool showLabels = true;
+        bool showOffcutSizes = true;
+        bool showCutNumbers = false;
+        int highlightedPart = -1;
+        qreal fontPixelSize = 11;
+    };
+
+    LayoutRenderer(const KutList::Project &project, const KutList::SheetLayout &layout);
+
+    /// Transform from sheet coordinates (tenths of mm, y up) to the target rectangle.
+    QTransform transform(const QRectF &target) const;
+
+    void paint(QPainter *painter, const QRectF &target, const Style &style) const;
+
+    /// Index of the placement at a point in target coordinates, or -1.
+    int placementAt(const QRectF &target, const QPointF &point) const;
+
+    /// Fill colour for a material, stable across runs.
+    static QColor materialColor(const QString &materialId, int partIndex);
+
+private:
+    const KutList::Project &m_project;
+    const KutList::SheetLayout &m_layout;
+};

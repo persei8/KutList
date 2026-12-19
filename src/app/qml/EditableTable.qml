@@ -1,0 +1,502 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 KutList contributors
+
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import QtQml.Models
+import org.kde.kirigami as Kirigami
+import io.github.persei8.kutlist
+
+/// Spreadsheet-like editor for one of the project tables.
+///
+/// Keyboard: arrows move, typing or F2 starts editing, Enter commits and
+/// moves down (adding a row at the end), Tab commits and moves right,
+/// Escape cancels, Ctrl+C / Ctrl+V copy and paste tab separated cells,
+/// Ctrl+D duplicates and Delete removes the selected rows.
+ColumnLayout {
+    id: root
+
+    required property var model
+    property bool highlightParts: false
+    property string emptyText
+    property string emptyExplanation
+
+    spacing: 0
+
+    function selectedRows() {
+        const rows = []
+        const indexes = table.selectionModel.selectedIndexes
+        for (let i = 0; i < indexes.length; ++i) {
+            if (rows.indexOf(indexes[i].row) < 0) {
+                rows.push(indexes[i].row)
+            }
+        }
+        const current = table.selectionModel.currentIndex
+        if (rows.length === 0 && current.valid) {
+            rows.push(current.row)
+        }
+        return rows.sort((a, b) => a - b)
+    }
+
+    function selectedColumns() {
+        const cols = []
+        const indexes = table.selectionModel.selectedIndexes
+        for (let i = 0; i < indexes.length; ++i) {
+            if (cols.indexOf(indexes[i].column) < 0) {
+                cols.push(indexes[i].column)
+            }
+        }
+        const current = table.selectionModel.currentIndex
+        if (cols.length === 0 && current.valid) {
+            cols.push(current.column)
+        }
+        return cols.sort((a, b) => a - b)
+    }
+
+    function setCurrent(row, column) {
+        if (row < 0 || column < 0 || row >= table.rows || column >= table.columns) {
+            return
+        }
+        const idx = table.index(row, column)
+        table.selectionModel.setCurrentIndex(idx, ItemSelectionModel.ClearAndSelect)
+        table.positionViewAtCell(Qt.point(column, row), TableView.Contain)
+        table.forceActiveFocus()
+    }
+
+    function moveAfterEdit(row, column, key) {
+        if (key === Qt.Key_Tab) {
+            if (column + 1 < table.columns) {
+                setCurrent(row, column + 1)
+            } else {
+                setCurrent(Math.min(row + 1, table.rows - 1), 0)
+            }
+            return
+        }
+        // Enter: next row, or a new row at the end of the list.
+        if (row + 1 >= table.rows) {
+            root.model.addRow()
+            table.forceLayout()
+        }
+        root.setCurrent(row + 1, column)
+    }
+
+    // Moves down after Enter, unless the user already moved elsewhere (e.g. by clicking).
+    function afterCommit(row, column) {
+        if (table.currentRow === row && table.currentColumn === column) {
+            moveAfterEdit(row, column, Qt.Key_Return)
+        }
+    }
+
+    function addRow() {
+        root.model.addRow()
+        Qt.callLater(() => root.setCurrent(table.rows - 1, 1))
+    }
+
+    function deleteSelectedRows() {
+        const rows = selectedRows()
+        if (rows.length === 0) {
+            return
+        }
+        const current = table.selectionModel.currentIndex
+        root.model.removeRowList(rows)
+        table.selectionModel.clear()
+        if (table.rows > 0) {
+            Qt.callLater(() => root.setCurrent(Math.min(rows[0], table.rows - 1), current.valid ? current.column : 0))
+        }
+    }
+
+    function copy() {
+        root.model.copyCells(selectedRows(), selectedColumns())
+    }
+
+    function paste() {
+        const current = table.selectionModel.currentIndex
+        const rows = selectedRows()
+        const cols = selectedColumns()
+        const row = rows.length > 0 ? rows[0] : table.rows
+        const col = cols.length > 0 ? cols[0] : (current.valid ? current.column : 1)
+        const n = root.model.paste(row, col)
+        if (n > 0) {
+            applicationWindow().showPassiveNotification(i18np("Pasted 1 row", "Pasted %1 rows", n))
+        }
+    }
+
+    Kirigami.Action {
+        id: addAction
+        text: i18nc("@action:button %1 is e.g. part", "Add %1", root.model.itemName)
+        icon.name: "list-add"
+        onTriggered: root.addRow()
+    }
+    Kirigami.Action {
+        id: duplicateAction
+        text: i18nc("@action:button", "Duplicate")
+        icon.name: "edit-copy"
+        enabled: table.rows > 0
+        onTriggered: root.model.duplicateRows(root.selectedRows())
+    }
+    Kirigami.Action {
+        id: swapAction
+        text: i18nc("@action:button", "Swap Length and Width")
+        icon.name: "object-rotate-right"
+        visible: root.model.canSwapDimensions
+        enabled: table.rows > 0
+        displayHint: Kirigami.DisplayHint.IconOnly
+        onTriggered: root.model.swapDimensions(root.selectedRows())
+    }
+    Kirigami.Action {
+        id: bulkAction
+        text: i18nc("@action:button", "Change Selected…")
+        icon.name: "document-edit"
+        enabled: table.rows > 0
+        onTriggered: {
+            bulkDialog.rows = root.selectedRows()
+            bulkDialog.open()
+        }
+    }
+    Kirigami.Action {
+        id: copyAction
+        text: i18nc("@action:button", "Copy")
+        icon.name: "edit-copy"
+        displayHint: Kirigami.DisplayHint.AlwaysHide
+        enabled: table.rows > 0
+        onTriggered: root.copy()
+    }
+    Kirigami.Action {
+        id: pasteAction
+        text: i18nc("@action:button", "Paste")
+        icon.name: "edit-paste"
+        displayHint: Kirigami.DisplayHint.AlwaysHide
+        onTriggered: root.paste()
+    }
+    Kirigami.Action {
+        id: deleteAction
+        text: i18nc("@action:button", "Delete Rows")
+        icon.name: "edit-delete"
+        enabled: table.rows > 0
+        onTriggered: root.deleteSelectedRows()
+    }
+
+    Kirigami.ActionToolBar {
+        Layout.fillWidth: true
+        Layout.margins: Kirigami.Units.smallSpacing
+        actions: [addAction, duplicateAction, swapAction, bulkAction, deleteAction, copyAction, pasteAction]
+    }
+
+    Kirigami.Separator {
+        Layout.fillWidth: true
+    }
+
+    QQC2.HorizontalHeaderView {
+        id: header
+        Layout.fillWidth: true
+        syncView: table
+        clip: true
+        resizableColumns: true
+        delegate: QQC2.Label {
+            required property int index
+            text: root.model.columnTitle(index)
+            font.bold: true
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+            padding: Kirigami.Units.smallSpacing
+            background: Rectangle {
+                color: Kirigami.Theme.alternateBackgroundColor
+                Kirigami.Separator {
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                }
+            }
+        }
+    }
+
+    TableView {
+        id: table
+
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        clip: true
+        focus: true
+        model: root.model
+        boundsBehavior: Flickable.StopAtBounds
+        resizableColumns: true
+        alternatingRows: true
+        selectionBehavior: TableView.SelectCells
+        selectionMode: TableView.ExtendedSelection
+        editTriggers: TableView.DoubleTapped | TableView.EditKeyPressed | TableView.AnyKeyPressed | TableView.SelectedTapped
+        keyNavigationEnabled: true
+        pointerNavigationEnabled: true
+        selectionModel: ItemSelectionModel {}
+
+        readonly property real charWidth: Kirigami.Units.gridUnit * 0.6
+
+        columnWidthProvider: column => {
+            const w = explicitColumnWidth(column)
+            if (w >= 0) {
+                return w
+            }
+            return Math.max(Kirigami.Units.gridUnit * 2, root.model.preferredColumnWidth(column) * charWidth + Kirigami.Units.largeSpacing)
+        }
+        rowHeightProvider: () => Kirigami.Units.gridUnit * 1.7
+
+        QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+        QQC2.ScrollBar.horizontal: QQC2.ScrollBar {}
+
+        Keys.onPressed: event => {
+            if (event.matches(StandardKey.Copy)) {
+                root.copy()
+                event.accepted = true
+            } else if (event.matches(StandardKey.Paste)) {
+                root.paste()
+                event.accepted = true
+            } else if (event.key === Qt.Key_Delete) {
+                root.deleteSelectedRows()
+                event.accepted = true
+            } else if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier)) {
+                root.model.duplicateRows(root.selectedRows())
+                event.accepted = true
+            } else if (event.key === Qt.Key_Space && root.model.columnKind(table.currentColumn) === "bool") {
+                const idx = table.selectionModel.currentIndex
+                root.model.setColumnValue([idx.row], idx.column, !root.model.data(idx))
+                event.accepted = true
+            }
+        }
+
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: eventPoint => {
+                const cell = table.cellAtPosition(eventPoint.position, true)
+                if (cell.x >= 0 && cell.y >= 0) {
+                    const idx = table.index(cell.y, cell.x)
+                    if (!table.selectionModel.isSelected(idx)) {
+                        table.selectionModel.setCurrentIndex(idx, ItemSelectionModel.ClearAndSelect)
+                    }
+                }
+                contextMenu.popup()
+            }
+        }
+
+        delegate: Rectangle {
+            id: cell
+
+            required property int row
+            required property int column
+            required property bool selected
+            required property bool current
+            required property bool editing
+            required property var model
+            required property var display
+            required property string kind
+            required property string problem
+            required property var options
+            required property int partIndex
+
+            readonly property bool rowHighlighted: root.highlightParts && partIndex >= 0 && partIndex === ProjectController.highlightedPart
+            readonly property bool numeric: kind === "length" || kind === "integer" || kind === "number"
+
+            implicitWidth: Kirigami.Units.gridUnit * 4
+            implicitHeight: Kirigami.Units.gridUnit * 1.7
+
+            color: {
+                if (selected) {
+                    return Qt.alpha(Kirigami.Theme.highlightColor, 0.35)
+                }
+                if (rowHighlighted) {
+                    return Qt.alpha(Kirigami.Theme.focusColor, 0.25)
+                }
+                if (problem.length > 0 && column !== 0) {
+                    return Kirigami.Theme.negativeBackgroundColor
+                }
+                if (kind === "readonly") {
+                    return Kirigami.Theme.alternateBackgroundColor
+                }
+                return row % 2 ? Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.textColor, 0.03)) : Kirigami.Theme.backgroundColor
+            }
+            border.width: current ? 2 : 0
+            border.color: Kirigami.Theme.focusColor
+
+            Kirigami.Separator {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                opacity: 0.4
+            }
+            Kirigami.Separator {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                opacity: 0.4
+            }
+
+            QQC2.Label {
+                anchors.fill: parent
+                anchors.leftMargin: Kirigami.Units.smallSpacing
+                anchors.rightMargin: Kirigami.Units.smallSpacing
+                visible: cell.kind !== "bool" && cell.kind !== "color" && !cell.editing
+                text: cell.display ?? ""
+                elide: Text.ElideRight
+                verticalAlignment: Text.AlignVCenter
+                horizontalAlignment: cell.numeric ? Text.AlignRight : Text.AlignLeft
+                color: cell.kind === "readonly" ? Kirigami.Theme.disabledTextColor : Kirigami.Theme.textColor
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Kirigami.Units.smallSpacing
+                visible: cell.kind === "color" && !cell.editing
+                Rectangle {
+                    visible: (cell.display ?? "").length > 0
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                    color: cell.display.length > 0 ? cell.display : "transparent"
+                    border.color: Kirigami.Theme.textColor
+                    border.width: 1
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    text: cell.display ?? ""
+                    elide: Text.ElideRight
+                }
+            }
+
+            QQC2.CheckBox {
+                anchors.centerIn: parent
+                visible: cell.kind === "bool"
+                checked: cell.kind === "bool" && cell.display === true
+                focusPolicy: Qt.NoFocus
+                onToggled: cell.model.edit = checked
+            }
+
+            HoverHandler {
+                id: hover
+                onHoveredChanged: {
+                    if (!root.highlightParts) {
+                        return
+                    }
+                    if (hovered) {
+                        ProjectController.highlightedPart = cell.partIndex
+                    } else if (ProjectController.highlightedPart === cell.partIndex) {
+                        ProjectController.highlightedPart = -1
+                    }
+                }
+            }
+
+            QQC2.ToolTip.visible: hover.hovered && problem.length > 0
+            QQC2.ToolTip.text: problem
+            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+
+            TableView.editDelegate: FocusScope {
+                id: editor
+
+                readonly property bool isCombo: cell.kind === "material" || cell.kind === "edgeband" || cell.kind === "grain"
+
+                anchors.fill: parent
+                focus: true
+
+                // Emitted when Enter is pressed in the editor.
+                TableView.onCommit: {
+                    if (!isCombo && loader.item) {
+                        cell.model.edit = loader.item.text
+                        Qt.callLater(root.afterCommit, cell.row, cell.column)
+                    }
+                }
+
+                Loader {
+                    id: loader
+                    anchors.fill: parent
+                    focus: true
+                    sourceComponent: editor.isCombo ? comboEditor : (cell.kind === "bool" || cell.kind === "readonly" ? null : textEditor)
+                }
+
+                Component {
+                    id: textEditor
+                    QQC2.TextField {
+                        text: cell.model.edit ?? ""
+                        focus: true
+                        horizontalAlignment: cell.numeric ? Text.AlignRight : Text.AlignLeft
+                        Component.onCompleted: {
+                            selectAll()
+                            forceActiveFocus()
+                        }
+                        Keys.onPressed: event => {
+                            if (event.key === Qt.Key_Tab) {
+                                const row = cell.row
+                                const column = cell.column
+                                cell.model.edit = text
+                                table.closeEditor()
+                                root.moveAfterEdit(row, column, event.key)
+                                event.accepted = true
+                            }
+                        }
+                    }
+                }
+
+                Component {
+                    id: comboEditor
+                    QQC2.ComboBox {
+                        model: cell.options
+                        currentIndex: cell.model.edit ?? 0
+                        focus: true
+                        popup.width: Math.max(width, Kirigami.Units.gridUnit * 12)
+                        Component.onCompleted: {
+                            forceActiveFocus()
+                            popup.open()
+                        }
+                        onActivated: index => {
+                            const row = cell.row
+                            const column = cell.column
+                            cell.model.edit = index
+                            table.closeEditor()
+                            root.setCurrent(row, column)
+                        }
+                    }
+                }
+            }
+        }
+
+        Kirigami.PlaceholderMessage {
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            visible: table.rows === 0
+            text: root.emptyText
+            explanation: root.emptyExplanation
+            helpfulAction: addAction
+        }
+    }
+
+    QQC2.Menu {
+        id: contextMenu
+        QQC2.MenuItem {
+            action: addAction
+        }
+        QQC2.MenuItem {
+            action: duplicateAction
+        }
+        QQC2.MenuItem {
+            action: swapAction
+            visible: root.model.canSwapDimensions
+            height: visible ? implicitHeight : 0
+        }
+        QQC2.MenuItem {
+            action: bulkAction
+        }
+        QQC2.MenuSeparator {}
+        QQC2.MenuItem {
+            action: copyAction
+        }
+        QQC2.MenuItem {
+            action: pasteAction
+        }
+        QQC2.MenuSeparator {}
+        QQC2.MenuItem {
+            action: deleteAction
+        }
+    }
+
+    BulkEditDialog {
+        id: bulkDialog
+        model: root.model
+    }
+}

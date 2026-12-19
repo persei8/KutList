@@ -315,10 +315,11 @@ private Q_SLOTS:
     void invalidParts()
     {
         Project p = baseProject(10000, 5000);
-        p.parts.push_back(makePart(0, 1000));
-        p.parts.push_back(makePart(20000, 1000));
+        p.parts.push_back(makePart(0, 1000)); // incomplete row: ignored
+        p.parts.push_back(makePart(20000, 1000)); // too large: unplaced
         const Solution s = Optimizer::optimize(p);
-        QCOMPARE(s.unplaced.size(), size_t(2));
+        QCOMPARE(s.unplaced.size(), size_t(1));
+        QCOMPARE(s.unplaced[0].partIndex, 1);
         QVERIFY(s.sheets.empty());
     }
 };

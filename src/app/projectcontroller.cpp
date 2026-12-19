@@ -1,0 +1,849 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 KutList contributors
+
+#include "projectcontroller.h"
+#include "tablemodels.h"
+
+#include "csvimport.h"
+#include "optimizer.h"
+#include "projectio.h"
+
+#include <KConfigGroup>
+#include <kconfig_version.h>
+#include <KLocalizedString>
+#include <KSharedConfig>
+
+#include <QFile>
+#include <QFileInfo>
+#include <QStringDecoder>
+#include <QtConcurrent>
+
+using namespace KutList;
+
+namespace
+{
+
+/// Undo command that swaps whole project snapshots. Projects are small, so
+/// this is simple and makes every operation (including paste and import)
+/// undoable without per-operation code.
+class SnapshotCommand : public QUndoCommand
+{
+public:
+    SnapshotCommand(ProjectController *controller, Project before, Project after, const QString &text)
+        : QUndoCommand(text)
+        , m_controller(controller)
+        , m_before(std::move(before))
+        , m_after(std::move(after))
+    {
+    }
+
+    void undo() override
+    {
+        m_controller->setProjectInternal(m_before);
+    }
+    void redo() override
+    {
+        m_controller->setProjectInternal(m_after);
+    }
+
+private:
+    ProjectController *m_controller;
+    Project m_before;
+    Project m_after;
+};
+
+constexpr int kMaxRecentFiles = 10;
+
+Project defaultProject()
+{
+    Project p;
+    Material m;
+    m.id = Project::newId();
+    m.name = i18nc("default material", "Chipboard 19 mm");
+    m.thickness = fromMillimetres(19);
+    p.materials.push_back(m);
+
+    EdgeBand e;
+    e.id = Project::newId();
+    e.name = i18nc("default edge band", "ABS 2 mm");
+    e.thickness = fromMillimetres(2);
+    e.allowance = p.defaultAllowance;
+    p.edgeBands.push_back(e);
+
+    StockSheet s;
+    s.name = i18nc("default stock sheet", "Full sheet");
+    s.length = fromMillimetres(2800);
+    s.width = fromMillimetres(2070);
+    s.quantity = 0;
+    s.materialId = m.id;
+    p.sheets.push_back(s);
+    return p;
+}
+
+QString readText(const QString &path, QString *error)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) {
+        *error = f.errorString();
+        return {};
+    }
+    const QByteArray data = f.readAll();
+    // Spreadsheets often export Latin-1; fall back to it if UTF-8 is invalid.
+    QStringDecoder utf8(QStringDecoder::Utf8);
+    QString text = utf8(data);
+    if (utf8.hasError()) {
+        text = QString::fromLatin1(data);
+    }
+    if (text.startsWith(QChar(0xFEFF))) {
+        text.remove(0, 1);
+    }
+    return text;
+}
+
+QChar delimiterFromString(const QString &s, const QString &text)
+{
+    if (s == QLatin1String("tab")) {
+        return QLatin1Char('\t');
+    }
+    if (s.size() == 1) {
+        return s.at(0);
+    }
+    return CsvImport::detectDelimiter(text);
+}
+
+QStringList csvFieldNames()
+{
+    return {
+        i18nc("csv import: do not import this column", "Ignore"),
+        i18nc("csv import field", "Name"),
+        i18nc("csv import field", "Length"),
+        i18nc("csv import field", "Width"),
+        i18nc("csv import field", "Quantity"),
+        i18nc("csv import field", "Material"),
+        i18nc("csv import field", "Grain"),
+        i18nc("csv import field", "Edge L1"),
+        i18nc("csv import field", "Edge L2"),
+        i18nc("csv import field", "Edge W1"),
+        i18nc("csv import field", "Edge W2"),
+        i18nc("csv import field", "Use"),
+    };
+}
+
+} // namespace
+
+ProjectController::ProjectController(QObject *parent)
+    : QObject(parent)
+    , m_project(defaultProject())
+{
+    m_parts = new PartsModel(this);
+    m_sheets = new SheetsModel(this);
+    m_edgeBands = new EdgeBandsModel(this);
+    m_materials = new MaterialsModel(this);
+    m_models = {m_parts, m_sheets, m_edgeBands, m_materials};
+
+    connect(&m_undoStack, &QUndoStack::cleanChanged, this, &ProjectController::modifiedChanged);
+    connect(&m_undoStack, &QUndoStack::indexChanged, this, &ProjectController::undoStateChanged);
+
+    m_progressTimer.setInterval(100);
+    connect(&m_progressTimer, &QTimer::timeout, this, [this] {
+        const int total = m_progressTotal.load();
+        const double p = total > 0 ? double(m_progressDone.load()) / total : 0.0;
+        if (!qFuzzyCompare(p + 1.0, m_progress + 1.0)) {
+            m_progress = p;
+            Q_EMIT progressChanged();
+        }
+    });
+
+    m_autoTimer.setSingleShot(true);
+    m_autoTimer.setInterval(800);
+    connect(&m_autoTimer, &QTimer::timeout, this, &ProjectController::optimize);
+
+    connect(&m_watcher, &QFutureWatcher<Solution>::finished, this, &ProjectController::onOptimizationFinished);
+
+    loadSettings();
+}
+
+ProjectController::~ProjectController()
+{
+    m_cancel = true;
+    m_watcher.waitForFinished();
+}
+
+PartsModel *ProjectController::parts() const
+{
+    return m_parts;
+}
+SheetsModel *ProjectController::sheets() const
+{
+    return m_sheets;
+}
+EdgeBandsModel *ProjectController::edgeBands() const
+{
+    return m_edgeBands;
+}
+MaterialsModel *ProjectController::materials() const
+{
+    return m_materials;
+}
+
+void ProjectController::modify(const QString &actionText, const std::function<void(Project &)> &change)
+{
+    Project after = m_project;
+    change(after);
+    if (after == m_project) {
+        // Still notify views so that rejected input is reverted in the cell.
+        resetModels();
+        return;
+    }
+    m_undoStack.push(new SnapshotCommand(this, m_project, std::move(after), actionText));
+}
+
+void ProjectController::setProjectInternal(const Project &project)
+{
+    const Project before = std::exchange(m_project, project);
+    for (ProjectTableModel *m : m_models) {
+        m->projectReplaced(before, m_project);
+    }
+    ++m_revision;
+    Q_EMIT projectChanged();
+    if (m_solution) {
+        setSolutionOutdated(true);
+    }
+    if (m_autoOptimize) {
+        m_autoTimer.start();
+    }
+}
+
+void ProjectController::resetModels()
+{
+    for (ProjectTableModel *m : m_models) {
+        m->projectReplaced(m_project, m_project);
+    }
+}
+
+QString ProjectController::unitSuffix() const
+{
+    return unitToString(m_project.unit);
+}
+
+QStringList ProjectController::materialOptions() const
+{
+    QStringList l{i18nc("no material", "None")};
+    for (const auto &m : m_project.materials) {
+        l << (m.name.isEmpty() ? i18nc("material without a name", "(unnamed)") : m.name);
+    }
+    return l;
+}
+
+QStringList ProjectController::edgeBandOptions() const
+{
+    QStringList l{i18nc("no edge banding", "None")};
+    for (const auto &e : m_project.edgeBands) {
+        l << (e.name.isEmpty() ? i18nc("edge band without a name", "(unnamed)") : e.name);
+    }
+    return l;
+}
+
+QStringList ProjectController::grainOptions() const
+{
+    return {i18nc("grain direction", "None"), i18nc("grain direction", "Along length"), i18nc("grain direction", "Along width")};
+}
+
+int ProjectController::materialOptionIndex(const QString &id) const
+{
+    for (size_t i = 0; i < m_project.materials.size(); ++i) {
+        if (m_project.materials[i].id == id) {
+            return int(i) + 1;
+        }
+    }
+    return 0;
+}
+
+int ProjectController::edgeBandOptionIndex(const QString &id) const
+{
+    for (size_t i = 0; i < m_project.edgeBands.size(); ++i) {
+        if (m_project.edgeBands[i].id == id) {
+            return int(i) + 1;
+        }
+    }
+    return 0;
+}
+
+QString ProjectController::materialIdForOption(int index) const
+{
+    if (index <= 0 || index > int(m_project.materials.size())) {
+        return {};
+    }
+    return m_project.materials[index - 1].id;
+}
+
+QString ProjectController::edgeBandIdForOption(int index) const
+{
+    if (index <= 0 || index > int(m_project.edgeBands.size())) {
+        return {};
+    }
+    return m_project.edgeBands[index - 1].id;
+}
+
+QString ProjectController::displayName() const
+{
+    if (m_fileUrl.isEmpty()) {
+        return i18nc("name of a project that was not saved yet", "Untitled");
+    }
+    return m_fileUrl.fileName();
+}
+
+bool ProjectController::isModified() const
+{
+    return !m_undoStack.isClean();
+}
+
+bool ProjectController::canUndo() const
+{
+    return m_undoStack.canUndo();
+}
+
+bool ProjectController::canRedo() const
+{
+    return m_undoStack.canRedo();
+}
+
+QString ProjectController::undoText() const
+{
+    return m_undoStack.undoText();
+}
+
+QString ProjectController::redoText() const
+{
+    return m_undoStack.redoText();
+}
+
+QString ProjectController::formatLength(Length l) const
+{
+    return KutList::formatLength(l, m_project.unit);
+}
+
+std::optional<Length> ProjectController::parseLength(const QString &text) const
+{
+    return KutList::parseLength(text, m_project.unit);
+}
+
+QString ProjectController::problemText(Problem problem)
+{
+    switch (problem) {
+    case Problem::None:
+        return {};
+    case Problem::NonPositiveSize:
+        return i18n("Length and width must be greater than zero.");
+    case Problem::InvalidQuantity:
+        return i18n("The quantity is not valid.");
+    case Problem::EdgeBandTooThick:
+        return i18n("The edge banding is thicker than the part.");
+    case Problem::UnknownMaterial:
+        return i18n("The material does not exist.");
+    case Problem::UnknownEdgeBand:
+        return i18n("The edge band does not exist.");
+    case Problem::TrimTooLarge:
+        return i18n("The trim leaves no usable area on this sheet.");
+    }
+    return {};
+}
+
+QVariant ProjectController::option(const QString &key) const
+{
+    const Project &p = m_project;
+    if (key == QLatin1String("name")) {
+        return p.name;
+    }
+    if (key == QLatin1String("unit")) {
+        return int(p.unit);
+    }
+    if (key == QLatin1String("kerf")) {
+        return formatLength(p.kerf);
+    }
+    if (key == QLatin1String("trimTop")) {
+        return formatLength(p.trim.top);
+    }
+    if (key == QLatin1String("trimBottom")) {
+        return formatLength(p.trim.bottom);
+    }
+    if (key == QLatin1String("trimLeft")) {
+        return formatLength(p.trim.left);
+    }
+    if (key == QLatin1String("trimRight")) {
+        return formatLength(p.trim.right);
+    }
+    if (key == QLatin1String("subtractEdgeThickness")) {
+        return p.subtractEdgeThickness;
+    }
+    if (key == QLatin1String("defaultAllowance")) {
+        return formatLength(p.defaultAllowance);
+    }
+    if (key == QLatin1String("objective")) {
+        return int(p.options.objective);
+    }
+    if (key == QLatin1String("firstCut")) {
+        return int(p.options.firstCut);
+    }
+    if (key == QLatin1String("singleSheetSize")) {
+        return p.options.singleSheetSize;
+    }
+    if (key == QLatin1String("considerMaterial")) {
+        return p.options.considerMaterial;
+    }
+    if (key == QLatin1String("considerGrain")) {
+        return p.options.considerGrain;
+    }
+    if (key == QLatin1String("timeLimit")) {
+        return p.options.timeLimitMs / 1000.0;
+    }
+    if (key == QLatin1String("randomRuns")) {
+        return p.options.randomRuns;
+    }
+    qWarning() << "Unknown option" << key;
+    return {};
+}
+
+void ProjectController::setOption(const QString &key, const QVariant &value)
+{
+    auto setLength = [&](Length &target) {
+        const auto l = parseLength(value.toString());
+        if (l && *l >= 0) {
+            target = *l;
+        }
+    };
+    modify(i18nc("@action undo text", "Change settings"), [&](Project &p) {
+        if (key == QLatin1String("name")) {
+            p.name = value.toString();
+        } else if (key == QLatin1String("unit")) {
+            p.unit = Unit(std::clamp(value.toInt(), 0, 2));
+        } else if (key == QLatin1String("kerf")) {
+            setLength(p.kerf);
+        } else if (key == QLatin1String("trimTop")) {
+            setLength(p.trim.top);
+        } else if (key == QLatin1String("trimBottom")) {
+            setLength(p.trim.bottom);
+        } else if (key == QLatin1String("trimLeft")) {
+            setLength(p.trim.left);
+        } else if (key == QLatin1String("trimRight")) {
+            setLength(p.trim.right);
+        } else if (key == QLatin1String("subtractEdgeThickness")) {
+            p.subtractEdgeThickness = value.toBool();
+        } else if (key == QLatin1String("defaultAllowance")) {
+            setLength(p.defaultAllowance);
+        } else if (key == QLatin1String("objective")) {
+            p.options.objective = Objective(std::clamp(value.toInt(), 0, 1));
+        } else if (key == QLatin1String("firstCut")) {
+            p.options.firstCut = FirstCut(std::clamp(value.toInt(), 0, 2));
+        } else if (key == QLatin1String("singleSheetSize")) {
+            p.options.singleSheetSize = value.toBool();
+        } else if (key == QLatin1String("considerMaterial")) {
+            p.options.considerMaterial = value.toBool();
+        } else if (key == QLatin1String("considerGrain")) {
+            p.options.considerGrain = value.toBool();
+        } else if (key == QLatin1String("timeLimit")) {
+            p.options.timeLimitMs = std::clamp(int(value.toDouble() * 1000.0), 100, 600000);
+        } else if (key == QLatin1String("randomRuns")) {
+            p.options.randomRuns = std::clamp(value.toInt(), 0, 100000);
+        } else {
+            qWarning() << "Unknown option" << key;
+        }
+    });
+    // Rejected values: make sure the UI shows the stored value again.
+    ++m_revision;
+    Q_EMIT projectChanged();
+}
+
+void ProjectController::newProject()
+{
+    cancel();
+    m_undoStack.clear();
+    setProjectInternal(defaultProject());
+    m_solution.reset();
+    setSolutionOutdated(false);
+    Q_EMIT solutionChanged();
+    setFileUrl({});
+    m_undoStack.setClean();
+    Q_EMIT modifiedChanged();
+}
+
+bool ProjectController::open(const QUrl &url)
+{
+    const QString path = url.isLocalFile() ? url.toLocalFile() : url.toString();
+    const auto result = ProjectIO::load(path);
+    if (!result.ok) {
+        Q_EMIT errorOccurred(i18n("Could not open %1: %2", url.fileName(), result.error));
+        return false;
+    }
+    cancel();
+    m_undoStack.clear();
+    setProjectInternal(result.project);
+    m_solution.reset();
+    setSolutionOutdated(false);
+    Q_EMIT solutionChanged();
+    setFileUrl(url);
+    addRecentFile(url);
+    m_undoStack.setClean();
+    Q_EMIT modifiedChanged();
+    return true;
+}
+
+bool ProjectController::save()
+{
+    if (m_fileUrl.isEmpty()) {
+        return false;
+    }
+    return saveAs(m_fileUrl);
+}
+
+bool ProjectController::saveAs(const QUrl &url)
+{
+    QString path = url.isLocalFile() ? url.toLocalFile() : url.toString();
+    QUrl target = url;
+    if (QFileInfo(path).suffix().isEmpty()) {
+        path += QStringLiteral(".kutlist");
+        target = QUrl::fromLocalFile(path);
+    }
+    QString error;
+    if (!ProjectIO::save(m_project, path, &error)) {
+        Q_EMIT errorOccurred(i18n("Could not save %1: %2", target.fileName(), error));
+        return false;
+    }
+    setFileUrl(target);
+    addRecentFile(target);
+    m_undoStack.setClean();
+    Q_EMIT modifiedChanged();
+    Q_EMIT message(i18n("Saved %1", target.fileName()));
+    return true;
+}
+
+void ProjectController::undo()
+{
+    m_undoStack.undo();
+}
+
+void ProjectController::redo()
+{
+    m_undoStack.redo();
+}
+
+void ProjectController::setFileUrl(const QUrl &url)
+{
+    if (m_fileUrl == url) {
+        return;
+    }
+    m_fileUrl = url;
+    Q_EMIT fileUrlChanged();
+}
+
+void ProjectController::addRecentFile(const QUrl &url)
+{
+    const QString s = url.toString();
+    m_recentFiles.removeAll(s);
+    m_recentFiles.prepend(s);
+    while (m_recentFiles.size() > kMaxRecentFiles) {
+        m_recentFiles.removeLast();
+    }
+    saveSettings();
+    Q_EMIT recentFilesChanged();
+}
+
+void ProjectController::clearRecentFiles()
+{
+    m_recentFiles.clear();
+    saveSettings();
+    Q_EMIT recentFilesChanged();
+}
+
+QString ProjectController::fileNameForUrl(const QUrl &url) const
+{
+    return url.fileName();
+}
+
+void ProjectController::loadSettings()
+{
+    const KConfigGroup general = KSharedConfig::openConfig()->group(QStringLiteral("General"));
+    m_autoOptimize = general.readEntry("AutoOptimize", false);
+    m_recentFiles = KSharedConfig::openConfig()->group(QStringLiteral("RecentFiles")).readEntry("Files", QStringList());
+}
+
+void ProjectController::saveSettings() const
+{
+    auto config = KSharedConfig::openConfig();
+    config->group(QStringLiteral("General")).writeEntry("AutoOptimize", m_autoOptimize);
+    config->group(QStringLiteral("RecentFiles")).writeEntry("Files", m_recentFiles);
+#if KCONFIG_VERSION >= QT_VERSION_CHECK(6, 33, 0)
+    config->syncNow();
+#else
+    config->sync();
+#endif
+}
+
+void ProjectController::setAutoOptimize(bool on)
+{
+    if (m_autoOptimize == on) {
+        return;
+    }
+    m_autoOptimize = on;
+    saveSettings();
+    Q_EMIT autoOptimizeChanged();
+    if (on && (!m_solution || m_solutionOutdated)) {
+        m_autoTimer.start();
+    }
+}
+
+void ProjectController::setHighlightedPart(int part)
+{
+    if (m_highlightedPart == part) {
+        return;
+    }
+    m_highlightedPart = part;
+    Q_EMIT highlightedPartChanged();
+}
+
+void ProjectController::setSolutionOutdated(bool outdated)
+{
+    if (m_solutionOutdated == outdated) {
+        return;
+    }
+    m_solutionOutdated = outdated;
+    Q_EMIT solutionOutdatedChanged();
+}
+
+void ProjectController::optimize()
+{
+    m_autoTimer.stop();
+    if (m_busy) {
+        // Restart with the current project once the running job has stopped.
+        m_restartPending = true;
+        m_cancel = true;
+        return;
+    }
+    m_runningProject = m_project;
+    m_cancel = false;
+    m_progressDone = 0;
+    m_progressTotal = 0;
+    m_progress = 0.0;
+    m_busy = true;
+    Q_EMIT busyChanged();
+    Q_EMIT progressChanged();
+    m_progressTimer.start();
+
+    const Project project = m_runningProject;
+    m_watcher.setFuture(QtConcurrent::run([this, project]() {
+        Optimizer::Control control;
+        control.cancel = &m_cancel;
+        control.progress = [this](int done, int total) {
+            m_progressDone = done;
+            m_progressTotal = total;
+        };
+        return Optimizer::optimize(project, control);
+    }));
+}
+
+void ProjectController::cancel()
+{
+    m_autoTimer.stop();
+    m_restartPending = false;
+    if (m_busy) {
+        m_cancel = true;
+    }
+}
+
+void ProjectController::onOptimizationFinished()
+{
+    m_progressTimer.stop();
+    m_busy = false;
+    Q_EMIT busyChanged();
+
+    const bool restart = m_restartPending;
+    m_restartPending = false;
+    Solution result = m_watcher.result();
+    if (!restart) {
+        // A cancelled run still holds the best solution found so far.
+        m_solution = std::make_unique<Solution>(std::move(result));
+        m_solutionProject = m_runningProject;
+        setSolutionOutdated(!(m_solutionProject == m_project));
+        m_progress = 1.0;
+        Q_EMIT progressChanged();
+        Q_EMIT solutionChanged();
+        if (m_solution->cancelled) {
+            Q_EMIT message(i18n("Optimization cancelled. Showing the best result found so far."));
+        }
+    } else {
+        optimize();
+    }
+}
+
+QVariantList ProjectController::resultSheets() const
+{
+    QVariantList list;
+    if (!m_solution) {
+        return list;
+    }
+    const Project &p = m_solutionProject;
+    for (size_t i = 0; i < m_solution->sheets.size(); ++i) {
+        const SheetLayout &s = m_solution->sheets[i];
+        const StockSheet &stock = p.sheets[s.stockIndex];
+        const Material *m = p.material(stock.materialId);
+        QVariantMap e;
+        e[QStringLiteral("index")] = int(i);
+        e[QStringLiteral("name")] = stock.name;
+        e[QStringLiteral("material")] = m ? m->name : QString();
+        e[QStringLiteral("size")] = QStringLiteral("%1 × %2 %3").arg(KutList::formatLength(s.length, p.unit), KutList::formatLength(s.width, p.unit), unitToString(p.unit));
+        e[QStringLiteral("aspect")] = s.width > 0 ? double(s.length) / double(s.width) : 1.0;
+        e[QStringLiteral("parts")] = int(s.placements.size());
+        e[QStringLiteral("cuts")] = int(s.cuts.size());
+        e[QStringLiteral("usage")] = s.usage();
+        list << e;
+    }
+    return list;
+}
+
+QVariantList ProjectController::unplacedParts() const
+{
+    QVariantList list;
+    if (!m_solution) {
+        return list;
+    }
+    const Project &p = m_solutionProject;
+    for (const UnplacedPart &u : m_solution->unplaced) {
+        const Part &part = p.parts[u.partIndex];
+        const CutSize cs = cutSize(part, p);
+        QVariantMap e;
+        e[QStringLiteral("partIndex")] = u.partIndex;
+        e[QStringLiteral("name")] = part.name.isEmpty() ? i18n("Row %1", u.partIndex + 1) : part.name;
+        e[QStringLiteral("count")] = u.count;
+        e[QStringLiteral("size")] = QStringLiteral("%1 × %2").arg(KutList::formatLength(cs.length, p.unit), KutList::formatLength(cs.width, p.unit));
+        list << e;
+    }
+    return list;
+}
+
+QVariantMap ProjectController::statistics() const
+{
+    QVariantMap m;
+    if (!m_solution) {
+        return m;
+    }
+    const Project &p = m_solutionProject;
+    const Statistics &st = m_solution->stats;
+    const QString areaUnit = p.unit == Unit::Inch ? QStringLiteral("ft²") : QStringLiteral("m²");
+    auto area = [&](Area a) {
+        return QStringLiteral("%1 %2").arg(KutList::formatArea(a, p.unit), areaUnit);
+    };
+    auto percent = [&](Area a) {
+        return st.sheetArea > 0 ? QString::number(100.0 * double(a) / double(st.sheetArea), 'f', 1) + QStringLiteral(" %") : QString();
+    };
+    m[QStringLiteral("sheets")] = st.sheetCount;
+    m[QStringLiteral("parts")] = st.partCount;
+    m[QStringLiteral("unplaced")] = st.unplacedCount;
+    m[QStringLiteral("sheetArea")] = area(st.sheetArea);
+    m[QStringLiteral("partsArea")] = area(st.partsArea);
+    m[QStringLiteral("usage")] = percent(st.partsArea);
+    m[QStringLiteral("offcutArea")] = area(st.offcutArea);
+    m[QStringLiteral("offcutPercent")] = percent(st.offcutArea);
+    m[QStringLiteral("trimArea")] = area(st.trimArea);
+    m[QStringLiteral("kerfArea")] = area(st.kerfArea);
+    m[QStringLiteral("cuts")] = st.cutCount;
+    // Cut length is shown in metres (or feet), which is what saw operators think in.
+    m[QStringLiteral("cutLength")] = p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(st.cutLength / 3048.0, 0, 'f', 1)
+                                                         : QStringLiteral("%1 m").arg(st.cutLength / 10000.0, 0, 'f', 2);
+    m[QStringLiteral("runs")] = m_solution->runs;
+
+    QVariantList bands;
+    for (const auto &[id, length] : st.edgeBandLength) {
+        const EdgeBand *e = p.edgeBand(id);
+        QVariantMap b;
+        b[QStringLiteral("name")] = e ? e->name : id;
+        b[QStringLiteral("length")] = p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(length / 3048.0, 0, 'f', 1)
+                                                          : QStringLiteral("%1 m").arg(length / 10000.0, 0, 'f', 2);
+        bands << b;
+    }
+    m[QStringLiteral("edgeBands")] = bands;
+    return m;
+}
+
+QVariantMap ProjectController::csvPreview(const QUrl &url, const QString &delimiter)
+{
+    QVariantMap result;
+    QString error;
+    const QString text = readText(url.isLocalFile() ? url.toLocalFile() : url.toString(), &error);
+    if (!error.isEmpty()) {
+        result[QStringLiteral("ok")] = false;
+        result[QStringLiteral("error")] = error;
+        return result;
+    }
+    const QChar delim = delimiterFromString(delimiter, text);
+    const QList<QStringList> rows = CsvImport::parse(text, delim);
+    int columns = 0;
+    for (const QStringList &r : rows) {
+        columns = std::max(columns, int(r.size()));
+    }
+    QVariantList preview;
+    for (int i = 0; i < std::min(int(rows.size()), 8); ++i) {
+        QStringList r = rows[i];
+        while (r.size() < columns) {
+            r << QString();
+        }
+        preview << QVariant(r);
+    }
+    QVariantList mapping;
+    bool anyGuessed = false;
+    for (int c = 0; c < columns; ++c) {
+        const auto f = rows.isEmpty() ? CsvImport::Field::Ignore : CsvImport::guessField(rows[0].value(c));
+        anyGuessed = anyGuessed || f != CsvImport::Field::Ignore;
+        mapping << int(f);
+    }
+    if (!anyGuessed) {
+        // No header recognized: assume name, length, width, quantity.
+        const QList<CsvImport::Field> fallback = {CsvImport::Field::Name, CsvImport::Field::Length, CsvImport::Field::Width, CsvImport::Field::Quantity};
+        for (int c = 0; c < columns && c < fallback.size(); ++c) {
+            mapping[c] = int(fallback[c]);
+        }
+    }
+    QString delimName = QString(delim);
+    if (delim == QLatin1Char('\t')) {
+        delimName = QStringLiteral("tab");
+    }
+    result[QStringLiteral("ok")] = true;
+    result[QStringLiteral("delimiter")] = delimName;
+    result[QStringLiteral("columns")] = columns;
+    result[QStringLiteral("rows")] = int(rows.size());
+    result[QStringLiteral("preview")] = preview;
+    result[QStringLiteral("mapping")] = mapping;
+    result[QStringLiteral("hasHeader")] = anyGuessed;
+    result[QStringLiteral("fieldNames")] = csvFieldNames();
+    return result;
+}
+
+int ProjectController::importCsv(const QUrl &url, const QString &delimiter, const QVariantList &mapping, bool hasHeader)
+{
+    QString error;
+    const QString text = readText(url.isLocalFile() ? url.toLocalFile() : url.toString(), &error);
+    if (!error.isEmpty()) {
+        Q_EMIT errorOccurred(i18n("Could not read %1: %2", url.fileName(), error));
+        return -1;
+    }
+    const QList<QStringList> rows = CsvImport::parse(text, delimiterFromString(delimiter, text));
+    QList<CsvImport::Field> fields;
+    for (const QVariant &v : mapping) {
+        fields << CsvImport::Field(std::clamp(v.toInt(), 0, int(CsvImport::Field::Enabled)));
+    }
+    const CsvImport::Result r = CsvImport::toParts(rows, fields, hasHeader, m_project);
+    if (r.parts.empty()) {
+        Q_EMIT errorOccurred(i18n("No parts found in %1. Check the column assignment.", url.fileName()));
+        return 0;
+    }
+    modify(i18nc("@action undo text", "Import CSV"), [&](Project &p) {
+        p.materials.insert(p.materials.end(), r.newMaterials.begin(), r.newMaterials.end());
+        p.edgeBands.insert(p.edgeBands.end(), r.newEdgeBands.begin(), r.newEdgeBands.end());
+        p.parts.insert(p.parts.end(), r.parts.begin(), r.parts.end());
+    });
+    if (r.skippedRows > 0) {
+        Q_EMIT message(i18np("Imported %2 parts, skipped 1 row without size.", "Imported %2 parts, skipped %1 rows without size.", r.skippedRows, int(r.parts.size())));
+    } else {
+        Q_EMIT message(i18np("Imported 1 part.", "Imported %1 parts.", int(r.parts.size())));
+    }
+    return int(r.parts.size());
+}
