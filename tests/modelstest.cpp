@@ -158,7 +158,7 @@ private Q_SLOTS:
     {
         ProjectController c;
         PartsModel *parts = c.parts();
-        const int n = parts->pasteText(0, PartsModel::Name, QStringLiteral("Side\t720\t560\t2\nShelf\t560\t500\t3\n"));
+        const int n = parts->pasteText(0, PartsModel::Name, QStringLiteral("Side\t720\t560\t19\t2\nShelf\t560\t500\t\t3\n"));
         QCOMPARE(n, 2);
         QCOMPARE(parts->rowCount(), 2);
         QCOMPARE(c.project().parts[1].name, QStringLiteral("Shelf"));
@@ -188,7 +188,7 @@ private Q_SLOTS:
     void optimizeInBackground()
     {
         ProjectController c;
-        c.parts()->pasteText(0, PartsModel::Name, QStringLiteral("A\t700\t500\t4\n"));
+        c.parts()->pasteText(0, PartsModel::Name, QStringLiteral("A\t700\t500\t\t4\n"));
         c.setOption(QStringLiteral("timeLimit"), 1);
         QSignalSpy spy(&c, &ProjectController::solutionChanged);
         c.optimize();
