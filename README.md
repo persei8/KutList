@@ -42,7 +42,7 @@ so results are reproducible. The cut sequence follows from the guillotine tree.
 ## Building
 
 Requirements: CMake 3.22, a C++20 compiler, Qt ≥ 6.7 (Core, Gui, Qml, Quick, QuickControls2,
-Widgets, Concurrent, Test), KDE Frameworks ≥ 6.8 (Extra CMake Modules, Kirigami, KI18n,
+Widgets, Concurrent, Test), KDE Frameworks ≥ 6.16 (Extra CMake Modules, Kirigami, KI18n,
 KCoreAddons, KConfig, optional KCrash and KIconThemes) and Kirigami Addons.
 
 On Arch Linux:
