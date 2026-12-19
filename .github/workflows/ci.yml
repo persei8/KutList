@@ -103,11 +103,14 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Package
         run: |
-          cp -R build/bin/KutList.app .
+          app=$(find build -maxdepth 3 -name KutList.app -type d | head -1)
+          cli=$(find build -name kutlist-cli -type f -perm -u+x | head -1)
+          echo "app=$app cli=$cli"
+          cp -R "$app" .
           mkdir -p KutList.app/Contents/Resources/qml/org/kde KutList.app/Contents/Resources/locale
           cp -R kf/lib/qml/org/kde/* KutList.app/Contents/Resources/qml/org/kde/
           cp -R build/locale/de KutList.app/Contents/Resources/locale/ 2>/dev/null || true
-          cp build/bin/kutlist-cli KutList.app/Contents/MacOS/
+          cp "$cli" KutList.app/Contents/MacOS/
           macdeployqt KutList.app -qmldir=src/app/qml -qmlimport="$GITHUB_WORKSPACE/kf/lib/qml" \
             -libpath="$GITHUB_WORKSPACE/kf/lib" -executable=KutList.app/Contents/MacOS/kutlist-cli -dmg
       - uses: actions/upload-artifact@v7
