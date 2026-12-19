@@ -249,17 +249,23 @@ Kirigami.ScrollablePage {
 
             Flickable {
                 id: flick
-                Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.largeSpacing
                 Layout.rightMargin: Kirigami.Units.largeSpacing
-                readonly property real baseWidth: list.width - Kirigami.Units.largeSpacing * 2
-                Layout.preferredHeight: Math.min(sheetView.height, list.height * 0.9)
+                readonly property real availableWidth: list.width - Kirigami.Units.largeSpacing * 2
+                readonly property real maxHeight: list.height * 0.85
+                // At zoom 100 % the whole sheet fits into the width and the
+                // visible height, also for portrait sheets.
+                readonly property real baseWidth: Math.max(Kirigami.Units.gridUnit * 4, Math.min(availableWidth, maxHeight * Math.max(0.1, sheetDelegate.modelData.aspect)))
+                Layout.preferredWidth: Math.min(sheetView.width, availableWidth)
+                Layout.fillWidth: false
+                Layout.preferredHeight: Math.min(sheetView.height, maxHeight)
                 contentWidth: sheetView.width
                 contentHeight: sheetView.height
                 clip: true
-                interactive: page.zoom > 1
+                interactive: contentWidth > width + 1 || contentHeight > height + 1
                 boundsBehavior: Flickable.StopAtBounds
                 QQC2.ScrollBar.horizontal: QQC2.ScrollBar {}
+                QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
 
                 SheetView {
                     id: sheetView
