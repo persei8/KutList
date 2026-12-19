@@ -44,8 +44,8 @@ public:
     LayoutRenderer(const KutList::Project &project, const KutList::SheetLayout &layout);
 
     /// Area of the target that the sheet itself is drawn into, leaving room
-    /// for the overall dimensions.
-    static QRectF sheetArea(const QRectF &target, const Style &style);
+    /// for the overall dimensions and the pre-cut (rough cut) dimensions.
+    QRectF sheetArea(const QRectF &target, const Style &style) const;
 
     /// Transform from sheet coordinates (tenths of mm, y up) to the target rectangle.
     QTransform transform(const QRectF &target) const;

@@ -12,6 +12,7 @@
 #include <climits>
 #include <limits>
 #include <map>
+#include <tuple>
 #include <mutex>
 #include <optional>
 #include <random>
@@ -93,14 +94,22 @@ struct RunConfig {
     /// split off a panel as large as the table saw can take (few rough cuts),
     /// instead of cutting the part out of the large area directly.
     bool panels = false;
+    /// Split every new sheet into table saw panels before packing (0 = off).
+    /// Bits: 1 = vertical cut first, 2 = panels turned, 4 = equal panel sizes.
+    int presplit = 0;
 };
 
 using Score = std::array<qint64, 8>;
+using Search = std::array<qint64, 5>;
 
 struct RunResult {
     std::vector<PackedSheet> sheets;
     std::vector<int> unplaced; ///< indices into Group::items
     Score score{};
+    /// Guides the improvement search: like the score, but prefers layouts
+    /// whose emptiest sheet holds little, as that sheet may be saved by a
+    /// small change. The result is still chosen by the score.
+    Search search{};
 };
 
 class Packer
@@ -135,7 +144,17 @@ public:
                 }
                 --remaining[stockPos];
                 res.sheets.push_back(newSheet(stockPos));
-                findInSheet(res.sheets.back(), int(res.sheets.size()) - 1, item, cfg.fit, best);
+                if (cfg.presplit > 0 && m_project.preCut.enabled) {
+                    presplit(res.sheets.back(), 0, cfg.presplit - 1);
+                    findInSheet(res.sheets.back(), int(res.sheets.size()) - 1, item, cfg.fit, best);
+                    if (best.sheet < 0) {
+                        // The part is larger than a panel: keep this sheet whole.
+                        res.sheets.back() = newSheet(stockPos);
+                    }
+                }
+                if (best.sheet < 0) {
+                    findInSheet(res.sheets.back(), int(res.sheets.size()) - 1, item, cfg.fit, best);
+                }
                 Q_ASSERT(best.sheet >= 0);
                 if (best.sheet < 0) {
                     res.unplaced.push_back(idx);
@@ -148,7 +167,11 @@ public:
             }
             place(res.sheets[best.sheet], node, item, best.rotated, cfg.split);
         }
+        for (PackedSheet &s : res.sheets) {
+            pruneEmptyRoughCuts(s);
+        }
         res.score = score(res);
+        res.search = search(res);
         return res;
     }
 
@@ -270,6 +293,92 @@ private:
         root.r = usable(m_group.stock[stockPos]);
         s.nodes.push_back(root);
         return s;
+    }
+
+    /// Splits node n with rough cuts into panels that the table saw can take.
+    void presplit(PackedSheet &s, int n, int variant) const
+    {
+        const Rect r = s.nodes[n].r;
+        if (!isRough(r)) {
+            return;
+        }
+        const PreCut &pc = m_project.preCut;
+        const bool verticalFirst = variant & 1;
+        const Length a = (variant & 2) ? pc.maxWidth : pc.maxLength; // panel size along x
+        const Length b = (variant & 2) ? pc.maxLength : pc.maxWidth; // panel size along y
+        const bool equal = variant & 4;
+        const Length gap = pc.gap();
+        auto piece = [&](Length total, Length limit) {
+            if (!equal) {
+                return limit;
+            }
+            const Length count = (total + gap + limit + gap - 1) / (limit + gap);
+            return (total - (count - 1) * gap) / count;
+        };
+        const bool cutY = verticalFirst ? r.w <= a : r.h > b;
+        if (cutY && r.h > b) {
+            cutHorizontal(s, n, piece(r.h, b));
+        } else if (r.w > a) {
+            cutVertical(s, n, piece(r.w, a));
+        } else {
+            cutHorizontal(s, n, piece(r.h, b));
+        }
+        if (s.nodes[n].cut == 0) {
+            return;
+        }
+        const std::array<int, 2> children = s.nodes[n].child;
+        for (int c : children) {
+            if (c >= 0) {
+                presplit(s, c, variant);
+            }
+        }
+    }
+
+    /// Removes rough cuts that only separate empty areas, so that unused
+    /// parts of a pre-split sheet stay in one piece.
+    static void pruneEmptyRoughCuts(PackedSheet &s)
+    {
+        std::vector<char> used(s.nodes.size(), 0);
+        // Children are always added after their parent: one backward pass.
+        for (int i = int(s.nodes.size()) - 1; i >= 0; --i) {
+            const Node &node = s.nodes[i];
+            used[i] = node.placement >= 0 || (node.child[0] >= 0 && used[node.child[0]]) || (node.child[1] >= 0 && used[node.child[1]]);
+        }
+        bool changed = false;
+        for (Node &node : s.nodes) {
+            if (node.cut != 0 && node.rough && !used[&node - s.nodes.data()]) {
+                node.cut = 0;
+                node.rough = false;
+                node.child = {-1, -1};
+                changed = true;
+            }
+        }
+        if (!changed) {
+            return;
+        }
+        // Drop the nodes that are no longer reachable.
+        std::vector<int> map(s.nodes.size(), -1);
+        std::vector<Node> nodes;
+        std::vector<int> stack = {0};
+        while (!stack.empty()) {
+            const int i = stack.back();
+            stack.pop_back();
+            map[i] = int(nodes.size());
+            nodes.push_back(s.nodes[i]);
+            for (int c : s.nodes[i].child) {
+                if (c >= 0) {
+                    stack.push_back(c);
+                }
+            }
+        }
+        for (Node &node : nodes) {
+            for (int &c : node.child) {
+                if (c >= 0) {
+                    c = map[c];
+                }
+            }
+        }
+        s.nodes = std::move(nodes);
     }
 
     static int addChild(PackedSheet &s, const Rect &r, int depth)
@@ -426,6 +535,31 @@ private:
         s.placements.push_back(p);
     }
 
+    Search search(const RunResult &res) const
+    {
+        Area unplacedArea = 0;
+        for (int idx : res.unplaced) {
+            unplacedArea += itemArea(m_group.items[idx]);
+        }
+        Area usedArea = 0;
+        Area minFill = std::numeric_limits<Area>::max();
+        for (const auto &s : res.sheets) {
+            const StockSheet &st = m_project.sheets[m_group.stock[s.stockPos]];
+            usedArea += st.length * st.width;
+            Area fill = 0;
+            for (const Placement &p : s.placements) {
+                fill += p.rect.area();
+            }
+            minFill = std::min(minFill, fill);
+        }
+        const qint64 unplaced = qint64(res.unplaced.size());
+        const qint64 sheets = qint64(res.sheets.size());
+        if (m_project.options.objective == Objective::MinimizeWaste) {
+            return {unplaced, unplacedArea, usedArea, sheets, minFill};
+        }
+        return {unplaced, unplacedArea, sheets, usedArea, minFill};
+    }
+
     Score score(const RunResult &res) const
     {
         Area unplacedArea = 0;
@@ -534,9 +668,12 @@ std::vector<RunConfig> deterministicConfigs(const Project &project, const Group 
         for (Fit fit : kFits) {
             for (Split split : kSplits) {
                 for (int stock : stockChoices) {
-                    configs.push_back(RunConfig{order, fit, split, stock, false});
+                    configs.push_back(RunConfig{order, fit, split, stock, false, 0});
                     if (project.preCut.enabled) {
-                        configs.push_back(RunConfig{order, fit, split, stock, true});
+                        configs.push_back(RunConfig{order, fit, split, stock, true, 0});
+                        for (int variant = 1; variant <= 8; ++variant) {
+                            configs.push_back(RunConfig{order, fit, split, stock, false, variant});
+                        }
                     }
                 }
             }
@@ -557,7 +694,11 @@ RunConfig randomConfig(const Project &project, const Group &g, const std::vector
     cfg.fit = kFits[rng() % kFits.size()];
     cfg.split = kSplits[rng() % kSplits.size()];
     cfg.singleStock = stockChoices[rng() % stockChoices.size()];
-    cfg.panels = project.preCut.enabled && rng() % 2 == 0;
+    // Separate stream, so that the order, fit and split do not depend on
+    // whether pre-cutting is enabled.
+    std::mt19937 rng2(seed * 40503u + quint32(run) * 2654435761u + 91u);
+    cfg.panels = project.preCut.enabled && rng2() % 2 == 0;
+    cfg.presplit = project.preCut.enabled ? int(rng2() % 9) : 0;
     return cfg;
 }
 
@@ -985,7 +1126,15 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
             }
         }
         const int nRuns = int(det.size()) + randomRuns;
-        std::vector<std::optional<Score>> scores(nRuns);
+        struct Eval {
+            Search search;
+            Score score;
+            bool operator<(const Eval &o) const
+            {
+                return std::tie(search, score) < std::tie(o.search, o.score);
+            }
+        };
+        std::vector<std::optional<Eval>> scores(nRuns);
         auto configFor = [&](int i) {
             return i < int(det.size()) ? det[i] : randomConfig(project, g, stockChoices, project.options.seed + quint32(gi) * 7919u, i - int(det.size()));
         };
@@ -997,7 +1146,8 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
             if (i >= int(det.size()) && timeUp()) {
                 return;
             }
-            scores[i] = packer.run(configFor(i)).score;
+            const RunResult r = packer.run(configFor(i));
+            scores[i] = Eval{r.search, r.score};
             tick();
         });
         solution.runs += int(std::count_if(scores.begin(), scores.end(), [](const auto &s) {
@@ -1005,40 +1155,112 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
         }));
 
         int bestIdx = -1;
+        int guideIdx = -1;
         for (int i = 0; i < nRuns; ++i) {
-            if (scores[i] && (bestIdx < 0 || *scores[i] < *scores[bestIdx])) {
+            if (!scores[i]) {
+                continue;
+            }
+            if (bestIdx < 0 || scores[i]->score < scores[bestIdx]->score) {
                 bestIdx = i;
+            }
+            if (guideIdx < 0 || *scores[i] < *scores[guideIdx]) {
+                guideIdx = i;
             }
         }
         if (bestIdx < 0) {
             // Cancelled before anything ran: fall back to the first configuration.
             bestIdx = 0;
+            guideIdx = 0;
         }
         RunConfig bestCfg = configFor(bestIdx);
         RunResult best = packer.run(bestCfg);
+        // The improvement search follows the search key; the best result by
+        // score is kept along the way.
+        RunConfig guideCfg = configFor(guideIdx);
+        RunResult guide = packer.run(guideCfg);
+        auto guideLess = [](const Search &as, const Score &a, const Search &bs, const Score &b) {
+            return std::tie(as, a) < std::tie(bs, b);
+        };
 
-        // Phase 2: local search on the order of the best run (swap two items).
+        // Phase 2: local search on the order (swap two items), from several
+        // starting points: the best run by search key and, with pre-cutting,
+        // the best runs that split large sheets into table saw panels. Each
+        // chain keeps its way of splitting, so that layouts with few rough
+        // cuts get a chance to become as dense as the others.
         if (g.items.size() > 1) {
-            std::mt19937 rng(project.options.seed * 97u + quint32(gi) + 1u);
-            for (int it = 0; it < localSearchIterations; ++it) {
-                if (cancel.load(std::memory_order_relaxed) || timeUp()) {
-                    break;
+            std::vector<int> starts = {guideIdx};
+            if (project.preCut.enabled) {
+                int presplitIdx = -1;
+                int panelsIdx = -1;
+                for (int i = 0; i < nRuns; ++i) {
+                    if (!scores[i]) {
+                        continue;
+                    }
+                    const RunConfig c = configFor(i);
+                    int &slot = c.presplit > 0 ? presplitIdx : (c.panels ? panelsIdx : guideIdx);
+                    if (&slot != &guideIdx && (slot < 0 || *scores[i] < *scores[slot])) {
+                        slot = i;
+                    }
                 }
-                RunConfig cand = bestCfg;
-                const size_t a = rng() % cand.order.size();
-                const size_t b = rng() % cand.order.size();
-                if (a == b) {
-                    tick();
-                    continue;
+                for (int i : {presplitIdx, panelsIdx}) {
+                    if (i >= 0 && i != guideIdx) {
+                        starts.push_back(i);
+                    }
                 }
-                std::swap(cand.order[a], cand.order[b]);
-                RunResult r = packer.run(cand);
-                ++solution.runs;
-                if (r.score <= best.score) {
-                    best = std::move(r);
-                    bestCfg = std::move(cand);
+            }
+            struct Chain {
+                RunConfig guideCfg;
+                RunResult guide;
+                RunConfig bestCfg;
+                RunResult best;
+                int runs = 0;
+                bool started = false;
+            };
+            std::vector<Chain> chains(starts.size());
+            parallelFor(int(starts.size()), threads, stop, [&](int c) {
+                Chain &ch = chains[c];
+                ch.guideCfg = configFor(starts[c]);
+                ch.guide = packer.run(ch.guideCfg);
+                ch.bestCfg = ch.guideCfg;
+                ch.best = ch.guide;
+                ch.started = true;
+                std::mt19937 rng(project.options.seed * 97u + quint32(gi) + 1u + quint32(c) * 7u);
+                for (int it = 0; it < localSearchIterations; ++it) {
+                    if (cancel.load(std::memory_order_relaxed) || timeUp()) {
+                        break;
+                    }
+                    RunConfig cand = ch.guideCfg;
+                    const size_t a = rng() % cand.order.size();
+                    const size_t b = rng() % cand.order.size();
+                    if (a == b) {
+                        continue;
+                    }
+                    std::swap(cand.order[a], cand.order[b]);
+                    RunResult r = packer.run(cand);
+                    ++ch.runs;
+                    if (r.score < ch.best.score) {
+                        ch.best = r;
+                        ch.bestCfg = cand;
+                    }
+                    if (!guideLess(ch.guide.search, ch.guide.score, r.search, r.score)) {
+                        ch.guide = std::move(r);
+                        ch.guideCfg = std::move(cand);
+                    }
+                    if (c == 0) {
+                        tick();
+                    }
                 }
-                tick();
+            });
+            for (Chain &ch : chains) {
+                solution.runs += ch.runs;
+                if (ch.started && ch.best.score < best.score) {
+                    best = std::move(ch.best);
+                    bestCfg = std::move(ch.bestCfg);
+                }
+            }
+            if (!chains.empty() && chains.front().started) {
+                guide = std::move(chains.front().guide);
+                guideCfg = std::move(chains.front().guideCfg);
             }
         }
 
@@ -1060,13 +1282,17 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
             });
             struct Individual {
                 RunConfig cfg;
+                Search search;
                 Score score;
             };
             std::vector<Individual> population;
-            population.push_back({bestCfg, best.score});
+            population.push_back({guideCfg, guide.search, guide.score});
+            population.push_back({bestCfg, best.search, best.score});
             for (int i = 0; i < int(ranked.size()) && int(population.size()) < kPopulation; ++i) {
-                population.push_back({configFor(ranked[i]), *scores[ranked[i]]});
+                population.push_back({configFor(ranked[i]), scores[ranked[i]]->search, scores[ranked[i]]->score});
             }
+            Score bestGa = best.score;
+            RunConfig bestGaCfg = bestCfg;
             std::mt19937 rng(project.options.seed * 131u + quint32(gi) * 17u + 5u);
             const size_t n = g.items.size();
             for (int gen = 0; gen < generations; ++gen) {
@@ -1076,7 +1302,7 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
                 auto pick = [&]() -> const Individual & {
                     const Individual &a = population[rng() % population.size()];
                     const Individual &b = population[rng() % population.size()];
-                    return a.score <= b.score ? a : b;
+                    return !guideLess(b.search, b.score, a.search, a.score) ? a : b;
                 };
                 std::vector<Individual> children(kPopulation);
                 for (auto &child : children) {
@@ -1112,22 +1338,33 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
                     if (project.preCut.enabled && rng() % 8 == 0) {
                         child.cfg.panels = !child.cfg.panels;
                     }
+                    if (project.preCut.enabled && rng() % 8 == 0) {
+                        child.cfg.presplit = int(rng() % 9);
+                    }
                 }
                 parallelFor(kPopulation, threads, stop, [&](int i) {
-                    children[i].score = packer.run(children[i].cfg).score;
+                    const RunResult r = packer.run(children[i].cfg);
+                    children[i].search = r.search;
+                    children[i].score = r.score;
                 });
+                for (const auto &c : children) {
+                    if (c.score < bestGa) {
+                        bestGa = c.score;
+                        bestGaCfg = c.cfg;
+                    }
+                }
                 solution.runs += kPopulation;
                 tick(kPopulation);
                 for (auto &c : children) {
                     population.push_back(std::move(c));
                 }
-                std::stable_sort(population.begin(), population.end(), [](const Individual &a, const Individual &b) {
-                    return a.score < b.score;
+                std::stable_sort(population.begin(), population.end(), [&](const Individual &a, const Individual &b) {
+                    return guideLess(a.search, a.score, b.search, b.score);
                 });
                 population.resize(kPopulation);
             }
-            if (population.front().score < best.score) {
-                bestCfg = population.front().cfg;
+            if (bestGa < best.score) {
+                bestCfg = bestGaCfg;
                 best = packer.run(bestCfg);
             }
         }

@@ -41,13 +41,19 @@ QColor LayoutRenderer::materialColor(const QString &materialId, int partIndex)
     return QColor::fromHsl(int(h), 120, std::min(lightness, 235));
 }
 
-QRectF LayoutRenderer::sheetArea(const QRectF &target, const Style &style)
+QRectF LayoutRenderer::sheetArea(const QRectF &target, const Style &style) const
 {
     if (!style.showSheetDimensions) {
         return target;
     }
     const qreal m = style.fontPixelSize * 2.2;
-    return target.adjusted(0, 0, -m, -m);
+    if (m_layout.roughPanels.empty()) {
+        return target.adjusted(0, 0, -m, -m);
+    }
+    // Pre-cut dimension chains on all four sides, the overall dimensions
+    // further out on the bottom and right.
+    const qreal r = style.fontPixelSize * 2.0;
+    return target.adjusted(r, r, -m - r, -m - r);
 }
 
 namespace
@@ -362,12 +368,54 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
     painter->drawRect(sheetRect.adjusted(0.5, 0.5, -0.5, -0.5));
 
     if (style.showSheetDimensions) {
-        painter->setPen(QPen(style.dimension, 1));
         painter->setBackground(style.background);
         const qreal gap = style.fontPixelSize * 0.5;
-        drawDimensionLine(painter, QPointF(sheetRect.left(), sheetRect.bottom() + gap), QPointF(sheetRect.right(), sheetRect.bottom() + gap),
+        qreal outer = 0; // extra distance of the overall dimensions
+        if (!m_layout.roughPanels.empty()) {
+            // Pre-cut panels as dimension chains outside the sheet: along each
+            // sheet edge, the panels that touch it. This gives the position of
+            // every hand saw cut that reaches the edge.
+            const QRectF u = mapRect(m_layout.usable);
+            const qreal tol = std::max<qreal>(2.0, m_project.preCut.gap() * std::abs(t.m11()) + 1.5);
+            const qreal r = style.fontPixelSize * 2.0;
+            outer = r;
+            painter->setPen(QPen(style.rough, 1));
+            for (int edge = 0; edge < 4; ++edge) { // top, bottom, left, right
+                for (const Rect &panel : m_layout.roughPanels) {
+                    const QRectF pr = mapRect(panel);
+                    switch (edge) {
+                    case 0:
+                        if (pr.top() - u.top() <= tol) {
+                            const qreal y = sheetRect.top() - r + 1;
+                            drawDimensionLine(painter, QPointF(pr.left(), y), QPointF(pr.right(), y), formatLength(panel.w, m_project.unit), false);
+                        }
+                        break;
+                    case 1:
+                        if (u.bottom() - pr.bottom() <= tol) {
+                            const qreal y = sheetRect.bottom() + gap;
+                            drawDimensionLine(painter, QPointF(pr.left(), y), QPointF(pr.right(), y), formatLength(panel.w, m_project.unit), false);
+                        }
+                        break;
+                    case 2:
+                        if (pr.left() - u.left() <= tol) {
+                            const qreal x = sheetRect.left() - r + 1;
+                            drawDimensionLine(painter, QPointF(x, pr.bottom()), QPointF(x, pr.top()), formatLength(panel.h, m_project.unit), true);
+                        }
+                        break;
+                    case 3:
+                        if (u.right() - pr.right() <= tol) {
+                            const qreal x = sheetRect.right() + gap;
+                            drawDimensionLine(painter, QPointF(x, pr.bottom()), QPointF(x, pr.top()), formatLength(panel.h, m_project.unit), true);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        painter->setPen(QPen(style.dimension, 1));
+        drawDimensionLine(painter, QPointF(sheetRect.left(), sheetRect.bottom() + gap + outer), QPointF(sheetRect.right(), sheetRect.bottom() + gap + outer),
                           formatLength(m_layout.length, m_project.unit), false);
-        drawDimensionLine(painter, QPointF(sheetRect.right() + gap, sheetRect.bottom()), QPointF(sheetRect.right() + gap, sheetRect.top()),
+        drawDimensionLine(painter, QPointF(sheetRect.right() + gap + outer, sheetRect.bottom()), QPointF(sheetRect.right() + gap + outer, sheetRect.top()),
                           formatLength(m_layout.width, m_project.unit), true);
     }
     painter->restore();
