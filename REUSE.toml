@@ -1,0 +1,6 @@
+version = 1
+
+[[annotations]]
+path = [".gitignore", "README.md", "CHANGELOG.md", "CONTRIBUTING.md", ".github/**", "packaging/**", "docs/**", "tests/data/**", "src/app/io.github.persei8.KutList.desktop"]
+SPDX-FileCopyrightText = "2026 KutList contributors"
+SPDX-License-Identifier = "CC0-1.0"

@@ -1,0 +1,26 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: KutList version
+      description: Help → About KutList, or the commit / CI run you used
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Linux (Flatpak), Linux (built from source), Windows, macOS]
+  - type: textarea
+    id: project
+    attributes:
+      label: Project file
+      description: Attach the .kutlist file (rename it to .txt or zip it) if the problem is about a cutting plan.

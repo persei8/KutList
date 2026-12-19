@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: CC0-1.0 -->
+<!-- SPDX-FileCopyrightText: 2026 KutList contributors -->
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <rect x="4" y="10" width="56" height="44" rx="2" fill="#d9b98c" stroke="#7a5a32" stroke-width="2"/>
   <rect x="8" y="14" width="22" height="18" fill="#f3e2c4" stroke="#7a5a32"/>

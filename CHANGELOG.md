@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to KutList are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - not yet released
+
+First public version.
+
+### Added
+
+- Parts, stock sheets, edge bands and materials in spreadsheet-like tables with undo/redo,
+  multi-row editing and copy/paste from spreadsheets
+- CSV import of parts with column assignment
+- Guillotine optimizer with saw kerf, edge trim, grain direction, materials, stock quantities and
+  priorities; optimization goals least waste, fewest cuts and fewest fence changes; genetic search
+- Pre-cut of sheets that are larger than the table saw limit (rough cuts with a hand saw)
+- Edge banding per part side with band thickness and machining allowance
+- Offcut stock management: usable offcuts are marked and can be taken into stock
+- Linear (1D) cutting of bars, battens and beams with kerf and end trim
+- Cutting plans with dimensions along the part edges, grain lines, cut order and statistics
+  (usage, cuts, edge band length, cost)
+- Workshop mode (F11) that shows one cut at a time
+- Export: PDF cutting plan, labels with QR codes, CSV, SVG and PNG
+- `kutlist-cli` command line tool
+- German translation
+- Builds for Linux (Flatpak), Windows and macOS in CI
+
+[Unreleased]: https://github.com/persei8/KutList/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/persei8/KutList/releases/tag/v0.1.0

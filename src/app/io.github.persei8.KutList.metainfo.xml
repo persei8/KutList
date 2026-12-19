@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: CC0-1.0 -->
+<!-- SPDX-FileCopyrightText: 2026 KutList contributors -->
 <component type="desktop-application">
     <id>io.github.persei8.KutList</id>
     <metadata_license>CC0-1.0</metadata_license>
@@ -26,6 +27,22 @@
     <launchable type="desktop-id">io.github.persei8.KutList.desktop</launchable>
     <url type="homepage">https://github.com/persei8/KutList</url>
     <url type="bugtracker">https://github.com/persei8/KutList/issues</url>
+    <url type="vcs-browser">https://github.com/persei8/KutList</url>
+    <url type="contribute">https://github.com/persei8/KutList/blob/main/CONTRIBUTING.md</url>
+    <screenshots>
+        <screenshot type="default">
+            <caption>Cutting plan with dimensions, grain and statistics</caption>
+            <image>https://raw.githubusercontent.com/persei8/KutList/main/docs/screenshots/main.png</image>
+        </screenshot>
+        <screenshot>
+            <caption>Linear cutting of bars and usable offcuts</caption>
+            <image>https://raw.githubusercontent.com/persei8/KutList/main/docs/screenshots/bars.png</image>
+        </screenshot>
+        <screenshot>
+            <caption>Workshop mode</caption>
+            <image>https://raw.githubusercontent.com/persei8/KutList/main/docs/screenshots/work.png</image>
+        </screenshot>
+    </screenshots>
     <developer id="io.github.persei8">
         <name>KutList contributors</name>
     </developer>
@@ -53,7 +70,7 @@
     <releases>
         <release version="0.1.0" date="2026-12-19" type="development">
             <description>
-                <p>First release: tables, guillotine optimizer, pre-cut, PDF and label export, workshop mode, German translation.</p>
+                <p>First release: tables, guillotine optimizer, pre-cut, edge banding, offcut stock, linear cutting of bars, PDF and label export, workshop mode, German translation.</p>
             </description>
         </release>
     </releases>

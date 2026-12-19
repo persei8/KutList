@@ -8,6 +8,19 @@ on:
   pull_request:
 
 jobs:
+  lint:
+    name: Lint (REUSE, AppStream)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: REUSE compliance
+        run: pipx run reuse lint
+      - name: AppStream metadata
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q appstream desktop-file-utils
+          appstreamcli validate --no-net src/app/io.github.persei8.KutList.metainfo.xml
+          desktop-file-validate src/app/io.github.persei8.KutList.desktop
+
   build:
     name: Build and test (Arch Linux, latest Qt and KF6)
     runs-on: ubuntu-latest
@@ -143,7 +156,13 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: dist
-      - name: Create release with the Flatpak bundle
+      - name: Create release with Flatpak bundle, Windows zip and macOS dmg
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*/*.flatpak --repo "$GITHUB_REPOSITORY" --title "KutList $GITHUB_REF_NAME" --generate-notes
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          (cd dist/kutlist-windows && zip -qr "../KutList-$ver-windows-x86_64.zip" .)
+          cp dist/kutlist-macos/KutList.dmg "dist/KutList-$ver-macos-arm64.dmg"
+          gh release create "$GITHUB_REF_NAME" dist/*/*.flatpak dist/*.zip dist/*.dmg \
+            --repo "$GITHUB_REPOSITORY" --title "KutList $GITHUB_REF_NAME" \
+            --notes "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md). The Windows and macOS builds are not signed."

@@ -1,0 +1,199 @@
+{
+    "format": "kutlist",
+    "version": 2,
+    "name": "Base cabinet 600",
+    "unit": "mm",
+    "kerf": 3.2,
+    "trim": {
+        "top": 10,
+        "bottom": 10,
+        "left": 10,
+        "right": 10
+    },
+    "subtractEdgeThickness": true,
+    "defaultAllowance": 1,
+    "options": {
+        "objective": "minWaste",
+        "firstCut": "auto",
+        "singleSheetSize": false,
+        "considerMaterial": true,
+        "considerGrain": true,
+        "timeLimitMs": 0,
+        "randomRuns": 50,
+        "seed": 1
+    },
+    "materials": [
+        {
+            "id": "mel19",
+            "name": "Melamine white 19 mm",
+            "thickness": 19,
+            "pricePerSquareMetre": 12.5
+        },
+        {
+            "id": "hdf3",
+            "name": "HDF 3 mm",
+            "thickness": 3,
+            "pricePerSquareMetre": 12.5
+        },
+        {
+            "id": "pine44",
+            "name": "Pine 44 × 44 mm",
+            "thickness": 44,
+            "pricePerSquareMetre": 0
+        }
+    ],
+    "edgeBands": [
+        {
+            "id": "abs2",
+            "name": "ABS 2 mm white",
+            "thickness": 2,
+            "allowance": 1,
+            "height": 23,
+            "color": "#f0f0f0"
+        },
+        {
+            "id": "abs04",
+            "name": "ABS 0.4 mm white",
+            "thickness": 0.4,
+            "allowance": 0
+        }
+    ],
+    "sheets": [
+        {
+            "name": "Melamine 2800 x 2070",
+            "length": 2800,
+            "width": 2070,
+            "quantity": 0,
+            "material": "mel19",
+            "grain": "length"
+        },
+        {
+            "name": "HDF 2800 x 2070",
+            "length": 2800,
+            "width": 2070,
+            "quantity": 2,
+            "material": "hdf3",
+            "grain": "none"
+        }
+    ],
+    "parts": [
+        {
+            "name": "Side",
+            "length": 720,
+            "width": 560,
+            "quantity": 2,
+            "material": "mel19",
+            "grain": "length",
+            "edges": {
+                "l1": "abs2"
+            }
+        },
+        {
+            "name": "Bottom",
+            "length": 562,
+            "width": 560,
+            "quantity": 1,
+            "material": "mel19",
+            "grain": "length",
+            "edges": {
+                "l1": "abs2"
+            }
+        },
+        {
+            "name": "Rail",
+            "length": 562,
+            "width": 100,
+            "quantity": 2,
+            "material": "mel19",
+            "grain": "length",
+            "edges": {
+                "l1": "abs04"
+            }
+        },
+        {
+            "name": "Shelf",
+            "length": 560,
+            "width": 500,
+            "quantity": 2,
+            "material": "mel19",
+            "grain": "length",
+            "edges": {
+                "l1": "abs2"
+            }
+        },
+        {
+            "name": "Door",
+            "length": 716,
+            "width": 596,
+            "quantity": 1,
+            "material": "mel19",
+            "grain": "length",
+            "edges": {
+                "l1": "abs2",
+                "l2": "abs2",
+                "w1": "abs2",
+                "w2": "abs2"
+            }
+        },
+        {
+            "name": "Back",
+            "length": 710,
+            "width": 590,
+            "quantity": 1,
+            "material": "hdf3",
+            "grain": "none"
+        },
+        {
+            "name": "Spare",
+            "length": 300,
+            "width": 200,
+            "quantity": 1,
+            "material": "mel19",
+            "enabled": false
+        }
+    ],
+    "preCut": {
+        "enabled": true,
+        "maxLength": 1500,
+        "maxWidth": 800,
+        "kerf": 2.5,
+        "tolerance": 3
+    },
+    "linearStock": [
+        {
+            "name": "Pine 44 × 44",
+            "length": 2400,
+            "quantity": 0,
+            "material": "pine44",
+            "price": 6.9
+        },
+        {
+            "name": "Pine 44 × 44 short",
+            "length": 1200,
+            "quantity": 2,
+            "material": "pine44",
+            "price": 3.9
+        }
+    ],
+    "linearParts": [
+        {
+            "name": "Leg",
+            "length": 720,
+            "quantity": 4,
+            "material": "pine44"
+        },
+        {
+            "name": "Frame rail",
+            "length": 560,
+            "quantity": 4,
+            "material": "pine44"
+        },
+        {
+            "name": "Stretcher",
+            "length": 1500,
+            "quantity": 2,
+            "material": "pine44"
+        }
+    ],
+    "barTrim": 5
+}

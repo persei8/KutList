@@ -4,10 +4,44 @@ KutList is a cut list optimizer for sheet goods, built with Qt 6, KDE Frameworks
 It distributes parts on stock sheets and creates cutting plans with little waste, offline and
 without limits on the number of calculations.
 
-**Status:** milestones M1 to M7 of the plan are implemented (input and result UI, PDF and label
-export, German translation, pre-cut of large sheets, genetic search, workshop mode, command line
-tool), plus offcut stock management and linear (1D) cutting of bars. CI builds Linux (Arch,
-Flatpak), Windows (MSYS2) and macOS. Version 0.1.0, not yet released.
+[![CI](https://github.com/persei8/KutList/actions/workflows/ci.yml/badge.svg)](https://github.com/persei8/KutList/actions/workflows/ci.yml)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
+
+It also handles linear cutting of bars and battens, edge banding, pre-cutting of large sheets with
+a hand saw, offcut stock and a workshop mode that guides you cut by cut.
+
+![Cutting plan](docs/screenshots/main.png)
+
+**Status:** version 0.1.0 is in preparation. The user interface is in English and German.
+
+## Installing
+
+Release builds will be attached to the [releases](https://github.com/persei8/KutList/releases):
+
+- **Linux:** Flatpak bundle, install with `flatpak install --user KutList-*.flatpak`
+  (needs the `org.kde.Platform` runtime from Flathub)
+- **Windows:** zip archive, unpack and start `bin/kutlist.exe`
+- **macOS (Apple Silicon):** dmg; the app is not signed, so open it the first time with
+  right-click → Open
+
+Builds of the latest commit are available as artifacts of the
+[CI runs](https://github.com/persei8/KutList/actions/workflows/ci.yml) (GitHub login needed).
+To build from source, see [Building](#building).
+
+## Getting started
+
+1. Enter your parts on the **Parts** tab (or paste them from a spreadsheet, or import a CSV file).
+2. Enter the sheets you have on **Stock Sheets**, and bars or battens on **Bar Parts** and
+   **Bar Stock**.
+3. Set the saw kerf, edge trim and goal on **Options**, then press **Optimize** (F5).
+4. Export the plan as PDF (Ctrl+P), print labels, or take the plan to the saw in workshop mode
+   (F11).
+
+An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/base-cabinet.kutlist).
+
+| Bars and offcuts | Workshop mode |
+| --- | --- |
+| ![Bars](docs/screenshots/bars.png) | ![Workshop mode](docs/screenshots/work.png) |
 
 ## Features
 
@@ -117,6 +151,8 @@ flatpak run io.github.persei8.KutList
 | `src/app/qml/` | Kirigami user interface |
 | `tests/` | QtTest unit tests and reference projects |
 | `packaging/` | Flatpak manifest |
+| `ci/` | Helper scripts for CI (KDE Frameworks build for macOS) |
+| `docs/` | Screenshots and example projects |
 
 ## Translations
 
@@ -140,6 +176,11 @@ msgmerge -U po/de/kutlist.po /tmp/kutlist.pot
 | Delete | Delete selected rows |
 | F2 or typing | Edit the current cell |
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE). Build files are BSD-3-Clause, metadata CC0-1.0.
+GPL-3.0-or-later. See [LICENSE](LICENSE). Build files are BSD-3-Clause, metadata CC0-1.0
+([REUSE](https://reuse.software) compliant).

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: CC0-1.0
+# SPDX-FileCopyrightText: 2026 KutList contributors
 # Builds the KDE Frameworks KutList needs from the KDE GitHub mirrors into a
 # prefix. Used by the macOS CI job, where no KF6 packages exist.
 # Usage: ci/build-kf.sh <prefix>
