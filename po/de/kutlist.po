@@ -1,0 +1,1574 @@
+# German translation of KutList.
+# SPDX-FileCopyrightText: 2026 KutList contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+msgid ""
+msgstr ""
+"Project-Id-Version: kutlist\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#: src/app/sheetview.cpp:104 src/app/projectcontroller.cpp:769
+#: src/render/exporters.cpp:55
+msgid "Row %1"
+msgstr "Zeile %1"
+
+#: src/app/sheetview.cpp:110 src/render/exporters.cpp:644
+msgid "Rotated"
+msgstr "Gedreht"
+
+#: src/app/sheetview.cpp:103
+msgctxt "tooltip of a part in the cutting plan"
+msgid ""
+"%1\n"
+"Finished size: %2 × %3 %4\n"
+"Cut size: %5 × %6 %4%7"
+msgstr ""
+"%1\n"
+"Fertigmaß: %2 × %3 %4\n"
+"Zuschnittmaß: %5 × %6 %4%7"
+
+#: src/app/tablemodels.cpp:216
+msgctxt "@action undo text"
+msgid "Edit %1"
+msgstr "%1 bearbeiten"
+
+#: src/app/tablemodels.cpp:257
+msgctxt "@action undo text, %1 is e.g. 'part'"
+msgid "Add %1"
+msgstr "%1 hinzufügen"
+
+#: src/app/tablemodels.cpp:268
+msgctxt "@action undo text"
+msgid "Delete rows"
+msgstr "Zeilen löschen"
+
+#: src/app/tablemodels.cpp:281
+msgctxt "@action undo text"
+msgid "Duplicate rows"
+msgstr "Zeilen duplizieren"
+
+#: src/app/tablemodels.cpp:295
+msgctxt "@action undo text"
+msgid "Swap length and width"
+msgstr "Länge und Breite tauschen"
+
+#: src/app/tablemodels.cpp:308
+msgctxt "@action undo text"
+msgid "Change %1"
+msgstr "%1 ändern"
+
+#: src/app/tablemodels.cpp:356
+msgctxt "@action undo text"
+msgid "Paste"
+msgstr "Einfügen"
+
+#: src/app/tablemodels.cpp:448
+msgctxt "@item table row"
+msgid "part"
+msgstr "Teil"
+
+#: src/app/tablemodels.cpp:487
+msgctxt "@title:column part is used"
+msgid "Use"
+msgstr "Aktiv"
+
+#: src/app/tablemodels.cpp:489 src/app/tablemodels.cpp:693
+#: src/app/tablemodels.cpp:867 src/app/tablemodels.cpp:1010
+msgctxt "@title:column"
+msgid "Name"
+msgstr "Name"
+
+#: src/app/tablemodels.cpp:491 src/app/tablemodels.cpp:695
+msgctxt "@title:column"
+msgid "Length"
+msgstr "Länge"
+
+#: src/app/tablemodels.cpp:493 src/app/tablemodels.cpp:697
+msgctxt "@title:column"
+msgid "Width"
+msgstr "Breite"
+
+#: src/app/tablemodels.cpp:495 src/app/tablemodels.cpp:699
+msgctxt "@title:column"
+msgid "Qty"
+msgstr "Anz."
+
+#: src/app/tablemodels.cpp:497 src/app/tablemodels.cpp:701
+msgctxt "@title:column"
+msgid "Material"
+msgstr "Material"
+
+#: src/app/tablemodels.cpp:499 src/app/tablemodels.cpp:703
+msgctxt "@title:column"
+msgid "Grain"
+msgstr "Maserung"
+
+#: src/app/tablemodels.cpp:501
+msgctxt "@title:column edge banding on long side 1"
+msgid "Edge L1"
+msgstr "Kante L1"
+
+#: src/app/tablemodels.cpp:503
+msgctxt "@title:column edge banding on long side 2"
+msgid "Edge L2"
+msgstr "Kante L2"
+
+#: src/app/tablemodels.cpp:505
+msgctxt "@title:column edge banding on short side 1"
+msgid "Edge W1"
+msgstr "Kante B1"
+
+#: src/app/tablemodels.cpp:507
+msgctxt "@title:column edge banding on short side 2"
+msgid "Edge W2"
+msgstr "Kante B2"
+
+#: src/app/tablemodels.cpp:509
+msgctxt "@title:column subtract edge band thickness"
+msgid "Subtract"
+msgstr "Abziehen"
+
+#: src/app/tablemodels.cpp:511
+msgctxt "@title:column size after edge band subtraction"
+msgid "Cut size"
+msgstr "Zuschnittmaß"
+
+#: src/app/tablemodels.cpp:658
+msgctxt "@item table row"
+msgid "sheet"
+msgstr "Platte"
+
+#: src/app/tablemodels.cpp:691
+msgctxt "@title:column sheet is used"
+msgid "Use"
+msgstr "Aktiv"
+
+#: src/app/tablemodels.cpp:705
+msgctxt "@title:column lower is used first"
+msgid "Priority"
+msgstr "Priorität"
+
+#: src/app/tablemodels.cpp:795
+msgctxt "default name of a new stock sheet"
+msgid "Sheet"
+msgstr "Platte"
+
+#: src/app/tablemodels.cpp:838
+msgctxt "@item table row"
+msgid "edge band"
+msgstr "Kante"
+
+#: src/app/tablemodels.cpp:869 src/app/tablemodels.cpp:1012
+msgctxt "@title:column"
+msgid "Thickness"
+msgstr "Stärke"
+
+#: src/app/tablemodels.cpp:871
+msgctxt "@title:column machining allowance"
+msgid "Allowance"
+msgstr "Zugabe"
+
+#: src/app/tablemodels.cpp:873
+msgctxt "@title:column edge band height"
+msgid "Height"
+msgstr "Höhe"
+
+#: src/app/tablemodels.cpp:875
+msgctxt "@title:column"
+msgid "Color"
+msgstr "Farbe"
+
+#: src/app/tablemodels.cpp:877
+msgctxt "@title:column"
+msgid "Price per m"
+msgstr "Preis pro m"
+
+#: src/app/tablemodels.cpp:947
+msgctxt "default name of a new edge band"
+msgid "Edge band %1"
+msgstr "Kante %1"
+
+#: src/app/tablemodels.cpp:971 src/app/tablemodels.cpp:1082
+msgctxt "name of a copied item"
+msgid "%1 (copy)"
+msgstr "%1 (Kopie)"
+
+#: src/app/tablemodels.cpp:985
+msgctxt "@item table row"
+msgid "material"
+msgstr "Material"
+
+#: src/app/tablemodels.cpp:1014
+msgctxt "@title:column"
+msgid "Price per m²"
+msgstr "Preis pro m²"
+
+#: src/app/tablemodels.cpp:1057
+msgctxt "default name of a new material"
+msgid "Material %1"
+msgstr "Material %1"
+
+#: src/app/projectcontroller.cpp:65
+msgctxt "default material"
+msgid "Chipboard 19 mm"
+msgstr "Spanplatte 19 mm"
+
+#: src/app/projectcontroller.cpp:71
+msgctxt "default edge band"
+msgid "ABS 2 mm"
+msgstr "ABS 2 mm"
+
+#: src/app/projectcontroller.cpp:77
+msgctxt "default stock sheet"
+msgid "Full sheet"
+msgstr "Ganze Platte"
+
+#: src/app/projectcontroller.cpp:120
+msgctxt "csv import: do not import this column"
+msgid "Ignore"
+msgstr "Ignorieren"
+
+#: src/app/projectcontroller.cpp:121
+msgctxt "csv import field"
+msgid "Name"
+msgstr "Name"
+
+#: src/app/projectcontroller.cpp:122
+msgctxt "csv import field"
+msgid "Length"
+msgstr "Länge"
+
+#: src/app/projectcontroller.cpp:123
+msgctxt "csv import field"
+msgid "Width"
+msgstr "Breite"
+
+#: src/app/projectcontroller.cpp:124
+msgctxt "csv import field"
+msgid "Quantity"
+msgstr "Anzahl"
+
+#: src/app/projectcontroller.cpp:125
+msgctxt "csv import field"
+msgid "Material"
+msgstr "Material"
+
+#: src/app/projectcontroller.cpp:126
+msgctxt "csv import field"
+msgid "Grain"
+msgstr "Maserung"
+
+#: src/app/projectcontroller.cpp:127
+msgctxt "csv import field"
+msgid "Edge L1"
+msgstr "Kante L1"
+
+#: src/app/projectcontroller.cpp:128
+msgctxt "csv import field"
+msgid "Edge L2"
+msgstr "Kante L2"
+
+#: src/app/projectcontroller.cpp:129
+msgctxt "csv import field"
+msgid "Edge W1"
+msgstr "Kante B1"
+
+#: src/app/projectcontroller.cpp:130
+msgctxt "csv import field"
+msgid "Edge W2"
+msgstr "Kante B2"
+
+#: src/app/projectcontroller.cpp:131
+msgctxt "csv import field"
+msgid "Use"
+msgstr "Aktiv"
+
+#: src/app/projectcontroller.cpp:234
+msgctxt "no material"
+msgid "None"
+msgstr "Keins"
+
+#: src/app/projectcontroller.cpp:236
+msgctxt "material without a name"
+msgid "(unnamed)"
+msgstr "(ohne Namen)"
+
+#: src/app/projectcontroller.cpp:243
+msgctxt "no edge banding"
+msgid "None"
+msgstr "Keine"
+
+#: src/app/projectcontroller.cpp:245
+msgctxt "edge band without a name"
+msgid "(unnamed)"
+msgstr "(ohne Namen)"
+
+#: src/app/projectcontroller.cpp:252
+msgctxt "grain direction"
+msgid "None"
+msgstr "Keine"
+
+#: src/app/projectcontroller.cpp:252
+msgctxt "grain direction"
+msgid "Along length"
+msgstr "Längs"
+
+#: src/app/projectcontroller.cpp:252
+msgctxt "grain direction"
+msgid "Along width"
+msgstr "Quer"
+
+#: src/app/projectcontroller.cpp:294
+msgctxt "name of a project that was not saved yet"
+msgid "Untitled"
+msgstr "Unbenannt"
+
+#: src/app/projectcontroller.cpp:340
+msgid "Length and width must be greater than zero."
+msgstr "Länge und Breite müssen größer als null sein."
+
+#: src/app/projectcontroller.cpp:342
+msgid "The quantity is not valid."
+msgstr "Die Anzahl ist ungültig."
+
+#: src/app/projectcontroller.cpp:344
+msgid "The edge banding is thicker than the part."
+msgstr "Die Kante ist dicker als das Teil."
+
+#: src/app/projectcontroller.cpp:346
+msgid "The material does not exist."
+msgstr "Das Material existiert nicht."
+
+#: src/app/projectcontroller.cpp:348
+msgid "The edge band does not exist."
+msgstr "Die Kante existiert nicht."
+
+#: src/app/projectcontroller.cpp:350
+msgid "The trim leaves no usable area on this sheet."
+msgstr ""
+"Der Besäumschnitt lässt auf dieser Platte keine nutzbare Fläche übrig."
+
+#: src/app/projectcontroller.cpp:442
+msgctxt "@action undo text"
+msgid "Change settings"
+msgstr "Einstellungen ändern"
+
+#: src/app/projectcontroller.cpp:516
+msgid "Could not open %1: %2"
+msgstr "%1 konnte nicht geöffnet werden: %2"
+
+#: src/app/projectcontroller.cpp:550
+msgid "Could not save %1: %2"
+msgstr "%1 konnte nicht gespeichert werden: %2"
+
+#: src/app/projectcontroller.cpp:557
+msgid "Saved %1"
+msgstr "%1 gespeichert"
+
+#: src/app/projectcontroller.cpp:724
+msgid "Optimization cancelled. Showing the best result found so far."
+msgstr ""
+"Optimierung abgebrochen. Das beste bisher gefundene Ergebnis wird angezeigt."
+
+#: src/app/projectcontroller.cpp:892
+msgid "Could not read %1: %2"
+msgstr "%1 konnte nicht gelesen werden: %2"
+
+#: src/app/projectcontroller.cpp:902
+msgid "No parts found in %1. Check the column assignment."
+msgstr "Keine Teile in %1 gefunden. Bitte die Spaltenzuordnung prüfen."
+
+#: src/app/projectcontroller.cpp:905
+msgctxt "@action undo text"
+msgid "Import CSV"
+msgstr "CSV importieren"
+
+#: src/app/projectcontroller.cpp:911
+msgid "Imported %2 parts, skipped 1 row without size."
+msgid_plural "Imported %2 parts, skipped %1 rows without size."
+msgstr[0] "%2 Teile importiert, 1 Zeile ohne Maße übersprungen."
+msgstr[1] "%2 Teile importiert, %1 Zeilen ohne Maße übersprungen."
+
+#: src/app/projectcontroller.cpp:913
+msgid "Imported 1 part."
+msgid_plural "Imported %1 parts."
+msgstr[0] "1 Teil importiert."
+msgstr[1] "%1 Teile importiert."
+
+#: src/app/projectcontroller.cpp:945 src/app/projectcontroller.cpp:961
+#: src/app/projectcontroller.cpp:975
+msgid "Exported %1"
+msgstr "%1 exportiert"
+
+#: src/app/projectcontroller.cpp:1001
+msgid "Exported %1 sheet"
+msgid_plural "Exported %1 sheets"
+msgstr[0] "%1 Platte exportiert"
+msgstr[1] "%1 Platten exportiert"
+
+#: src/app/projectcontroller.cpp:1033 src/render/exporters.cpp:379
+msgid "Sheet %1 of %2: %3"
+msgstr "Platte %1 von %2: %3"
+
+#: src/app/main.cpp:36
+msgctxt "@title application name"
+msgid "KutList"
+msgstr "KutList"
+
+#: src/app/main.cpp:38
+msgid "Cut list optimizer for sheet goods"
+msgstr "Zuschnittoptimierung für Plattenware"
+
+#: src/app/main.cpp:40
+msgid "© 2026 KutList contributors"
+msgstr "© 2026 KutList-Mitwirkende"
+
+#: src/app/main.cpp:53
+msgid "Project file to open"
+msgstr "Zu öffnende Projektdatei"
+
+#: src/render/exporters.cpp:194
+msgid "Untitled"
+msgstr "Unbenannt"
+
+#: src/render/exporters.cpp:193
+msgctxt "PDF footer: project name, date"
+msgid "%1 · %2 · KutList"
+msgstr "%1 · %2 · KutList"
+
+#: src/render/exporters.cpp:204
+msgid "Page %1"
+msgstr "Seite %1"
+
+#: src/render/exporters.cpp:232
+msgctxt "kind of cut"
+msgid "Rough cut"
+msgstr "Grobschnitt"
+
+#: src/render/exporters.cpp:235
+msgctxt "kind of cut"
+msgid "Trim"
+msgstr "Besäumen"
+
+#: src/render/exporters.cpp:238
+msgctxt "kind of cut"
+msgid "Cross cut"
+msgstr "Querschnitt"
+
+#: src/render/exporters.cpp:238
+msgctxt "kind of cut"
+msgid "Rip cut"
+msgstr "Längsschnitt"
+
+#: src/render/exporters.cpp:246 src/app/qml/WorkshopPage.qml:123
+msgid "Panel %1"
+msgstr "Platte %1"
+
+#: src/render/exporters.cpp:249
+msgctxt "distance of the cut from the reference edge"
+msgid "Fence %1 %2"
+msgstr "Anschlag %1 %2"
+
+#: src/render/exporters.cpp:251
+msgctxt "length of a cut"
+msgid "Length %1 %2"
+msgstr "Länge %1 %2"
+
+#: src/render/exporters.cpp:276 src/render/exporters.cpp:305
+#: src/render/exporters.cpp:448
+msgid "Cutting plan"
+msgstr "Zuschnittplan"
+
+#: src/render/exporters.cpp:282 src/render/exporters.cpp:475
+#: src/render/exporters.cpp:591 src/render/exporters.cpp:616
+msgid "Could not write %1."
+msgstr "%1 konnte nicht geschrieben werden."
+
+#: src/render/exporters.cpp:306
+msgid "%1 sheets · %2 parts · usage %3 % · %4 cuts · kerf %5 %6"
+msgstr ""
+"%1 Platten · %2 Teile · Ausnutzung %3 % · %4 Schnitte · Schnittbreite %5 %6"
+
+#: src/render/exporters.cpp:315
+msgid "Cut length: %1 m"
+msgstr "Schnittlänge: %1 m"
+
+#: src/render/exporters.cpp:316
+msgid "Offcuts: %1 m²"
+msgstr "Reststücke: %1 m²"
+
+#: src/render/exporters.cpp:319
+msgctxt "edge band name: length"
+msgid "%1: %2 m"
+msgstr "%1: %2 m"
+
+#: src/render/exporters.cpp:322
+msgid "Rough cuts: %1 (%2 m)"
+msgstr "Grobschnitte: %1 (%2 m)"
+
+#: src/render/exporters.cpp:325
+msgid "Material: %1"
+msgstr "Material: %1"
+
+#: src/render/exporters.cpp:327
+msgid "Edge banding: %1"
+msgstr "Kanten: %1"
+
+#: src/render/exporters.cpp:329
+msgid "Total: %1"
+msgstr "Gesamt: %1"
+
+#: src/render/exporters.cpp:340
+msgid "Not placed: %1"
+msgstr "Nicht platziert: %1"
+
+#: src/render/exporters.cpp:348
+msgctxt "column: row number"
+msgid "No."
+msgstr "Nr."
+
+#: src/render/exporters.cpp:349
+msgid "Name"
+msgstr "Name"
+
+#: src/render/exporters.cpp:350 src/render/exporters.cpp:637
+msgid "Material"
+msgstr "Material"
+
+#: src/render/exporters.cpp:351
+msgid "Qty"
+msgstr "Anz."
+
+#: src/render/exporters.cpp:352
+msgid "Finished size (%1)"
+msgstr "Fertigmaß (%1)"
+
+#: src/render/exporters.cpp:353
+msgid "Cut size (%1)"
+msgstr "Zuschnittmaß (%1)"
+
+#: src/render/exporters.cpp:354
+msgid "Grain"
+msgstr "Maserung"
+
+#: src/render/exporters.cpp:355 src/render/exporters.cpp:645
+msgid "Edge banding"
+msgstr "Kanten"
+
+#: src/render/exporters.cpp:364 src/render/exporters.cpp:638
+msgid "Length"
+msgstr "Längs"
+
+#: src/render/exporters.cpp:364 src/render/exporters.cpp:639
+msgid "Width"
+msgstr "Quer"
+
+#: src/render/exporters.cpp:381
+msgid "%1 %2 · %3 parts · usage %4 % · %5 cuts%6"
+msgstr "%1 %2 · %3 Teile · Ausnutzung %4 % · %5 Schnitte%6"
+
+#: src/render/exporters.cpp:391
+msgid "Pre-cut: %1"
+msgstr "Vorzuschnitt: %1"
+
+#: src/render/exporters.cpp:391
+msgid ""
+"Cut these rough cuts with the hand saw first, then each panel on the table "
+"saw."
+msgstr ""
+"Zuerst diese Grobschnitte mit der Handkreissäge, dann jede Teilplatte auf "
+"der Tischkreissäge."
+
+#: src/render/exporters.cpp:400 src/render/exporters.cpp:429
+#: src/render/exporters.cpp:634
+msgid "Panel"
+msgstr "Teilplatte"
+
+#: src/render/exporters.cpp:400
+msgid "Size (%1)"
+msgstr "Größe (%1)"
+
+#: src/render/exporters.cpp:400
+msgid "Parts"
+msgstr "Teile"
+
+#: src/render/exporters.cpp:423
+msgid "Cut list: %1"
+msgstr "Schnittliste: %1"
+
+#: src/render/exporters.cpp:423
+msgid ""
+"Cuts in sawing order. Fence: distance from the reference edge of the piece."
+msgstr ""
+"Schnitte in Sägereihenfolge. Anschlag: Abstand von der Bezugskante des "
+"Stücks."
+
+#: src/render/exporters.cpp:427
+msgctxt "column: cut number"
+msgid "No."
+msgstr "Nr."
+
+#: src/render/exporters.cpp:428
+msgid "Kind"
+msgstr "Art"
+
+#: src/render/exporters.cpp:430
+msgid "Fence (%1)"
+msgstr "Anschlag (%1)"
+
+#: src/render/exporters.cpp:431
+msgid "Length (%1)"
+msgstr "Länge (%1)"
+
+#: src/render/exporters.cpp:432
+msgid "Done"
+msgstr "Erledigt"
+
+#: src/render/exporters.cpp:448
+msgid "No sheets in the plan."
+msgstr "Keine Platten im Plan."
+
+#: src/render/exporters.cpp:470
+msgid "Part labels"
+msgstr "Teile-Etiketten"
+
+#: src/render/exporters.cpp:552
+msgid "Cut: %1 %2"
+msgstr "Zuschnitt: %1 %2"
+
+#: src/render/exporters.cpp:558
+msgid "Sheet %1 · %2 of %3"
+msgstr "Platte %1 · %2 von %3"
+
+#: src/render/exporters.cpp:559
+msgid "Sheet %1 · panel %2 · %3 of %4"
+msgstr "Platte %1 · Teilplatte %2 · %3 von %4"
+
+#: src/render/exporters.cpp:633
+msgid "Sheet"
+msgstr "Platte"
+
+#: src/render/exporters.cpp:635
+msgid "Part"
+msgstr "Teil"
+
+#: src/render/exporters.cpp:636
+msgid "Copy"
+msgstr "Exemplar"
+
+#: src/render/exporters.cpp:640
+msgid "Cut length"
+msgstr "Zuschnittlänge"
+
+#: src/render/exporters.cpp:641
+msgid "Cut width"
+msgstr "Zuschnittbreite"
+
+#: src/render/exporters.cpp:642
+msgid "X"
+msgstr "X"
+
+#: src/render/exporters.cpp:643
+msgid "Y"
+msgstr "Y"
+
+#: src/render/exporters.cpp:666
+msgid "yes"
+msgstr "ja"
+
+#: src/render/exporters.cpp:666
+msgid "no"
+msgstr "nein"
+
+#: src/render/exporters.cpp:682
+msgid "Could not write %1: %2"
+msgstr "%1 konnte nicht geschrieben werden: %2"
+
+#: src/cli/main.cpp:31
+msgid "Optimizes a KutList project and exports the cutting plan."
+msgstr "Optimiert ein KutList-Projekt und exportiert den Zuschnittplan."
+
+#: src/cli/main.cpp:34
+msgid "Project file (.kutlist)"
+msgstr "Projektdatei (.kutlist)"
+
+#: src/cli/main.cpp:35
+msgid "Write the cutting plan as PDF."
+msgstr "Zuschnittplan als PDF schreiben."
+
+#: src/cli/main.cpp:36
+msgid "Write part labels (A4, 3 × 8) as PDF."
+msgstr "Teile-Etiketten (A4, 3 × 8) als PDF schreiben."
+
+#: src/cli/main.cpp:37
+msgid "Add QR codes to the labels."
+msgstr "QR-Codes auf die Etiketten drucken."
+
+#: src/cli/main.cpp:38
+msgid "Write the placed parts as CSV."
+msgstr "Platzierte Teile als CSV schreiben."
+
+#: src/cli/main.cpp:39
+msgid "Write each sheet as SVG: <prefix>-<n>.svg."
+msgstr "Jede Platte als SVG schreiben: <präfix>-<n>.svg."
+
+#: src/cli/main.cpp:40
+msgid "Write each sheet as PNG: <prefix>-<n>.png."
+msgstr "Jede Platte als PNG schreiben: <präfix>-<n>.png."
+
+#: src/cli/main.cpp:41
+msgid "Time limit of the optimization in seconds."
+msgstr "Zeitlimit der Optimierung in Sekunden."
+
+#: src/cli/main.cpp:42
+msgid "Do not print the summary."
+msgstr "Keine Zusammenfassung ausgeben."
+
+#: src/cli/main.cpp:53
+msgid "Could not open the project: %1"
+msgstr "Das Projekt konnte nicht geöffnet werden: %1"
+
+#: src/cli/main.cpp:64
+msgid "Sheets: %1"
+msgstr "Platten: %1"
+
+#: src/cli/main.cpp:65
+msgid "Parts: %1 placed, %2 not placed"
+msgstr "Teile: %1 platziert, %2 nicht platziert"
+
+#: src/cli/main.cpp:66
+msgid "Usage: %1 %"
+msgstr "Ausnutzung: %1 %"
+
+#: src/cli/main.cpp:67
+msgid "Cuts: %1, %2 m"
+msgstr "Schnitte: %1, %2 m"
+
+#: src/cli/main.cpp:69
+msgid "Rough cuts: %1, %2 m"
+msgstr "Grobschnitte: %1, %2 m"
+
+#: src/cli/main.cpp:72
+msgid "Cost: %1 %2"
+msgstr "Kosten: %1 %2"
+
+#: src/cli/main.cpp:95
+msgid "QR codes are not available in this build."
+msgstr "QR-Codes sind in dieser Version nicht verfügbar."
+
+#: src/app/qml/StatisticsBar.qml:42
+msgctxt "@label statistics"
+msgid "Sheets"
+msgstr "Platten"
+
+#: src/app/qml/StatisticsBar.qml:44
+msgid "Total sheet area: %1"
+msgstr "Plattenfläche gesamt: %1"
+
+#: src/app/qml/StatisticsBar.qml:47
+msgctxt "@label statistics"
+msgid "Parts"
+msgstr "Teile"
+
+#: src/app/qml/StatisticsBar.qml:49
+msgid "Parts area: %1"
+msgstr "Teilefläche: %1"
+
+#: src/app/qml/StatisticsBar.qml:52
+msgctxt "@label statistics, share of the sheet area used by parts"
+msgid "Usage"
+msgstr "Ausnutzung"
+
+#: src/app/qml/StatisticsBar.qml:56
+msgctxt "@label statistics, reusable remaining pieces"
+msgid "Offcuts"
+msgstr "Reststücke"
+
+#: src/app/qml/StatisticsBar.qml:58
+msgid "%1 of the sheet area. Trim: %2, kerf and slivers: %3"
+msgstr "%1 der Plattenfläche. Besäumen: %2, Schnittfugen und Streifen: %3"
+
+#: src/app/qml/StatisticsBar.qml:61
+msgctxt "@label statistics"
+msgid "Cuts"
+msgstr "Schnitte"
+
+#: src/app/qml/StatisticsBar.qml:63
+msgid "Total cut length: %1"
+msgstr "Schnittlänge gesamt: %1"
+
+#: src/app/qml/StatisticsBar.qml:66
+msgctxt "@label statistics"
+msgid "Cut length"
+msgstr "Schnittlänge"
+
+#: src/app/qml/StatisticsBar.qml:71
+msgctxt "@label statistics, pre-cuts with the hand saw"
+msgid "Rough cuts"
+msgstr "Grobschnitte"
+
+#: src/app/qml/StatisticsBar.qml:73
+msgid "Rough cut length: %1. Area lost to the inaccuracy allowance: %2"
+msgstr "Grobschnittlänge: %1. Fläche für die Ungenauigkeitszugabe: %2"
+
+#: src/app/qml/StatisticsBar.qml:76
+msgctxt "@label statistics, number of different fence positions"
+msgid "Fence settings"
+msgstr "Anschlageinstellungen"
+
+#: src/app/qml/StatisticsBar.qml:78
+msgid "Number of different fence settings for the fine cuts"
+msgstr "Anzahl verschiedener Anschlageinstellungen für die Feinschnitte"
+
+#: src/app/qml/StatisticsBar.qml:82
+msgctxt "@label statistics"
+msgid "Cost"
+msgstr "Kosten"
+
+#: src/app/qml/StatisticsBar.qml:84
+msgid "Material: %1, edge banding: %2"
+msgstr "Material: %1, Kanten: %2"
+
+#: src/app/qml/StatisticsBar.qml:92
+msgid "Edge band length (finished part sizes, without overhang)"
+msgstr "Kantenlänge (Fertigmaße, ohne Überstand)"
+
+#: src/app/qml/BulkEditDialog.qml:20
+msgctxt "@title:window"
+msgid "Change 1 Row"
+msgid_plural "Change %1 Rows"
+msgstr[0] "1 Zeile ändern"
+msgstr[1] "%1 Zeilen ändern"
+
+#: src/app/qml/BulkEditDialog.qml:43
+msgctxt "@label:listbox"
+msgid "Column:"
+msgstr "Spalte:"
+
+#: src/app/qml/BulkEditDialog.qml:49
+msgctxt "@label:listbox"
+msgid "New value:"
+msgstr "Neuer Wert:"
+
+#: src/app/qml/BulkEditDialog.qml:55
+msgctxt "@label:checkbox"
+msgid "New value:"
+msgstr "Neuer Wert:"
+
+#: src/app/qml/BulkEditDialog.qml:60
+msgctxt "@label:textbox"
+msgid "New value:"
+msgstr "Neuer Wert:"
+
+#: src/app/qml/InputPage.qml:17
+msgctxt "@title:window input side of the main window"
+msgid "Input"
+msgstr "Eingabe"
+
+#: src/app/qml/InputPage.qml:29
+msgctxt "@title:tab"
+msgid "Parts"
+msgstr "Teile"
+
+#: src/app/qml/InputPage.qml:33
+msgctxt "@title:tab"
+msgid "Stock Sheets"
+msgstr "Platten"
+
+#: src/app/qml/InputPage.qml:37
+msgctxt "@title:tab"
+msgid "Edge Bands"
+msgstr "Kanten"
+
+#: src/app/qml/InputPage.qml:41
+msgctxt "@title:tab"
+msgid "Materials"
+msgstr "Materialien"
+
+#: src/app/qml/InputPage.qml:45
+msgctxt "@title:tab"
+msgid "Options"
+msgstr "Optionen"
+
+#: src/app/qml/InputPage.qml:57
+msgid "No parts yet"
+msgstr "Noch keine Teile"
+
+#: src/app/qml/InputPage.qml:58
+msgid ""
+"Add parts with the button above, paste them from a spreadsheet, or import a "
+"CSV file."
+msgstr ""
+"Teile über die Schaltfläche oben hinzufügen, aus einer Tabelle einfügen oder"
+" eine CSV-Datei importieren."
+
+#: src/app/qml/InputPage.qml:62
+msgid "No stock sheets"
+msgstr "Keine Platten"
+
+#: src/app/qml/InputPage.qml:63
+msgid "Add the raw sheets you have in stock. A quantity of ∞ means unlimited."
+msgstr "Die vorhandenen Rohplatten eintragen. Anzahl ∞ bedeutet unbegrenzt."
+
+#: src/app/qml/InputPage.qml:67
+msgid "No edge bands"
+msgstr "Keine Kanten"
+
+#: src/app/qml/InputPage.qml:68
+msgid ""
+"Edge band types with thickness and machining allowance. Parts reference them"
+" per side."
+msgstr ""
+"Kantentypen mit Stärke und Bearbeitungszugabe. Teile verweisen je Seite "
+"darauf."
+
+#: src/app/qml/InputPage.qml:72
+msgid "No materials"
+msgstr "Keine Materialien"
+
+#: src/app/qml/InputPage.qml:73
+msgid "Parts are only placed on sheets of the same material."
+msgstr "Teile werden nur auf Platten aus demselben Material gelegt."
+
+#: src/app/qml/CsvImportDialog.qml:19
+msgctxt "@title:window"
+msgid "Import Parts from CSV"
+msgstr "Teile aus CSV importieren"
+
+#: src/app/qml/CsvImportDialog.qml:26
+msgctxt "@action:button"
+msgid "Import"
+msgstr "Importieren"
+
+#: src/app/qml/CsvImportDialog.qml:62
+msgctxt "@label:listbox"
+msgid "Separator:"
+msgstr "Trennzeichen:"
+
+#: src/app/qml/CsvImportDialog.qml:66
+msgctxt "csv separator"
+msgid "Detect"
+msgstr "Erkennen"
+
+#: src/app/qml/CsvImportDialog.qml:66
+msgctxt "csv separator"
+msgid "Semicolon"
+msgstr "Semikolon"
+
+#: src/app/qml/CsvImportDialog.qml:66
+msgctxt "csv separator"
+msgid "Comma"
+msgstr "Komma"
+
+#: src/app/qml/CsvImportDialog.qml:66
+msgctxt "csv separator"
+msgid "Tab"
+msgstr "Tabulator"
+
+#: src/app/qml/CsvImportDialog.qml:66
+msgctxt "csv separator"
+msgid "Pipe"
+msgstr "Senkrechter Strich"
+
+#: src/app/qml/CsvImportDialog.qml:71
+msgctxt "@option:check"
+msgid "First row is a header"
+msgstr "Erste Zeile ist Überschrift"
+
+#: src/app/qml/CsvImportDialog.qml:77
+msgid "1 row"
+msgid_plural "%1 rows"
+msgstr[0] "1 Zeile"
+msgstr[1] "%1 Zeilen"
+
+#: src/app/qml/CsvImportDialog.qml:85
+msgid ""
+"Assign a field to each column. Length and width are required and use the "
+"project unit (%1). Unknown materials and edge bands are created by name."
+msgstr ""
+"Jeder Spalte ein Feld zuordnen. Länge und Breite sind Pflicht und verwenden "
+"die Projekteinheit (%1). Unbekannte Materialien und Kanten werden nach Namen"
+" angelegt."
+
+#: src/app/qml/WorkshopPage.qml:21
+msgctxt "@title"
+msgid "Workshop Mode"
+msgstr "Werkstattmodus"
+
+#: src/app/qml/WorkshopPage.qml:51
+msgctxt "@action:button"
+msgid "Previous Cut"
+msgstr "Vorheriger Schnitt"
+
+#: src/app/qml/WorkshopPage.qml:57
+msgctxt "@action:button"
+msgid "Next Cut"
+msgstr "Nächster Schnitt"
+
+#: src/app/qml/WorkshopPage.qml:63
+msgctxt "@action:button"
+msgid "Close"
+msgstr "Schließen"
+
+#: src/app/qml/WorkshopPage.qml:95
+msgid "No cuts in the plan."
+msgstr "Keine Schnitte im Plan."
+
+#: src/app/qml/WorkshopPage.qml:111
+msgctxt "@info %1 current cut, %2 all cuts"
+msgid "Cut %1 of %2"
+msgstr "Schnitt %1 von %2"
+
+#: src/app/qml/WorkshopPage.qml:131
+msgctxt "@label distance of the cut from the reference edge"
+msgid "Fence"
+msgstr "Anschlag"
+
+#: src/app/qml/WorkshopPage.qml:142
+msgctxt "@label length of the cut"
+msgid "Length"
+msgstr "Länge"
+
+#: src/app/qml/WorkshopPage.qml:163
+msgid "Space: next cut · Backspace: previous · Esc: close"
+msgstr "Leertaste: nächster Schnitt · Rücktaste: vorheriger · Esc: schließen"
+
+#: src/app/qml/EditableTable.qml:121
+msgid "Pasted 1 row"
+msgid_plural "Pasted %1 rows"
+msgstr[0] "1 Zeile eingefügt"
+msgstr[1] "%1 Zeilen eingefügt"
+
+#: src/app/qml/EditableTable.qml:127
+msgctxt "@action:button %1 is e.g. part"
+msgid "Add %1"
+msgstr "%1 hinzufügen"
+
+#: src/app/qml/EditableTable.qml:133
+msgctxt "@action:button"
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+#: src/app/qml/EditableTable.qml:140
+msgctxt "@action:button"
+msgid "Swap Length and Width"
+msgstr "Länge und Breite tauschen"
+
+#: src/app/qml/EditableTable.qml:149
+msgctxt "@action:button"
+msgid "Change Selected…"
+msgstr "Auswahl ändern …"
+
+#: src/app/qml/EditableTable.qml:159
+msgctxt "@action:button"
+msgid "Copy"
+msgstr "Kopieren"
+
+#: src/app/qml/EditableTable.qml:167
+msgctxt "@action:button"
+msgid "Paste"
+msgstr "Einfügen"
+
+#: src/app/qml/EditableTable.qml:174
+msgctxt "@action:button"
+msgid "Delete Rows"
+msgstr "Zeilen löschen"
+
+#: src/app/qml/Main.qml:86
+msgctxt "@action"
+msgid "New"
+msgstr "Neu"
+
+#: src/app/qml/Main.qml:93
+msgctxt "@action"
+msgid "Open…"
+msgstr "Öffnen …"
+
+#: src/app/qml/Main.qml:100
+msgctxt "@action"
+msgid "Save"
+msgstr "Speichern"
+
+#: src/app/qml/Main.qml:107
+msgctxt "@action"
+msgid "Save As…"
+msgstr "Speichern unter …"
+
+#: src/app/qml/Main.qml:117
+msgctxt "@action"
+msgid "Import Parts from CSV…"
+msgstr "Teile aus CSV importieren …"
+
+#: src/app/qml/Main.qml:123
+msgctxt "@action %1 is an action"
+msgid "Undo: %1"
+msgstr "Rückgängig: %1"
+
+#: src/app/qml/Main.qml:123
+msgctxt "@action"
+msgid "Undo"
+msgstr "Rückgängig"
+
+#: src/app/qml/Main.qml:131
+msgctxt "@action %1 is an action"
+msgid "Redo: %1"
+msgstr "Wiederherstellen: %1"
+
+#: src/app/qml/Main.qml:131
+msgctxt "@action"
+msgid "Redo"
+msgstr "Wiederherstellen"
+
+#: src/app/qml/Main.qml:139
+msgctxt "@action"
+msgid "Optimize"
+msgstr "Optimieren"
+
+#: src/app/qml/Main.qml:148
+msgctxt "@action:inmenu"
+msgid "Cutting Plan as PDF…"
+msgstr "Zuschnittplan als PDF …"
+
+#: src/app/qml/Main.qml:156
+msgctxt "@action:inmenu"
+msgid "Part Labels as PDF…"
+msgstr "Teile-Etiketten als PDF …"
+
+#: src/app/qml/Main.qml:163
+msgctxt "@action:inmenu"
+msgid "Part Labels with QR Codes as PDF…"
+msgstr "Teile-Etiketten mit QR-Codes als PDF …"
+
+#: src/app/qml/Main.qml:171
+msgctxt "@action:inmenu"
+msgid "Parts List as CSV…"
+msgstr "Teileliste als CSV …"
+
+#: src/app/qml/Main.qml:178
+msgctxt "@action:inmenu"
+msgid "Sheets as SVG or PNG…"
+msgstr "Platten als SVG oder PNG …"
+
+#: src/app/qml/Main.qml:185
+msgctxt "@action:inmenu"
+msgid "Export"
+msgstr "Exportieren"
+
+#: src/app/qml/Main.qml:192
+msgctxt "@action"
+msgid "Workshop Mode"
+msgstr "Werkstattmodus"
+
+#: src/app/qml/Main.qml:203
+msgctxt "@action:inmenu"
+msgid "Open Recent"
+msgstr "Zuletzt geöffnet"
+
+#: src/app/qml/Main.qml:222
+msgctxt "@action:inmenu"
+msgid "About KutList"
+msgstr "Über KutList"
+
+#: src/app/qml/Main.qml:228
+msgctxt "@action:inmenu"
+msgid "Quit"
+msgstr "Beenden"
+
+#: src/app/qml/Main.qml:296
+msgctxt "@title:window"
+msgid "Open Project"
+msgstr "Projekt öffnen"
+
+#: src/app/qml/Main.qml:297 src/app/qml/Main.qml:307
+msgid "KutList projects (*.kutlist)"
+msgstr "KutList-Projekte (*.kutlist)"
+
+#: src/app/qml/Main.qml:297 src/app/qml/Main.qml:320
+msgid "All files (*)"
+msgstr "Alle Dateien (*)"
+
+#: src/app/qml/Main.qml:304
+msgctxt "@title:window"
+msgid "Save Project"
+msgstr "Projekt speichern"
+
+#: src/app/qml/Main.qml:319
+msgctxt "@title:window"
+msgid "Import Parts"
+msgstr "Teile importieren"
+
+#: src/app/qml/Main.qml:320
+msgid "CSV and text files (*.csv *.tsv *.txt)"
+msgstr "CSV- und Textdateien (*.csv *.tsv *.txt)"
+
+#: src/app/qml/Main.qml:356
+msgctxt "@title:window"
+msgid "Export"
+msgstr "Exportieren"
+
+#: src/app/qml/Main.qml:361
+msgid "CSV files (*.csv)"
+msgstr "CSV-Dateien (*.csv)"
+
+#: src/app/qml/Main.qml:363
+msgid "SVG images (*.svg)"
+msgstr "SVG-Bilder (*.svg)"
+
+#: src/app/qml/Main.qml:363
+msgid "PNG images (*.png)"
+msgstr "PNG-Bilder (*.png)"
+
+#: src/app/qml/Main.qml:365
+msgid "PDF documents (*.pdf)"
+msgstr "PDF-Dokumente (*.pdf)"
+
+#: src/app/qml/Main.qml:391
+msgctxt "@title:window"
+msgid "Save Changes?"
+msgstr "Änderungen speichern?"
+
+#: src/app/qml/Main.qml:392
+msgid "The project has unsaved changes. Do you want to save them?"
+msgstr ""
+"Das Projekt hat ungespeicherte Änderungen. Sollen sie gespeichert werden?"
+
+#: src/app/qml/OptionsView.qml:40
+msgctxt "@title:group"
+msgid "Project"
+msgstr "Projekt"
+
+#: src/app/qml/OptionsView.qml:44
+msgctxt "@label:textbox"
+msgid "Name"
+msgstr "Name"
+
+#: src/app/qml/OptionsView.qml:50
+msgctxt "@label:listbox"
+msgid "Unit"
+msgstr "Einheit"
+
+#: src/app/qml/OptionsView.qml:51
+msgctxt "unit"
+msgid "Millimetres (mm)"
+msgstr "Millimeter (mm)"
+
+#: src/app/qml/OptionsView.qml:51
+msgctxt "unit"
+msgid "Centimetres (cm)"
+msgstr "Zentimeter (cm)"
+
+#: src/app/qml/OptionsView.qml:51
+msgctxt "unit"
+msgid "Inches (in)"
+msgstr "Zoll (in)"
+
+#: src/app/qml/OptionsView.qml:58
+msgctxt "@title:group"
+msgid "Saw"
+msgstr "Säge"
+
+#: src/app/qml/OptionsView.qml:63
+msgctxt "@label:textbox width of the saw cut"
+msgid "Kerf (blade width)"
+msgstr "Schnittbreite (Sägeblatt)"
+
+#: src/app/qml/OptionsView.qml:68
+msgctxt "@label:textbox"
+msgid "Trim, top edge"
+msgstr "Besäumen, obere Kante"
+
+#: src/app/qml/OptionsView.qml:72
+msgctxt "@label:textbox"
+msgid "Trim, bottom edge"
+msgstr "Besäumen, untere Kante"
+
+#: src/app/qml/OptionsView.qml:76
+msgctxt "@label:textbox"
+msgid "Trim, left edge"
+msgstr "Besäumen, linke Kante"
+
+#: src/app/qml/OptionsView.qml:80
+msgctxt "@label:textbox"
+msgid "Trim, right edge"
+msgstr "Besäumen, rechte Kante"
+
+#: src/app/qml/OptionsView.qml:85
+msgctxt "@title:group"
+msgid "Pre-cut"
+msgstr "Vorzuschnitt"
+
+#: src/app/qml/OptionsView.qml:90
+msgctxt "@option:check"
+msgid "Pre-cut large sheets"
+msgstr "Große Platten vorschneiden"
+
+#: src/app/qml/OptionsView.qml:91
+msgid ""
+"Pieces larger than the table saw can handle are first divided with rough "
+"cuts, for example with a circular hand saw."
+msgstr ""
+"Stücke, die größer sind als die Tischkreissäge verarbeiten kann, werden "
+"zuerst mit Grobschnitten geteilt, z. B. mit der Handkreissäge."
+
+#: src/app/qml/OptionsView.qml:99
+msgctxt "@label:textbox"
+msgid "Largest piece on the table saw, length"
+msgstr "Größtes Stück auf der Tischkreissäge, Länge"
+
+#: src/app/qml/OptionsView.qml:104
+msgctxt "@label:textbox"
+msgid "Largest piece on the table saw, width"
+msgstr "Größtes Stück auf der Tischkreissäge, Breite"
+
+#: src/app/qml/OptionsView.qml:109
+msgctxt "@label:textbox"
+msgid "Kerf of the hand saw"
+msgstr "Schnittbreite der Handkreissäge"
+
+#: src/app/qml/OptionsView.qml:114
+msgctxt "@label:textbox"
+msgid "Inaccuracy of a rough cut"
+msgstr "Ungenauigkeit eines Grobschnitts"
+
+#: src/app/qml/OptionsView.qml:118
+msgid ""
+"Each rough cut takes %1 %2: the hand saw kerf plus the inaccuracy on both "
+"sides. The panels are then trimmed and cut on the table saw."
+msgstr ""
+"Jeder Grobschnitt kostet %1 %2: Schnittbreite der Handkreissäge plus "
+"Ungenauigkeit auf beiden Seiten. Die Teilplatten werden danach auf der "
+"Tischkreissäge besäumt und zugeschnitten."
+
+#: src/app/qml/OptionsView.qml:123
+msgctxt "@title:group"
+msgid "Costs"
+msgstr "Kosten"
+
+#: src/app/qml/OptionsView.qml:127
+msgctxt "@label:textbox"
+msgid "Currency"
+msgstr "Währung"
+
+#: src/app/qml/OptionsView.qml:132
+msgid ""
+"Enter prices in the Materials (per m²) and Edge Bands (per m) tables. Used "
+"sheets are charged in full."
+msgstr ""
+"Preise in den Tabellen Materialien (pro m²) und Kanten (pro m) eintragen. "
+"Angebrochene Platten werden voll berechnet."
+
+#: src/app/qml/OptionsView.qml:137
+msgctxt "@title:group"
+msgid "Edge Banding"
+msgstr "Kanten"
+
+#: src/app/qml/OptionsView.qml:141
+msgctxt "@option:check"
+msgid "Subtract edge band thickness"
+msgstr "Kantenstärke abziehen"
+
+#: src/app/qml/OptionsView.qml:142
+msgid ""
+"Parts are cut smaller by the band thickness, so that the finished size is "
+"right. Can be switched off per part."
+msgstr ""
+"Teile werden um die Kantenstärke kleiner zugeschnitten, damit das Fertigmaß "
+"stimmt. Pro Teil abschaltbar."
+
+#: src/app/qml/OptionsView.qml:149
+msgctxt "@label:textbox"
+msgid "Default machining allowance for new edge bands"
+msgstr "Standard-Bearbeitungszugabe für neue Kanten"
+
+#: src/app/qml/OptionsView.qml:152
+msgid ""
+"The allowance is added on every banded side, for example to trim the band "
+"flush. Each edge band type has its own value."
+msgstr ""
+"Die Zugabe kommt auf jede bekantete Seite, z. B. zum bündig Fräsen. Jeder "
+"Kantentyp hat einen eigenen Wert."
+
+#: src/app/qml/OptionsView.qml:157
+msgctxt "@title:group"
+msgid "Optimization"
+msgstr "Optimierung"
+
+#: src/app/qml/OptionsView.qml:161
+msgctxt "@label:listbox"
+msgid "Goal"
+msgstr "Ziel"
+
+#: src/app/qml/OptionsView.qml:162
+msgctxt "optimization goal"
+msgid "Least waste"
+msgstr "Wenig Verschnitt"
+
+#: src/app/qml/OptionsView.qml:162
+msgctxt "optimization goal"
+msgid "Fewest cuts"
+msgstr "Wenig Schnitte"
+
+#: src/app/qml/OptionsView.qml:162
+msgctxt "optimization goal"
+msgid "Fewest fence changes"
+msgstr "Wenig Anschlagwechsel"
+
+#: src/app/qml/OptionsView.qml:168
+msgctxt "@label:listbox"
+msgid "First cut"
+msgstr "Erster Schnitt"
+
+#: src/app/qml/OptionsView.qml:169
+msgctxt "first cut direction"
+msgid "Automatic"
+msgstr "Automatisch"
+
+#: src/app/qml/OptionsView.qml:169
+msgctxt "first cut direction"
+msgid "Along the sheet length (rip)"
+msgstr "Entlang der Plattenlänge (längs)"
+
+#: src/app/qml/OptionsView.qml:169
+msgctxt "first cut direction"
+msgid "Across the sheet (cross cut)"
+msgstr "Quer zur Platte"
+
+#: src/app/qml/OptionsView.qml:175
+msgctxt "@option:check"
+msgid "Consider material"
+msgstr "Material beachten"
+
+#: src/app/qml/OptionsView.qml:176
+msgid "Place parts only on sheets of the same material."
+msgstr "Teile nur auf Platten aus demselben Material legen."
+
+#: src/app/qml/OptionsView.qml:181
+msgctxt "@option:check"
+msgid "Consider grain direction"
+msgstr "Maserung beachten"
+
+#: src/app/qml/OptionsView.qml:182
+msgid "Parts with grain are not rotated against the grain of the sheet."
+msgstr ""
+"Teile mit Maserung werden nicht gegen die Maserung der Platte gedreht."
+
+#: src/app/qml/OptionsView.qml:187
+msgctxt "@option:check"
+msgid "Use only one sheet size per material"
+msgstr "Nur eine Plattengröße pro Material verwenden"
+
+#: src/app/qml/OptionsView.qml:193
+msgctxt "@label:spinbox"
+msgid "Time limit (seconds)"
+msgstr "Zeitlimit (Sekunden)"
+
+#: src/app/qml/OptionsView.qml:200
+msgctxt "@label:spinbox"
+msgid "Random attempts"
+msgstr "Zufallsversuche"
+
+#: src/app/qml/OptionsView.qml:208
+msgctxt "@label:spinbox"
+msgid "Improvement rounds (genetic search)"
+msgstr "Verbesserungsrunden (genetische Suche)"
+
+#: src/app/qml/OptionsView.qml:217
+msgctxt "@option:check"
+msgid "Optimize automatically after changes"
+msgstr "Nach Änderungen automatisch optimieren"
+
+#: src/app/qml/ResultPage.qml:18
+msgctxt "@title:window result side of the main window"
+msgid "Cutting Plan"
+msgstr "Zuschnittplan"
+
+#: src/app/qml/ResultPage.qml:21
+msgctxt "@action:button"
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: src/app/qml/ResultPage.qml:27
+msgctxt "@action:button"
+msgid "Zoom In"
+msgstr "Vergrößern"
+
+#: src/app/qml/ResultPage.qml:35
+msgctxt "@action:button"
+msgid "Zoom Out"
+msgstr "Verkleinern"
+
+#: src/app/qml/ResultPage.qml:43
+msgctxt "@action:button"
+msgid "Show Cut Order"
+msgstr "Schnittreihenfolge anzeigen"
+
+#: src/app/qml/ResultPage.qml:68
+msgid "The input has changed since the last optimization."
+msgstr "Die Eingabe hat sich seit der letzten Optimierung geändert."
+
+#: src/app/qml/ResultPage.qml:79
+msgctxt "%1 count, %2 name, %3 size"
+msgid "%1 × %2 (%3)"
+msgstr "%1 × %2 (%3)"
+
+#: src/app/qml/ResultPage.qml:79
+msgctxt "%1 name, %2 size"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+#: src/app/qml/ResultPage.qml:80
+msgid "1 part could not be placed: %2"
+msgid_plural "%1 parts could not be placed: %2"
+msgstr[0] "1 Teil konnte nicht platziert werden: %2"
+msgstr[1] "%1 Teile konnten nicht platziert werden: %2"
+
+#: src/app/qml/ResultPage.qml:89
+msgid ""
+"1 part is larger than the table saw limit and has to be cut with the hand "
+"saw."
+msgid_plural ""
+"%1 parts are larger than the table saw limit and have to be cut with the "
+"hand saw."
+msgstr[0] ""
+"1 Teil ist größer als die Grenze der Tischkreissäge und muss mit der "
+"Handkreissäge geschnitten werden."
+msgstr[1] ""
+"%1 Teile sind größer als die Grenze der Tischkreissäge und müssen mit der "
+"Handkreissäge geschnitten werden."
+
+#: src/app/qml/ResultPage.qml:119
+msgid "Optimizing…"
+msgstr "Optimiere …"
+
+#: src/app/qml/ResultPage.qml:119
+msgid "No cutting plan yet"
+msgstr "Noch kein Zuschnittplan"
+
+#: src/app/qml/ResultPage.qml:120
+msgid "Enter parts and stock sheets, then press Optimize."
+msgstr "Teile und Platten eingeben, dann auf Optimieren klicken."
+
+#: src/app/qml/ResultPage.qml:139
+msgctxt "@title %1 number, %2 sheet name"
+msgid "Sheet %1: %2"
+msgstr "Platte %1: %2"
+
+#: src/app/qml/ResultPage.qml:150
+msgid "1 part"
+msgid_plural "%1 parts"
+msgstr[0] "1 Teil"
+msgstr[1] "%1 Teile"
+
+#: src/app/qml/ResultPage.qml:151
+msgid "1 cut"
+msgid_plural "%1 cuts"
+msgstr[0] "1 Schnitt"
+msgstr[1] "%1 Schnitte"
+
+#: src/app/qml/ResultPage.qml:152
+msgctxt "usage percentage"
+msgid "%1 % used"
+msgstr "%1 % genutzt"

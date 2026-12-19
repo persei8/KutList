@@ -9,6 +9,7 @@
 #include <QDate>
 #include <QFontMetricsF>
 #include <QImage>
+#include <QLocale>
 #include <QPainter>
 #include <QPdfWriter>
 #include <QSaveFile>
@@ -80,7 +81,7 @@ QString edgesText(const Project &p, const Part &part)
 
 QString money(const Project &p, double v)
 {
-    return QStringLiteral("%1 %2").arg(QString::number(v, 'f', 2), p.currency);
+    return QStringLiteral("%1 %2").arg(QLocale().toString(v, 'f', 2), p.currency);
 }
 
 /// Simple table writer with page breaks and a repeated header row.
@@ -306,20 +307,20 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
                             i18n("%1 sheets · %2 parts · usage %3 % · %4 cuts · kerf %5 %6",
                                  st.sheetCount,
                                  st.partCount,
-                                 QString::number(st.usage() * 100.0, 'f', 1),
+                                 QLocale().toString(st.usage() * 100.0, 'f', 1),
                                  st.cutCount,
                                  formatLength(project.kerf, project.unit),
                                  unit));
         painter.setFont(pdfFont(9));
         QStringList facts;
-        facts << i18n("Cut length: %1 m", QString::number(double(st.cutLength) / 1e4, 'f', 2));
-        facts << i18n("Offcuts: %1 m²", QString::number(double(st.offcutArea) / 1e8, 'f', 3));
+        facts << i18n("Cut length: %1 m", QLocale().toString(double(st.cutLength) / 1e4, 'f', 2));
+        facts << i18n("Offcuts: %1 m²", QLocale().toString(double(st.offcutArea) / 1e8, 'f', 3));
         for (const auto &[id, length] : st.edgeBandLength) {
             const EdgeBand *b = project.edgeBand(id);
-            facts << i18nc("edge band name: length", "%1: %2 m", b ? b->name : id, QString::number(double(length) / 1e4, 'f', 2));
+            facts << i18nc("edge band name: length", "%1: %2 m", b ? b->name : id, QLocale().toString(double(length) / 1e4, 'f', 2));
         }
         if (st.roughCutCount > 0) {
-            facts << i18n("Rough cuts: %1 (%2 m)", st.roughCutCount, QString::number(double(st.roughCutLength) / 1e4, 'f', 2));
+            facts << i18n("Rough cuts: %1 (%2 m)", st.roughCutCount, QLocale().toString(double(st.roughCutLength) / 1e4, 'f', 2));
         }
         if (st.hasCost) {
             facts << i18n("Material: %1", money(project, st.materialCost));
@@ -382,7 +383,7 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
                                       sizeText(project, layout.length, layout.width),
                                       unit,
                                       layout.placements.size(),
-                                      QString::number(layout.usage() * 100.0, 'f', 1),
+                                      QLocale().toString(layout.usage() * 100.0, 'f', 1),
                                       layout.cuts.size(),
                                       material.isEmpty() ? QString() : QStringLiteral(" · ") + material);
 

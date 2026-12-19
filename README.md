@@ -4,8 +4,9 @@ KutList is a cut list optimizer for sheet goods, built with Qt 6, KDE Frameworks
 It distributes parts on stock sheets and creates cutting plans with little waste, offline and
 without limits on the number of calculations.
 
-**Status:** early development (milestones M1 to M4 of the plan: scaffold, core library, input UI,
-result UI). PDF export, translations and the first Flatpak release are next.
+**Status:** milestones M1 to M7 of the plan are implemented (input and result UI, PDF and label
+export, German translation, pre-cut of large sheets, genetic search, workshop mode, command line
+tool). Version 0.1.0, not yet released.
 
 ## Features
 
@@ -20,14 +21,28 @@ result UI). PDF export, translations and the first Flatpak release are next.
   - grain direction of parts and sheets
   - materials (parts go only on sheets of the same material)
   - stock quantities, unlimited stock and sheet priorities (use offcuts first)
-  - goal: least waste or fewest cuts, optional direction of the first cut
+  - goal: least waste, fewest cuts or fewest fence changes; optional direction of the first cut
+- Pre-cut for large sheets: pieces larger than the table saw limit are first divided with rough
+  cuts (hand saw). A rough cut takes the hand saw kerf plus its inaccuracy on both sides
+  (defaults: limit 1500 × 800 mm, kerf 2.5 mm, inaccuracy 3 mm, so 8.5 mm per rough cut). The cut
+  list has two phases: rough cuts, then per panel (A, B, …) the clean-up and fine cuts.
 - Edge banding per part side (L1, L2 along the length, W1, W2 along the width)
   - each edge band type has a thickness and a machining allowance
   - optional subtraction of the band thickness (project setting, can be switched off per part):
     `cut length = length − (t(W1) − a(W1)) − (t(W2) − a(W2))`, width analogous with L1 and L2.
     Example: 600 × 400 with a 2 mm band and 1 mm allowance on both long sides is cut at 600 × 398.
-- Cutting plan per sheet with labels, offcut sizes, edge bands and optional cut order
-- Statistics: sheets, usage, offcut area, number and length of cuts, edge band length per type
+- Cutting plan per sheet: dimensions along the part edges, overall sheet dimensions, grain lines,
+  edge bands, offcut sizes, rough cuts and panels, optional cut order
+- Statistics: sheets, usage, offcut area, number and length of cuts, rough cuts, fence settings,
+  edge band length per type, cost (prices per m² for materials and per m for edge bands)
+- Workshop mode (F11): full screen, one cut per step with fence setting and length in large type;
+  Space for the next cut, Backspace for the previous one
+- Export: PDF cutting plan (summary with parts list, pre-cut page, sheet pages, numbered cut lists),
+  part labels on A4 (3 × 8, 70 × 37 mm, with edge diagram and optional QR code), CSV parts list
+  with positions, SVG and PNG per sheet
+- Command line tool: `kutlist-cli project.kutlist --pdf plan.pdf --labels labels.pdf --qr --csv parts.csv --svg sheet --png sheet`
+  (exit code 2 if parts could not be placed)
+- English user interface with German translation
 - Optimization runs in the background with progress and cancel; optional automatic re-run
 - Project files in JSON (`.kutlist`) with a format version for later migrations
 
@@ -36,20 +51,22 @@ result UI). PDF export, translations and the first Flatpak release are next.
 The core library (`src/core`, Qt Core only) runs many fast constructive packing runs with a
 guillotine packer after Jukka Jylänki, "A Thousand Ways to Pack the Bin": different part orders
 (area, longest side, perimeter, length, width and seeded random orders), fit heuristics and split
-rules. A local search then swaps parts in the order of the best run. Every run uses a fixed seed,
-so results are reproducible. The cut sequence follows from the guillotine tree.
+rules. A local search then swaps parts in the order of the best run, and a genetic search combines
+the orders of the best runs (order crossover with a random swap). Every run uses a fixed seed, so
+results are reproducible and independent of the number of threads. The cut sequence follows from the guillotine tree.
 
 ## Building
 
 Requirements: CMake 3.22, a C++20 compiler, Qt ≥ 6.7 (Core, Gui, Qml, Quick, QuickControls2,
-Widgets, Concurrent, Test), KDE Frameworks ≥ 6.16 (Extra CMake Modules, Kirigami, KI18n,
-KCoreAddons, KConfig, optional KCrash and KIconThemes) and Kirigami Addons.
+Widgets, Concurrent, Svg, Test), KDE Frameworks ≥ 6.16 (Extra CMake Modules, Kirigami, KI18n,
+KCoreAddons, KConfig, optional KCrash, KIconThemes and Prison for QR codes), Kirigami Addons and
+gettext (for the translations).
 
 On Arch Linux:
 
 ```sh
-sudo pacman -S cmake ninja extra-cmake-modules qt6-declarative kirigami kirigami-addons \
-    ki18n kconfig kcoreaddons kcrash kiconthemes
+sudo pacman -S cmake ninja extra-cmake-modules qt6-declarative qt6-svg kirigami kirigami-addons \
+    ki18n kconfig kcoreaddons kcrash kiconthemes prison gettext
 ```
 
 On KDE neon or Fedora install the corresponding `-dev`/`-devel` packages.
@@ -79,16 +96,30 @@ flatpak run io.github.persei8.KutList
 | Path | Content |
 | --- | --- |
 | `src/core/` | `kutlistcore` library: data model, units, JSON I/O, optimizer, CSV import |
-| `src/app/` | C++ adapters (controller, table models, plan renderer) and the application |
+| `src/render/` | `kutlistrender` library: plan renderer and exporters (PDF, labels, CSV, SVG, PNG) |
+| `src/app/` | C++ adapters (controller, table models, sheet view) and the application |
+| `src/cli/` | `kutlist-cli` command line tool |
+| `po/` | Translations (`po/de/kutlist.po`) |
 | `src/app/qml/` | Kirigami user interface |
 | `tests/` | QtTest unit tests and reference projects |
 | `packaging/` | Flatpak manifest |
+
+## Translations
+
+Strings are extracted with `Messages.sh` (KDE convention). To update the German translation:
+
+```sh
+XGETTEXT="xgettext --from-code=UTF-8 -C --kde -ci18n -ki18n:1 -ki18nc:1c,2 -ki18np:1,2 -ki18ncp:1c,2,3" podir=/tmp bash Messages.sh
+msgmerge -U po/de/kutlist.po /tmp/kutlist.pot
+```
 
 ## Keyboard shortcuts
 
 | Key | Action |
 | --- | --- |
 | F5 | Optimize |
+| F11 | Workshop mode |
+| Ctrl+P | Export the cutting plan as PDF |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
 | Ctrl+C / Ctrl+V | Copy / paste cells |
 | Ctrl+D | Duplicate selected rows |

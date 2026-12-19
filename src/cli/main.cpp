@@ -12,6 +12,7 @@
 
 #include <QCommandLineParser>
 #include <QGuiApplication>
+#include <QLocale>
 #include <QTextStream>
 
 using namespace KutList;
@@ -63,16 +64,16 @@ int main(int argc, char *argv[])
     if (!parser.isSet(quietOpt)) {
         out << i18n("Sheets: %1", st.sheetCount) << Qt::endl;
         out << i18n("Parts: %1 placed, %2 not placed", st.partCount, st.unplacedCount) << Qt::endl;
-        out << i18n("Usage: %1 %", QString::number(st.usage() * 100.0, 'f', 1)) << Qt::endl;
-        out << i18n("Cuts: %1, %2 m", st.cutCount, QString::number(double(st.cutLength) / 1e4, 'f', 2)) << Qt::endl;
+        out << i18n("Usage: %1 %", QLocale().toString(st.usage() * 100.0, 'f', 1)) << Qt::endl;
+        out << i18n("Cuts: %1, %2 m", st.cutCount, QLocale().toString(double(st.cutLength) / 1e4, 'f', 2)) << Qt::endl;
         if (st.roughCutCount > 0) {
-            out << i18n("Rough cuts: %1, %2 m", st.roughCutCount, QString::number(double(st.roughCutLength) / 1e4, 'f', 2)) << Qt::endl;
+            out << i18n("Rough cuts: %1, %2 m", st.roughCutCount, QLocale().toString(double(st.roughCutLength) / 1e4, 'f', 2)) << Qt::endl;
         }
         if (st.hasCost) {
-            out << i18n("Cost: %1 %2", QString::number(st.materialCost + st.edgeBandCost, 'f', 2), project.currency) << Qt::endl;
+            out << i18n("Cost: %1 %2", QLocale().toString(st.materialCost + st.edgeBandCost, 'f', 2), project.currency) << Qt::endl;
         }
         for (size_t i = 0; i < solution.sheets.size(); ++i) {
-            out << QStringLiteral("  %1. %2: %3 %").arg(i + 1).arg(Export::sheetTitle(project, solution.sheets[i]), QString::number(solution.sheets[i].usage() * 100.0, 'f', 1))
+            out << QStringLiteral("  %1. %2: %3 %").arg(i + 1).arg(Export::sheetTitle(project, solution.sheets[i]), QLocale().toString(solution.sheets[i].usage() * 100.0, 'f', 1))
                 << Qt::endl;
         }
     }

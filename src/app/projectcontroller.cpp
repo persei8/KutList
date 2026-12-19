@@ -787,7 +787,7 @@ QVariantMap ProjectController::statistics() const
         return QStringLiteral("%1 %2").arg(KutList::formatArea(a, p.unit), areaUnit);
     };
     auto percent = [&](Area a) {
-        return st.sheetArea > 0 ? QString::number(100.0 * double(a) / double(st.sheetArea), 'f', 1) + QStringLiteral(" %") : QString();
+        return st.sheetArea > 0 ? QLocale().toString(100.0 * double(a) / double(st.sheetArea), 'f', 1) + QStringLiteral(" %") : QString();
     };
     m[QStringLiteral("sheets")] = st.sheetCount;
     m[QStringLiteral("parts")] = st.partCount;

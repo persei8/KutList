@@ -14,7 +14,11 @@
             <li>Parts and stock sheets in editable tables with copy and paste from spreadsheets</li>
             <li>Guillotine cuts with saw kerf, edge trim, grain direction and materials</li>
             <li>Edge banding per side, with optional subtraction of the band thickness and a machining allowance</li>
-            <li>Cutting plans with statistics on waste, cuts and edge band length</li>
+            <li>Cutting plans with dimensions along the part edges, grain lines and statistics on waste, cuts, edge band length and cost</li>
+            <li>Pre-cutting of large sheets with a hand saw when they do not fit on the table saw</li>
+            <li>Optimization goals: least waste, fewest cuts or fewest fence changes</li>
+            <li>Workshop mode that shows one cut at a time in large type</li>
+            <li>Export as PDF (plan, cut lists, labels with QR codes), CSV, SVG and PNG, and a command line tool</li>
         </ul>
     </description>
     <launchable type="desktop-id">io.github.persei8.KutList.desktop</launchable>
@@ -24,11 +28,31 @@
         <name>KutList contributors</name>
     </developer>
     <content_rating type="oars-1.1"/>
+    <categories>
+        <category>Graphics</category>
+        <category>Engineering</category>
+    </categories>
+    <branding>
+        <color type="primary" scheme_preference="light">#e8dcc4</color>
+        <color type="primary" scheme_preference="dark">#5c4a2e</color>
+    </branding>
+    <requires>
+        <display_length compare="ge">768</display_length>
+    </requires>
+    <supports>
+        <control>pointing</control>
+        <control>keyboard</control>
+    </supports>
     <provides>
         <binary>kutlist</binary>
+        <binary>kutlist-cli</binary>
         <mediatype>application/x-kutlist</mediatype>
     </provides>
     <releases>
-        <release version="0.1.0" date="2026-12-19" type="development"/>
+        <release version="0.1.0" date="2026-12-19" type="development">
+            <description>
+                <p>First release: tables, guillotine optimizer, pre-cut, PDF and label export, workshop mode, German translation.</p>
+            </description>
+        </release>
     </releases>
 </component>
