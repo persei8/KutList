@@ -41,8 +41,83 @@ QColor LayoutRenderer::materialColor(const QString &materialId, int partIndex)
     return QColor::fromHsl(int(h), 120, std::min(lightness, 235));
 }
 
-void LayoutRenderer::paint(QPainter *painter, const QRectF &target, const Style &style) const
+QRectF LayoutRenderer::sheetArea(const QRectF &target, const Style &style)
 {
+    if (!style.showSheetDimensions) {
+        return target;
+    }
+    const qreal m = style.fontPixelSize * 2.2;
+    return target.adjusted(0, 0, -m, -m);
+}
+
+namespace
+{
+/// Font size for labels inside a rectangle of the given screen size, so that
+/// small parts still get readable (but smaller) dimensions.
+qreal labelFontSize(const QRectF &r, qreal preferred)
+{
+    return std::clamp(std::min(r.width(), r.height()) / 2.6, 6.0, preferred);
+}
+
+/// Draws the horizontal extent along the top edge and the vertical extent,
+/// rotated, along the left edge, inside rectangle r (screen coordinates).
+/// Returns the remaining inner area for further text.
+QRectF drawEdgeDimensions(QPainter *painter, const QRectF &r, const QString &horizontal, const QString &vertical, qreal inset)
+{
+    const QFontMetricsF fm(painter->font());
+    const qreal h = fm.height();
+    QRectF inner = r.adjusted(inset, inset, -inset, -inset);
+    const bool showH = fm.horizontalAdvance(horizontal) + 4 <= inner.width() && inner.height() >= h * 1.1;
+    const bool showV = fm.horizontalAdvance(vertical) + 4 <= inner.height() - (showH ? h : 0) && inner.width() >= h * 1.1;
+    if (showH) {
+        painter->drawText(QRectF(inner.left() + (showV ? h : 0), inner.top(), inner.width() - (showV ? h : 0), h), Qt::AlignHCenter | Qt::AlignTop, horizontal);
+    }
+    if (!showV && showH && fm.horizontalAdvance(horizontal + vertical) + 24 <= inner.width()) {
+        // Thin strip: the vertical extent does not fit rotated, put it upright at the left.
+        painter->drawText(QRectF(inner.left(), inner.top(), inner.width(), h), Qt::AlignLeft | Qt::AlignTop, vertical);
+    }
+    if (showV) {
+        const qreal top = inner.top() + (showH ? h : 0);
+        const qreal len = inner.bottom() - top;
+        painter->save();
+        // After rotating by -90 degrees the text runs upwards and its "down" points right.
+        painter->translate(inner.left(), top + len / 2.0);
+        painter->rotate(-90);
+        painter->drawText(QRectF(-len / 2.0, 0, len, h), Qt::AlignHCenter | Qt::AlignTop, vertical);
+        painter->restore();
+    }
+    return inner.adjusted(showV ? h : 0, showH ? h : 0, 0, 0);
+}
+
+/// Dimension line with end ticks from a to b (screen coordinates), label centred beside it.
+void drawDimensionLine(QPainter *painter, QPointF a, QPointF b, const QString &text, bool vertical)
+{
+    const QFontMetricsF fm(painter->font());
+    const qreal tick = fm.height() * 0.35;
+    painter->drawLine(a, b);
+    if (vertical) {
+        painter->drawLine(a + QPointF(-tick, 0), a + QPointF(tick, 0));
+        painter->drawLine(b + QPointF(-tick, 0), b + QPointF(tick, 0));
+        const qreal len = std::abs(b.y() - a.y());
+        painter->save();
+        painter->translate(a.x() + 2, (a.y() + b.y()) / 2.0);
+        painter->rotate(-90);
+        const QRectF textRect(-len / 2.0, 0, len, fm.height());
+        painter->fillRect(QRectF(-fm.horizontalAdvance(text) / 2.0 - 2, 0, fm.horizontalAdvance(text) + 4, fm.height()), painter->background());
+        painter->drawText(textRect, Qt::AlignHCenter | Qt::AlignTop, text);
+        painter->restore();
+    } else {
+        painter->drawLine(a + QPointF(0, -tick), a + QPointF(0, tick));
+        painter->drawLine(b + QPointF(0, -tick), b + QPointF(0, tick));
+        const QRectF textRect(std::min(a.x(), b.x()), a.y() - fm.height() - 1, std::abs(b.x() - a.x()), fm.height());
+        painter->drawText(textRect.translated(0, fm.height() + 2), Qt::AlignHCenter | Qt::AlignTop, text);
+    }
+}
+} // namespace
+
+void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const Style &style) const
+{
+    const QRectF target = sheetArea(fullTarget, style);
     const QTransform t = transform(target);
     if (t.isIdentity()) {
         return;
@@ -71,10 +146,15 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &target, const Style 
         painter->fillRect(r, style.sheet);
         QBrush hatch(style.sheet.darker(140), Qt::BDiagPattern);
         painter->fillRect(r, hatch);
-        if (style.showOffcutSizes && r.width() > fm.horizontalAdvance(QStringLiteral("0000 × 0000")) && r.height() > fm.height() * 1.5) {
-            painter->setPen(style.text);
-            const QString text = QStringLiteral("%1 × %2").arg(formatLength(o.w, m_project.unit), formatLength(o.h, m_project.unit));
-            painter->drawText(r, Qt::AlignCenter, text);
+        if (style.showOffcutSizes) {
+            QColor c = style.text;
+            c.setAlphaF(0.6);
+            painter->setPen(c);
+            QFont f = font;
+            f.setPixelSize(int(labelFontSize(r, style.fontPixelSize * 0.9)));
+            painter->setFont(f);
+            drawEdgeDimensions(painter, r, formatLength(o.w, m_project.unit), formatLength(o.h, m_project.unit), 2);
+            painter->setFont(font);
         }
     }
 
@@ -128,14 +208,25 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &target, const Style 
         }
 
         if (style.showLabels && part) {
+            // Dimensions along the edges they measure: the extent along x at the
+            // top, the extent along y at the left. This matches what is measured
+            // at the saw and avoids mixing up length and width.
+            QFont f = font;
+            f.setPixelSize(int(labelFontSize(r, style.fontPixelSize)));
+            painter->setFont(f);
             painter->setPen(style.text);
+            const qreal inset = 2 + (part->edges[0].isEmpty() && part->edges[1].isEmpty() && part->edges[2].isEmpty() && part->edges[3].isEmpty()
+                                         ? 0
+                                         : std::clamp(std::min(r.width(), r.height()) * 0.06, 2.0, 4.0));
+            const QRectF inner = drawEdgeDimensions(painter, r, formatLength(pl.rect.w, m_project.unit), formatLength(pl.rect.h, m_project.unit), inset);
+
+            // Name in the middle, in a muted colour, rotated for tall parts.
             const QString name = part->name.isEmpty() ? QStringLiteral("#%1").arg(pl.partIndex + 1) : part->name;
-            const Length lenAlongX = pl.rect.w;
-            const Length lenAlongY = pl.rect.h;
-            const QString size = QStringLiteral("%1 × %2").arg(formatLength(pl.rotated ? lenAlongY : lenAlongX, m_project.unit),
-                                                               formatLength(pl.rotated ? lenAlongX : lenAlongY, m_project.unit));
-            const QRectF inner = r.adjusted(3, 2, -3, -2);
-            const bool vertical = r.height() > r.width() * 1.6 && fm.horizontalAdvance(size) > r.width();
+            const QFontMetricsF nfm(f);
+            QColor muted = style.text;
+            muted.setAlphaF(0.55);
+            painter->setPen(muted);
+            const bool vertical = inner.height() > inner.width() && nfm.horizontalAdvance(name) > inner.width();
             painter->save();
             QRectF textRect = inner;
             if (vertical) {
@@ -143,15 +234,11 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &target, const Style 
                 painter->rotate(-90);
                 textRect = QRectF(-inner.height() / 2, -inner.width() / 2, inner.height(), inner.width());
             }
-            const bool twoLines = textRect.height() >= fm.height() * 2.1;
-            if (twoLines) {
-                painter->drawText(textRect, Qt::AlignCenter, fm.elidedText(name, Qt::ElideRight, textRect.width()) + QLatin1Char('\n') + size);
-            } else if (textRect.height() >= fm.height() * 0.9) {
-                const QString one = fm.horizontalAdvance(name + QStringLiteral("  ") + size) <= textRect.width() ? name + QStringLiteral("  ") + size
-                                                                                                               : fm.elidedText(name, Qt::ElideRight, textRect.width());
-                painter->drawText(textRect, Qt::AlignCenter, one);
+            if (textRect.height() >= nfm.height() * 0.9 && textRect.width() >= nfm.horizontalAdvance(QStringLiteral("M…"))) {
+                painter->drawText(textRect, Qt::AlignCenter, nfm.elidedText(name, Qt::ElideRight, textRect.width()));
             }
             painter->restore();
+            painter->setFont(font);
         }
     }
 
@@ -169,12 +256,22 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &target, const Style 
     painter->setPen(QPen(style.text, 1));
     painter->setBrush(Qt::NoBrush);
     painter->drawRect(sheetRect.adjusted(0.5, 0.5, -0.5, -0.5));
+
+    if (style.showSheetDimensions) {
+        painter->setPen(QPen(style.dimension, 1));
+        painter->setBackground(style.background);
+        const qreal gap = style.fontPixelSize * 0.5;
+        drawDimensionLine(painter, QPointF(sheetRect.left(), sheetRect.bottom() + gap), QPointF(sheetRect.right(), sheetRect.bottom() + gap),
+                          formatLength(m_layout.length, m_project.unit), false);
+        drawDimensionLine(painter, QPointF(sheetRect.right() + gap, sheetRect.bottom()), QPointF(sheetRect.right() + gap, sheetRect.top()),
+                          formatLength(m_layout.width, m_project.unit), true);
+    }
     painter->restore();
 }
 
-int LayoutRenderer::placementAt(const QRectF &target, const QPointF &point) const
+int LayoutRenderer::placementAt(const QRectF &target, const QPointF &point, const Style &style) const
 {
-    const QTransform t = transform(target);
+    const QTransform t = transform(sheetArea(target, style));
     bool invertible = false;
     const QTransform inv = t.inverted(&invertible);
     if (!invertible) {

@@ -24,14 +24,21 @@ public:
         QColor trim = QColor(0xb0, 0xa8, 0x98);
         QColor highlight = QColor(0x3d, 0xae, 0xe9);
         QColor edgeBand = QColor(0x23, 0x26, 0x29);
+        QColor dimension = QColor(0xc0, 0x39, 0x2b);
         bool showLabels = true;
         bool showOffcutSizes = true;
         bool showCutNumbers = false;
+        /// Overall sheet dimensions drawn outside the sheet (bottom and right).
+        bool showSheetDimensions = true;
         int highlightedPart = -1;
         qreal fontPixelSize = 11;
     };
 
     LayoutRenderer(const KutList::Project &project, const KutList::SheetLayout &layout);
+
+    /// Area of the target that the sheet itself is drawn into, leaving room
+    /// for the overall dimensions.
+    static QRectF sheetArea(const QRectF &target, const Style &style);
 
     /// Transform from sheet coordinates (tenths of mm, y up) to the target rectangle.
     QTransform transform(const QRectF &target) const;
@@ -39,7 +46,7 @@ public:
     void paint(QPainter *painter, const QRectF &target, const Style &style) const;
 
     /// Index of the placement at a point in target coordinates, or -1.
-    int placementAt(const QRectF &target, const QPointF &point) const;
+    int placementAt(const QRectF &target, const QPointF &point, const Style &style) const;
 
     /// Fill colour for a material, stable across runs.
     static QColor materialColor(const QString &materialId, int partIndex);

@@ -85,7 +85,7 @@ void SheetView::hoverMoveEvent(QHoverEvent *event)
     const SheetLayout &layout = s->sheets[m_sheetIndex];
     const Project &p = m_controller->solutionProject();
     LayoutRenderer renderer(p, layout);
-    const int idx = renderer.placementAt(boundingRect().adjusted(1, 1, -1, -1), event->position());
+    const int idx = renderer.placementAt(boundingRect().adjusted(1, 1, -1, -1), event->position(), LayoutRenderer::Style());
     const int partIndex = idx >= 0 ? layout.placements[idx].partIndex : -1;
     if (partIndex == m_hoveredPart) {
         return;
