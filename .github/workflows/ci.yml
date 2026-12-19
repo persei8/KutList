@@ -7,6 +7,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Replace the AppImage of this existing release (e.g. v0.1.0), empty = no upload'
+        required: false
+        default: ''
 
 jobs:
   lint:
@@ -154,6 +159,8 @@ jobs:
     name: AppImage
     # Ubuntu 22.04 (glibc 2.35), so that the AppImage runs on older distributions too.
     runs-on: ubuntu-22.04
+    permissions:
+      contents: write
     env:
       CC: gcc-12
       CXX: g++-12
@@ -201,6 +208,15 @@ jobs:
         with:
           name: kutlist-appimage
           path: KutList-*.AppImage
+      - name: Replace the AppImage of an existing release
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          ver="${TAG#v}"
+          [ -f "KutList-$ver-x86_64.AppImage" ] || { echo "No AppImage for version $ver"; exit 1; }
+          gh release upload "$TAG" "KutList-$ver-x86_64.AppImage" --clobber --repo "$GITHUB_REPOSITORY"
 
   release:
     name: Release (tags v*)

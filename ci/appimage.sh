@@ -26,6 +26,7 @@ done
 export PATH=$TOOLS:$PATH
 # No FUSE on CI runners and in containers.
 export APPIMAGE_EXTRACT_AND_RUN=1
+QT_PLUGINS=$("$QMAKE" -query QT_INSTALL_PLUGINS)
 
 rm -rf "$APPDIR"
 DESTDIR="$APPDIR" cmake --install "$BUILD"
@@ -64,7 +65,6 @@ export QML_SOURCES_PATHS=$PWD/src/app/qml
 export QML_MODULES_PATHS=$APPDIR/usr/qml
 export EXTRA_QT_MODULES="svg;waylandclient"
 # Wayland platform plugins: their names differ between Qt versions.
-QT_PLUGINS=$("$QMAKE" -query QT_INSTALL_PLUGINS)
 wayland=()
 for p in libqwayland.so libqwayland-generic.so libqwayland-egl.so; do
     [ -f "$QT_PLUGINS/platforms/$p" ] && wayland+=("$p")
@@ -75,10 +75,19 @@ export LD_LIBRARY_PATH="$KF/lib:$KF/lib64:$KF/lib/x86_64-linux-gnu:$("$QMAKE" -q
 export LDAI_OUTPUT="KutList-$VERSION-$ARCH.AppImage"
 export LINUXDEPLOY_OUTPUT_VERSION=$VERSION
 
+# Wayland buffer integrations (wayland-egl etc.): the Qt plugin of linuxdeploy
+# leaves them out, without them Qt Quick cannot create an OpenGL context on Wayland.
+for dir in wayland-graphics-integration-client wayland-decoration-client wayland-shell-integration; do
+    if [ -d "$QT_PLUGINS/$dir" ]; then
+        mkdir -p "$APPDIR/usr/plugins/$dir"
+        cp -a "$QT_PLUGINS/$dir/." "$APPDIR/usr/plugins/$dir/"
+    fi
+done
+
 qml_plugins=()
 while IFS= read -r -d '' so; do
     qml_plugins+=(--deploy-deps-only "$so")
-done < <(find "$APPDIR/usr/qml" -name '*.so' -print0)
+done < <(find "$APPDIR/usr/qml" "$APPDIR/usr/plugins" -name '*.so' -print0)
 
 linuxdeploy-$ARCH.AppImage --appdir "$APPDIR" \
     --executable "$APPDIR/usr/bin/kutlist" \
