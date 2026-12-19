@@ -6,9 +6,7 @@
 > Check the cutting plans before you cut expensive material, and please report problems in the
 > [issue tracker](https://github.com/persei8/KutList/issues).
 
-KutList is a cut list optimizer for sheet goods, built with Qt 6, KDE Frameworks 6 and Kirigami.
-It distributes parts on stock sheets and creates cutting plans with little waste, offline and
-without limits on the number of calculations.
+KutList optimizes cutting layouts for both sheet material (guillotine cuts) and linear stock such as bars and battens. It takes into account saw kerf, edge trim, grain direction, material and thickness, stock quantities with priorities, and edge banding with optional thickness compensation. For large sheets it can plan rough pre-cuts with a hand saw first. You can optimize for least waste, fewest cuts or fewest fence changes. Data entry works in spreadsheet-style tables, with copy and paste to and from LibreOffice, CSV import and full undo/redo. The output includes dimensioned cutting plans with statistics and costs, PDF plans, part labels with QR codes, and CSV, SVG and PNG exports. There is also a full-screen workshop mode, offcut stock management and a command-line tool.
 
 [![CI](https://github.com/persei8/KutList/actions/workflows/ci.yml/badge.svg)](https://github.com/persei8/KutList/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
