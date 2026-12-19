@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 KutList contributors
+
+#pragma once
+
+#include "kutlistcore_export.h"
+#include "units.h"
+
+#include <QString>
+
+#include <map>
+#include <vector>
+
+namespace KutList
+{
+
+/// Axis-aligned rectangle on a sheet. x runs along the sheet length,
+/// y along the sheet width. The origin is the bottom left corner.
+struct Rect {
+    Length x = 0;
+    Length y = 0;
+    Length w = 0;
+    Length h = 0;
+
+    Area area() const
+    {
+        return w * h;
+    }
+    bool isEmpty() const
+    {
+        return w <= 0 || h <= 0;
+    }
+    bool contains(const Rect &o) const
+    {
+        return o.x >= x && o.y >= y && o.x + o.w <= x + w && o.y + o.h <= y + h;
+    }
+    bool intersects(const Rect &o) const
+    {
+        return o.x < x + w && x < o.x + o.w && o.y < y + h && y < o.y + o.h;
+    }
+    bool operator==(const Rect &) const = default;
+};
+
+/// One part instance placed on a sheet.
+struct Placement {
+    int partIndex = -1; ///< index into Project::parts
+    int instance = 0; ///< 0-based copy number of that part
+    Rect rect; ///< cut size as placed
+    bool rotated = false; ///< true if the part length runs along the sheet width
+};
+
+/// A single guillotine cut. Cuts are stored in sawing order.
+struct Cut {
+    Length x = 0; ///< start point
+    Length y = 0;
+    Length length = 0;
+    bool vertical = false; ///< true: cut runs along y (constant x); false: along x (constant y)
+    int level = 0; ///< depth in the cut tree; 0 = trim and first cuts
+    bool trim = false; ///< edge trim cut
+};
+
+struct SheetLayout {
+    int stockIndex = -1; ///< index into Project::sheets
+    Length length = 0; ///< full sheet size
+    Length width = 0;
+    Rect usable; ///< sheet area inside the trims
+    std::vector<Placement> placements;
+    std::vector<Cut> cuts;
+    std::vector<Rect> offcuts; ///< remaining free rectangles
+
+    Area partsArea() const;
+    Area offcutArea() const;
+    Length cutLength() const;
+    /// Ratio of parts area to sheet area, 0..1.
+    double usage() const;
+};
+
+struct UnplacedPart {
+    int partIndex = -1;
+    int count = 0;
+};
+
+struct Statistics {
+    int sheetCount = 0;
+    int partCount = 0; ///< placed part instances
+    int unplacedCount = 0; ///< part instances that could not be placed
+    Area sheetArea = 0; ///< total area of used sheets
+    Area partsArea = 0;
+    Area offcutArea = 0;
+    Area trimArea = 0;
+    Area kerfArea = 0; ///< everything else: saw kerf and slivers
+    int cutCount = 0;
+    Length cutLength = 0;
+    std::map<QString, Length> edgeBandLength; ///< finished edge length per edge band id
+    double usage() const
+    {
+        return sheetArea > 0 ? double(partsArea) / double(sheetArea) : 0.0;
+    }
+};
+
+struct Solution {
+    std::vector<SheetLayout> sheets;
+    std::vector<UnplacedPart> unplaced;
+    Statistics stats;
+    bool cancelled = false;
+    int runs = 0; ///< number of packing runs evaluated
+
+    bool isEmpty() const
+    {
+        return sheets.empty() && unplaced.empty();
+    }
+};
+
+} // namespace KutList

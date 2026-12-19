@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 KutList contributors
+
+#include "project.h"
+
+#include <QUuid>
+
+namespace KutList
+{
+
+QString grainToString(Grain g)
+{
+    switch (g) {
+    case Grain::None:
+        return QStringLiteral("none");
+    case Grain::Length:
+        return QStringLiteral("length");
+    case Grain::Width:
+        return QStringLiteral("width");
+    }
+    return QStringLiteral("none");
+}
+
+Grain grainFromString(const QString &s)
+{
+    const QString l = s.trimmed().toLower();
+    if (l == QLatin1String("length") || l == QLatin1String("horizontal") || l == QLatin1String("h")) {
+        return Grain::Length;
+    }
+    if (l == QLatin1String("width") || l == QLatin1String("vertical") || l == QLatin1String("v")) {
+        return Grain::Width;
+    }
+    return Grain::None;
+}
+
+QString objectiveToString(Objective o)
+{
+    return o == Objective::MinimizeCuts ? QStringLiteral("minCuts") : QStringLiteral("minWaste");
+}
+
+Objective objectiveFromString(const QString &s)
+{
+    return s == QLatin1String("minCuts") ? Objective::MinimizeCuts : Objective::MinimizeWaste;
+}
+
+QString firstCutToString(FirstCut f)
+{
+    switch (f) {
+    case FirstCut::Auto:
+        return QStringLiteral("auto");
+    case FirstCut::AlongLength:
+        return QStringLiteral("alongLength");
+    case FirstCut::AlongWidth:
+        return QStringLiteral("alongWidth");
+    }
+    return QStringLiteral("auto");
+}
+
+FirstCut firstCutFromString(const QString &s)
+{
+    if (s == QLatin1String("alongLength")) {
+        return FirstCut::AlongLength;
+    }
+    if (s == QLatin1String("alongWidth")) {
+        return FirstCut::AlongWidth;
+    }
+    return FirstCut::Auto;
+}
+
+const Material *Project::material(const QString &id) const
+{
+    if (id.isEmpty()) {
+        return nullptr;
+    }
+    for (const auto &m : materials) {
+        if (m.id == id) {
+            return &m;
+        }
+    }
+    return nullptr;
+}
+
+const EdgeBand *Project::edgeBand(const QString &id) const
+{
+    if (id.isEmpty()) {
+        return nullptr;
+    }
+    for (const auto &e : edgeBands) {
+        if (e.id == id) {
+            return &e;
+        }
+    }
+    return nullptr;
+}
+
+QString Project::newId()
+{
+    return QUuid::createUuid().toString(QUuid::WithoutBraces).left(8);
+}
+
+CutSize cutSize(const Part &part, const Project &project)
+{
+    const bool subtract = project.subtractEdgeThickness && part.subtractEdges;
+    auto delta = [&](int edge) -> Length {
+        const EdgeBand *band = project.edgeBand(part.edges[edge]);
+        if (!band) {
+            return 0;
+        }
+        // Positive delta enlarges the part.
+        return (subtract ? -band->thickness : 0) + band->allowance;
+    };
+    CutSize s;
+    s.length = part.length + delta(EdgeW1) + delta(EdgeW2);
+    s.width = part.width + delta(EdgeL1) + delta(EdgeL2);
+    return s;
+}
+
+Problem validatePart(const Part &part, const Project &project)
+{
+    if (part.length <= 0 || part.width <= 0) {
+        return Problem::NonPositiveSize;
+    }
+    if (part.quantity < 1) {
+        return Problem::InvalidQuantity;
+    }
+    const CutSize cs = cutSize(part, project);
+    if (cs.length <= 0 || cs.width <= 0) {
+        return Problem::EdgeBandTooThick;
+    }
+    if (!part.materialId.isEmpty() && !project.material(part.materialId)) {
+        return Problem::UnknownMaterial;
+    }
+    for (const auto &e : part.edges) {
+        if (!e.isEmpty() && !project.edgeBand(e)) {
+            return Problem::UnknownEdgeBand;
+        }
+    }
+    return Problem::None;
+}
+
+Problem validateSheet(const StockSheet &sheet, const Project &project)
+{
+    if (sheet.length <= 0 || sheet.width <= 0) {
+        return Problem::NonPositiveSize;
+    }
+    if (sheet.quantity < 0) {
+        return Problem::InvalidQuantity;
+    }
+    if (sheet.length - project.trim.left - project.trim.right <= 0 || sheet.width - project.trim.top - project.trim.bottom <= 0) {
+        return Problem::TrimTooLarge;
+    }
+    if (!sheet.materialId.isEmpty() && !project.material(sheet.materialId)) {
+        return Problem::UnknownMaterial;
+    }
+    return Problem::None;
+}
+
+} // namespace KutList

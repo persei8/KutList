@@ -1,0 +1,818 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 KutList contributors
+
+#include "optimizer.h"
+
+#include <QHash>
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <climits>
+#include <limits>
+#include <map>
+#include <mutex>
+#include <optional>
+#include <random>
+#include <thread>
+
+namespace KutList
+{
+
+namespace
+{
+
+enum class Fit {
+    BestArea,
+    BestShortSide,
+    BestLongSide,
+};
+constexpr std::array<Fit, 3> kFits = {Fit::BestArea, Fit::BestShortSide, Fit::BestLongSide};
+
+enum class Split {
+    ShorterLeftover,
+    LongerLeftover,
+    MinimizeArea,
+    MaximizeArea,
+};
+constexpr std::array<Split, 4> kSplits = {Split::ShorterLeftover, Split::LongerLeftover, Split::MinimizeArea, Split::MaximizeArea};
+
+enum class SortKey {
+    Area,
+    LongestSide,
+    Perimeter,
+    Length,
+    Width,
+};
+constexpr std::array<SortKey, 5> kSortKeys = {SortKey::Area, SortKey::LongestSide, SortKey::Perimeter, SortKey::Length, SortKey::Width};
+
+/// One part instance to place, in cut size.
+struct Item {
+    int partIndex = -1;
+    int instance = 0;
+    Length l = 0;
+    Length w = 0;
+    Grain grain = Grain::None;
+};
+
+/// Node of the guillotine cut tree. A node is either a free leaf, a part
+/// leaf (placement >= 0) or an inner node that was cut into two children.
+struct Node {
+    Rect r;
+    int depth = 0;
+    int cut = 0; ///< 0 = none, 1 = horizontal (constant y), 2 = vertical (constant x)
+    Length pos = 0;
+    std::array<int, 2> child = {-1, -1};
+    int placement = -1;
+
+    bool isFreeLeaf() const
+    {
+        return cut == 0 && placement < 0;
+    }
+};
+
+struct PackedSheet {
+    int stockPos = -1; ///< index into Group::stock
+    std::vector<Node> nodes;
+    std::vector<Placement> placements;
+};
+
+struct Group {
+    std::vector<Item> items;
+    std::vector<int> stock; ///< indices into Project::sheets
+};
+
+struct RunConfig {
+    std::vector<int> order; ///< indices into Group::items
+    Fit fit = Fit::BestArea;
+    Split split = Split::ShorterLeftover;
+    int singleStock = -1; ///< position in Group::stock, or -1
+};
+
+using Score = std::array<qint64, 6>;
+
+struct RunResult {
+    std::vector<PackedSheet> sheets;
+    std::vector<int> unplaced; ///< indices into Group::items
+    Score score{};
+};
+
+class Packer
+{
+public:
+    Packer(const Project &project, const Group &group)
+        : m_project(project)
+        , m_group(group)
+    {
+    }
+
+    RunResult run(const RunConfig &cfg) const
+    {
+        RunResult res;
+        std::vector<int> remaining(m_group.stock.size());
+        for (size_t i = 0; i < m_group.stock.size(); ++i) {
+            const int q = m_project.sheets[m_group.stock[i]].quantity;
+            remaining[i] = q <= 0 ? INT_MAX : q;
+        }
+
+        for (int idx : cfg.order) {
+            const Item &item = m_group.items[idx];
+            Candidate best;
+            for (size_t s = 0; s < res.sheets.size(); ++s) {
+                findInSheet(res.sheets[s], int(s), item, cfg.fit, best);
+            }
+            if (best.sheet < 0) {
+                const int stockPos = chooseStock(item, remaining, cfg.singleStock);
+                if (stockPos < 0) {
+                    res.unplaced.push_back(idx);
+                    continue;
+                }
+                --remaining[stockPos];
+                res.sheets.push_back(newSheet(stockPos));
+                findInSheet(res.sheets.back(), int(res.sheets.size()) - 1, item, cfg.fit, best);
+                Q_ASSERT(best.sheet >= 0);
+                if (best.sheet < 0) {
+                    res.unplaced.push_back(idx);
+                    continue;
+                }
+            }
+            place(res.sheets[best.sheet], best.node, item, best.rotated, cfg.split);
+        }
+        res.score = score(res);
+        return res;
+    }
+
+    /// Usable rectangle of a stock sheet.
+    Rect usable(int stockIndex) const
+    {
+        const StockSheet &s = m_project.sheets[stockIndex];
+        const Trim &t = m_project.trim;
+        return Rect{t.left, t.bottom, s.length - t.left - t.right, s.width - t.bottom - t.top};
+    }
+
+    static Area itemArea(const Item &it)
+    {
+        return it.l * it.w;
+    }
+
+private:
+    struct Candidate {
+        int sheet = -1;
+        int node = -1;
+        bool rotated = false;
+        std::array<Length, 2> score = {std::numeric_limits<Length>::max(), std::numeric_limits<Length>::max()};
+    };
+
+    /// Allowed orientations of an item on a sheet. Returns count and values.
+    int orientations(const Item &item, int stockIndex, std::array<bool, 2> &out) const
+    {
+        const Grain sg = m_project.sheets[stockIndex].grain;
+        if (m_project.options.considerGrain && item.grain != Grain::None && sg != Grain::None) {
+            // Not rotated: the part's grain keeps its direction relative to the sheet axes.
+            out[0] = item.grain != sg;
+            return 1;
+        }
+        out[0] = false;
+        if (item.l == item.w) {
+            return 1;
+        }
+        out[1] = true;
+        return 2;
+    }
+
+    void findInSheet(const PackedSheet &sheet, int sheetIdx, const Item &item, Fit fit, Candidate &best) const
+    {
+        const int stockIndex = m_group.stock[sheet.stockPos];
+        std::array<bool, 2> rots{};
+        const int nRot = orientations(item, stockIndex, rots);
+        for (size_t n = 0; n < sheet.nodes.size(); ++n) {
+            const Node &node = sheet.nodes[n];
+            if (!node.isFreeLeaf()) {
+                continue;
+            }
+            for (int r = 0; r < nRot; ++r) {
+                const Length pw = rots[r] ? item.w : item.l;
+                const Length ph = rots[r] ? item.l : item.w;
+                if (pw > node.r.w || ph > node.r.h) {
+                    continue;
+                }
+                const Length lw = node.r.w - pw;
+                const Length lh = node.r.h - ph;
+                std::array<Length, 2> sc{};
+                switch (fit) {
+                case Fit::BestArea:
+                    sc = {node.r.area() - pw * ph, std::min(lw, lh)};
+                    break;
+                case Fit::BestShortSide:
+                    sc = {std::min(lw, lh), std::max(lw, lh)};
+                    break;
+                case Fit::BestLongSide:
+                    sc = {std::max(lw, lh), std::min(lw, lh)};
+                    break;
+                }
+                if (sc < best.score) {
+                    best.score = sc;
+                    best.sheet = sheetIdx;
+                    best.node = int(n);
+                    best.rotated = rots[r];
+                }
+            }
+        }
+    }
+
+    int chooseStock(const Item &item, const std::vector<int> &remaining, int singleStock) const
+    {
+        int bestPos = -1;
+        int bestPriority = INT_MAX;
+        Area bestArea = std::numeric_limits<Area>::max();
+        for (size_t i = 0; i < m_group.stock.size(); ++i) {
+            if (remaining[i] <= 0 || (singleStock >= 0 && int(i) != singleStock)) {
+                continue;
+            }
+            const int stockIndex = m_group.stock[i];
+            const Rect u = usable(stockIndex);
+            std::array<bool, 2> rots{};
+            const int nRot = orientations(item, stockIndex, rots);
+            bool fits = false;
+            for (int r = 0; r < nRot; ++r) {
+                const Length pw = rots[r] ? item.w : item.l;
+                const Length ph = rots[r] ? item.l : item.w;
+                fits = fits || (pw <= u.w && ph <= u.h);
+            }
+            if (!fits) {
+                continue;
+            }
+            const int prio = m_project.sheets[stockIndex].priority;
+            if (prio < bestPriority || (prio == bestPriority && u.area() < bestArea)) {
+                bestPriority = prio;
+                bestArea = u.area();
+                bestPos = int(i);
+            }
+        }
+        return bestPos;
+    }
+
+    PackedSheet newSheet(int stockPos) const
+    {
+        PackedSheet s;
+        s.stockPos = stockPos;
+        Node root;
+        root.r = usable(m_group.stock[stockPos]);
+        s.nodes.push_back(root);
+        return s;
+    }
+
+    static int addChild(PackedSheet &s, const Rect &r, int depth)
+    {
+        if (r.isEmpty()) {
+            return -1;
+        }
+        Node n;
+        n.r = r;
+        n.depth = depth;
+        s.nodes.push_back(n);
+        return int(s.nodes.size()) - 1;
+    }
+
+    /// Cuts node n horizontally so that the bottom part has height h.
+    /// Returns the bottom child, or n itself if no cut is needed.
+    int cutHorizontal(PackedSheet &s, int n, Length h) const
+    {
+        const Rect r = s.nodes[n].r;
+        if (r.h <= h) {
+            return n;
+        }
+        const int depth = s.nodes[n].depth + 1;
+        const int bottom = addChild(s, Rect{r.x, r.y, r.w, h}, depth);
+        const int top = addChild(s, Rect{r.x, r.y + h + m_project.kerf, r.w, r.h - h - m_project.kerf}, depth);
+        Node &node = s.nodes[n];
+        node.cut = 1;
+        node.pos = r.y + h;
+        node.child = {bottom, top};
+        return bottom;
+    }
+
+    /// Cuts node n vertically so that the left part has width w.
+    int cutVertical(PackedSheet &s, int n, Length w) const
+    {
+        const Rect r = s.nodes[n].r;
+        if (r.w <= w) {
+            return n;
+        }
+        const int depth = s.nodes[n].depth + 1;
+        const int left = addChild(s, Rect{r.x, r.y, w, r.h}, depth);
+        const int right = addChild(s, Rect{r.x + w + m_project.kerf, r.y, r.w - w - m_project.kerf, r.h}, depth);
+        Node &node = s.nodes[n];
+        node.cut = 2;
+        node.pos = r.x + w;
+        node.child = {left, right};
+        return left;
+    }
+
+    void place(PackedSheet &s, int n, const Item &item, bool rotated, Split split) const
+    {
+        const Length pw = rotated ? item.w : item.l;
+        const Length ph = rotated ? item.l : item.w;
+        const Rect f = s.nodes[n].r;
+        const Length lw = f.w - pw;
+        const Length lh = f.h - ph;
+
+        bool horizontalFirst = true;
+        switch (split) {
+        case Split::ShorterLeftover:
+            horizontalFirst = lw <= lh;
+            break;
+        case Split::LongerLeftover:
+            horizontalFirst = lw > lh;
+            break;
+        case Split::MaximizeArea:
+            horizontalFirst = pw * lh > lw * ph;
+            break;
+        case Split::MinimizeArea:
+            horizontalFirst = pw * lh <= lw * ph;
+            break;
+        }
+        if (s.nodes[n].depth == 0) {
+            if (m_project.options.firstCut == FirstCut::AlongLength) {
+                horizontalFirst = true;
+            } else if (m_project.options.firstCut == FirstCut::AlongWidth) {
+                horizontalFirst = false;
+            }
+        }
+
+        int partNode = n;
+        if (horizontalFirst) {
+            partNode = cutVertical(s, cutHorizontal(s, n, ph), pw);
+        } else {
+            partNode = cutHorizontal(s, cutVertical(s, n, pw), ph);
+        }
+        const Rect pr = s.nodes[partNode].r;
+        Placement p;
+        p.partIndex = item.partIndex;
+        p.instance = item.instance;
+        p.rect = Rect{pr.x, pr.y, pw, ph};
+        p.rotated = rotated;
+        s.nodes[partNode].placement = int(s.placements.size());
+        s.placements.push_back(p);
+    }
+
+    Score score(const RunResult &res) const
+    {
+        Area unplacedArea = 0;
+        for (int idx : res.unplaced) {
+            unplacedArea += itemArea(m_group.items[idx]);
+        }
+        Area usedArea = 0;
+        Area largestOffcut = 0;
+        qint64 cutCount = 0;
+        Length cutLength = 0;
+        for (const auto &s : res.sheets) {
+            const StockSheet &st = m_project.sheets[m_group.stock[s.stockPos]];
+            usedArea += st.length * st.width;
+            for (const auto &n : s.nodes) {
+                if (n.isFreeLeaf()) {
+                    largestOffcut = std::max(largestOffcut, n.r.area());
+                } else if (n.cut != 0) {
+                    ++cutCount;
+                    cutLength += n.cut == 1 ? n.r.w : n.r.h;
+                }
+            }
+        }
+        const qint64 unplaced = qint64(res.unplaced.size());
+        const qint64 sheets = qint64(res.sheets.size());
+        if (m_project.options.objective == Objective::MinimizeCuts) {
+            return {unplaced, unplacedArea, sheets, cutCount, cutLength, usedArea};
+        }
+        return {unplaced, unplacedArea, usedArea, sheets, -largestOffcut, cutCount};
+    }
+
+    const Project &m_project;
+    const Group &m_group;
+};
+
+std::vector<int> sortedOrder(const Group &g, SortKey key)
+{
+    std::vector<int> order(g.items.size());
+    for (size_t i = 0; i < order.size(); ++i) {
+        order[i] = int(i);
+    }
+    auto primary = [key](const Item &it) -> Length {
+        switch (key) {
+        case SortKey::Area:
+            return it.l * it.w;
+        case SortKey::LongestSide:
+            return std::max(it.l, it.w);
+        case SortKey::Perimeter:
+            return it.l + it.w;
+        case SortKey::Length:
+            return it.l;
+        case SortKey::Width:
+            return it.w;
+        }
+        return 0;
+    };
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
+        const Item &ia = g.items[a];
+        const Item &ib = g.items[b];
+        const Length pa = primary(ia);
+        const Length pb = primary(ib);
+        if (pa != pb) {
+            return pa > pb;
+        }
+        const Length sa = std::max(ia.l, ia.w);
+        const Length sb = std::max(ib.l, ib.w);
+        return sa > sb;
+    });
+    return order;
+}
+
+std::vector<RunConfig> deterministicConfigs(const Project &project, const Group &g)
+{
+    std::vector<int> stockChoices = {-1};
+    if (project.options.singleSheetSize && g.stock.size() > 1) {
+        stockChoices.clear();
+        for (size_t i = 0; i < g.stock.size(); ++i) {
+            stockChoices.push_back(int(i));
+        }
+    }
+    std::vector<RunConfig> configs;
+    for (SortKey key : kSortKeys) {
+        const std::vector<int> order = sortedOrder(g, key);
+        for (Fit fit : kFits) {
+            for (Split split : kSplits) {
+                for (int stock : stockChoices) {
+                    configs.push_back(RunConfig{order, fit, split, stock});
+                }
+            }
+        }
+    }
+    return configs;
+}
+
+RunConfig randomConfig(const Group &g, const std::vector<int> &stockChoices, quint32 seed, int run)
+{
+    std::mt19937 rng(seed * 2654435761u + quint32(run) * 40503u + 17u);
+    RunConfig cfg;
+    cfg.order.resize(g.items.size());
+    for (size_t i = 0; i < cfg.order.size(); ++i) {
+        cfg.order[i] = int(i);
+    }
+    std::shuffle(cfg.order.begin(), cfg.order.end(), rng);
+    cfg.fit = kFits[rng() % kFits.size()];
+    cfg.split = kSplits[rng() % kSplits.size()];
+    cfg.singleStock = stockChoices[rng() % stockChoices.size()];
+    return cfg;
+}
+
+/// Runs fn(i) for i in [0, n) on a pool of threads.
+template<typename Fn>
+void parallelFor(int n, int threads, const std::atomic<bool> &stop, Fn fn)
+{
+    if (n <= 0) {
+        return;
+    }
+    threads = std::max(1, std::min(threads, n));
+    std::atomic<int> next{0};
+    auto worker = [&] {
+        for (;;) {
+            if (stop.load(std::memory_order_relaxed)) {
+                return;
+            }
+            const int i = next.fetch_add(1);
+            if (i >= n) {
+                return;
+            }
+            fn(i);
+        }
+    };
+    if (threads == 1) {
+        worker();
+        return;
+    }
+    std::vector<std::thread> pool;
+    pool.reserve(threads);
+    for (int t = 0; t < threads; ++t) {
+        pool.emplace_back(worker);
+    }
+    for (auto &t : pool) {
+        t.join();
+    }
+}
+
+std::vector<Cut> buildCuts(const Project &project, const StockSheet &st, const PackedSheet &s)
+{
+    std::vector<Cut> cuts;
+    const Trim &t = project.trim;
+    // Trim cuts first: the two long edges, then the short edges.
+    if (t.bottom > 0) {
+        cuts.push_back(Cut{0, t.bottom, st.length, false, 0, true});
+    }
+    if (t.top > 0) {
+        cuts.push_back(Cut{0, st.width - t.top, st.length, false, 0, true});
+    }
+    const Length innerH = st.width - t.bottom - t.top;
+    if (t.left > 0) {
+        cuts.push_back(Cut{t.left, t.bottom, innerH, true, 0, true});
+    }
+    if (t.right > 0) {
+        cuts.push_back(Cut{st.length - t.right, t.bottom, innerH, true, 0, true});
+    }
+    // Depth-first traversal of the cut tree gives a valid sawing order.
+    std::vector<int> stack = {0};
+    while (!stack.empty()) {
+        const int n = stack.back();
+        stack.pop_back();
+        const Node &node = s.nodes[n];
+        if (node.cut == 0) {
+            continue;
+        }
+        Cut c;
+        c.level = node.depth;
+        if (node.cut == 1) {
+            c.x = node.r.x;
+            c.y = node.pos;
+            c.length = node.r.w;
+            c.vertical = false;
+        } else {
+            c.x = node.pos;
+            c.y = node.r.y;
+            c.length = node.r.h;
+            c.vertical = true;
+        }
+        cuts.push_back(c);
+        if (node.child[1] >= 0) {
+            stack.push_back(node.child[1]);
+        }
+        if (node.child[0] >= 0) {
+            stack.push_back(node.child[0]);
+        }
+    }
+    return cuts;
+}
+
+} // namespace
+
+Area SheetLayout::partsArea() const
+{
+    Area a = 0;
+    for (const auto &p : placements) {
+        a += p.rect.area();
+    }
+    return a;
+}
+
+Area SheetLayout::offcutArea() const
+{
+    Area a = 0;
+    for (const auto &r : offcuts) {
+        a += r.area();
+    }
+    return a;
+}
+
+Length SheetLayout::cutLength() const
+{
+    Length l = 0;
+    for (const auto &c : cuts) {
+        l += c.length;
+    }
+    return l;
+}
+
+double SheetLayout::usage() const
+{
+    const Area total = length * width;
+    return total > 0 ? double(partsArea()) / double(total) : 0.0;
+}
+
+Solution Optimizer::optimize(const Project &project)
+{
+    return optimize(project, Control{});
+}
+
+Solution Optimizer::optimize(const Project &project, const Control &control)
+{
+    using Clock = std::chrono::steady_clock;
+    const auto start = Clock::now();
+    const int timeLimit = project.options.timeLimitMs;
+    const std::atomic<bool> noCancel{false};
+    const std::atomic<bool> &cancel = control.cancel ? *control.cancel : noCancel;
+    const int threads = control.threads > 0 ? control.threads : int(std::max(1u, std::thread::hardware_concurrency()));
+
+    auto timeUp = [&] {
+        return timeLimit > 0 && std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count() >= timeLimit;
+    };
+
+    Solution solution;
+    std::map<int, int> unplaced; // partIndex -> count
+
+    // Build groups of items and stock sheets.
+    std::vector<Group> groups;
+    QHash<QString, int> groupOfMaterial;
+    auto groupFor = [&](const QString &material) -> int {
+        const QString key = project.options.considerMaterial ? material : QString();
+        auto it = groupOfMaterial.find(key);
+        if (it != groupOfMaterial.end()) {
+            return *it;
+        }
+        groups.emplace_back();
+        groupOfMaterial.insert(key, int(groups.size()) - 1);
+        return int(groups.size()) - 1;
+    };
+    for (size_t pi = 0; pi < project.parts.size(); ++pi) {
+        const Part &part = project.parts[pi];
+        if (!part.enabled || part.quantity < 1) {
+            continue;
+        }
+        const CutSize cs = cutSize(part, project);
+        if (part.length <= 0 || part.width <= 0 || cs.length <= 0 || cs.width <= 0) {
+            unplaced[int(pi)] += part.quantity;
+            continue;
+        }
+        Group &g = groups[groupFor(part.materialId)];
+        for (int q = 0; q < part.quantity; ++q) {
+            g.items.push_back(Item{int(pi), q, cs.length, cs.width, part.grain});
+        }
+    }
+    for (size_t si = 0; si < project.sheets.size(); ++si) {
+        const StockSheet &s = project.sheets[si];
+        if (!s.enabled || validateSheet(s, project) != Problem::None) {
+            continue;
+        }
+        const QString key = project.options.considerMaterial ? s.materialId : QString();
+        auto it = groupOfMaterial.find(key);
+        if (it != groupOfMaterial.end()) {
+            groups[*it].stock.push_back(int(si));
+        }
+    }
+
+    // Plan the work for progress reporting.
+    const int randomRuns = std::max(0, project.options.randomRuns);
+    const int localSearchIterations = randomRuns;
+    std::vector<std::vector<RunConfig>> detConfigs(groups.size());
+    int total = 0;
+    for (size_t gi = 0; gi < groups.size(); ++gi) {
+        if (groups[gi].stock.empty() || groups[gi].items.empty()) {
+            continue;
+        }
+        detConfigs[gi] = deterministicConfigs(project, groups[gi]);
+        total += int(detConfigs[gi].size()) + randomRuns + localSearchIterations;
+    }
+    std::atomic<int> done{0};
+    auto tick = [&](int n = 1) {
+        const int d = done.fetch_add(n) + n;
+        if (control.progress) {
+            control.progress(std::min(d, total), total);
+        }
+    };
+
+    std::atomic<bool> stop{false};
+    for (size_t gi = 0; gi < groups.size(); ++gi) {
+        const Group &g = groups[gi];
+        if (g.items.empty()) {
+            continue;
+        }
+        if (g.stock.empty()) {
+            for (const Item &it : g.items) {
+                unplaced[it.partIndex] += 1;
+            }
+            continue;
+        }
+        const Packer packer(project, g);
+
+        // Phase 1: deterministic sorted runs and seeded random runs, in parallel.
+        const std::vector<RunConfig> &det = detConfigs[gi];
+        std::vector<int> stockChoices = {-1};
+        if (project.options.singleSheetSize && g.stock.size() > 1) {
+            stockChoices.clear();
+            for (size_t i = 0; i < g.stock.size(); ++i) {
+                stockChoices.push_back(int(i));
+            }
+        }
+        const int nRuns = int(det.size()) + randomRuns;
+        std::vector<std::optional<Score>> scores(nRuns);
+        auto configFor = [&](int i) {
+            return i < int(det.size()) ? det[i] : randomConfig(g, stockChoices, project.options.seed + quint32(gi) * 7919u, i - int(det.size()));
+        };
+        parallelFor(nRuns, threads, stop, [&](int i) {
+            if (cancel.load(std::memory_order_relaxed)) {
+                stop = true;
+                return;
+            }
+            if (i >= int(det.size()) && timeUp()) {
+                return;
+            }
+            scores[i] = packer.run(configFor(i)).score;
+            tick();
+        });
+        solution.runs += int(std::count_if(scores.begin(), scores.end(), [](const auto &s) {
+            return s.has_value();
+        }));
+
+        int bestIdx = -1;
+        for (int i = 0; i < nRuns; ++i) {
+            if (scores[i] && (bestIdx < 0 || *scores[i] < *scores[bestIdx])) {
+                bestIdx = i;
+            }
+        }
+        if (bestIdx < 0) {
+            // Cancelled before anything ran: fall back to the first configuration.
+            bestIdx = 0;
+        }
+        RunConfig bestCfg = configFor(bestIdx);
+        RunResult best = packer.run(bestCfg);
+
+        // Phase 2: local search on the order of the best run (swap two items).
+        if (g.items.size() > 1) {
+            std::mt19937 rng(project.options.seed * 97u + quint32(gi) + 1u);
+            for (int it = 0; it < localSearchIterations; ++it) {
+                if (cancel.load(std::memory_order_relaxed) || timeUp()) {
+                    break;
+                }
+                RunConfig cand = bestCfg;
+                const size_t a = rng() % cand.order.size();
+                const size_t b = rng() % cand.order.size();
+                if (a == b) {
+                    tick();
+                    continue;
+                }
+                std::swap(cand.order[a], cand.order[b]);
+                RunResult r = packer.run(cand);
+                ++solution.runs;
+                if (r.score <= best.score) {
+                    best = std::move(r);
+                    bestCfg = std::move(cand);
+                }
+                tick();
+            }
+        }
+
+        // Convert the best run into sheet layouts.
+        for (const PackedSheet &ps : best.sheets) {
+            const int stockIndex = g.stock[ps.stockPos];
+            const StockSheet &st = project.sheets[stockIndex];
+            SheetLayout layout;
+            layout.stockIndex = stockIndex;
+            layout.length = st.length;
+            layout.width = st.width;
+            layout.usable = packer.usable(stockIndex);
+            layout.placements = ps.placements;
+            for (const Node &n : ps.nodes) {
+                if (n.isFreeLeaf()) {
+                    layout.offcuts.push_back(n.r);
+                }
+            }
+            layout.cuts = buildCuts(project, st, ps);
+            solution.sheets.push_back(std::move(layout));
+        }
+        for (int idx : best.unplaced) {
+            unplaced[g.items[idx].partIndex] += 1;
+        }
+    }
+
+    for (const auto &[partIndex, count] : unplaced) {
+        solution.unplaced.push_back(UnplacedPart{partIndex, count});
+    }
+    solution.cancelled = cancel.load();
+    solution.stats = computeStatistics(project, solution);
+    if (control.progress && !solution.cancelled) {
+        control.progress(total, total);
+    }
+    return solution;
+}
+
+Statistics Optimizer::computeStatistics(const Project &project, const Solution &solution)
+{
+    Statistics st;
+    st.sheetCount = int(solution.sheets.size());
+    for (const auto &s : solution.sheets) {
+        const Area sheetArea = s.length * s.width;
+        st.sheetArea += sheetArea;
+        st.trimArea += sheetArea - s.usable.area();
+        st.partsArea += s.partsArea();
+        st.offcutArea += s.offcutArea();
+        st.cutCount += int(s.cuts.size());
+        st.cutLength += s.cutLength();
+        st.partCount += int(s.placements.size());
+        for (const auto &p : s.placements) {
+            if (p.partIndex < 0 || p.partIndex >= int(project.parts.size())) {
+                continue;
+            }
+            const Part &part = project.parts[p.partIndex];
+            for (int e = 0; e < EdgeCount; ++e) {
+                if (part.edges[e].isEmpty() || !project.edgeBand(part.edges[e])) {
+                    continue;
+                }
+                const Length edgeLength = (e == EdgeL1 || e == EdgeL2) ? part.length : part.width;
+                st.edgeBandLength[part.edges[e]] += edgeLength;
+            }
+        }
+    }
+    st.kerfArea = st.sheetArea - st.partsArea - st.offcutArea - st.trimArea;
+    for (const auto &u : solution.unplaced) {
+        st.unplacedCount += u.count;
+    }
+    return st;
+}
+
+} // namespace KutList
