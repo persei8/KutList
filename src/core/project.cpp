@@ -116,6 +116,28 @@ QString Project::newId()
     return QUuid::createUuid().toString(QUuid::WithoutBraces).left(8);
 }
 
+namespace
+{
+Length thicknessOf(Length own, const QString &materialId, const Project &project)
+{
+    if (own > 0) {
+        return own;
+    }
+    const Material *m = project.material(materialId);
+    return m ? m->thickness : 0;
+}
+}
+
+Length effectiveThickness(const Part &part, const Project &project)
+{
+    return thicknessOf(part.thickness, part.materialId, project);
+}
+
+Length effectiveThickness(const StockSheet &sheet, const Project &project)
+{
+    return thicknessOf(sheet.thickness, sheet.materialId, project);
+}
+
 CutSize cutSize(const Part &part, const Project &project)
 {
     const bool subtract = project.subtractEdgeThickness && part.subtractEdges;

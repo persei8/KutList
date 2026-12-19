@@ -125,6 +125,9 @@ QJsonObject toJson(const Project &p)
         if (!s.materialId.isEmpty()) {
             o[QStringLiteral("material")] = s.materialId;
         }
+        if (s.thickness > 0) {
+            o[QStringLiteral("thickness")] = len(s.thickness);
+        }
         o[QStringLiteral("grain")] = grainToString(s.grain);
         if (s.priority != 0) {
             o[QStringLiteral("priority")] = s.priority;
@@ -145,6 +148,9 @@ QJsonObject toJson(const Project &p)
         o[QStringLiteral("quantity")] = pt.quantity;
         if (!pt.materialId.isEmpty()) {
             o[QStringLiteral("material")] = pt.materialId;
+        }
+        if (pt.thickness > 0) {
+            o[QStringLiteral("thickness")] = len(pt.thickness);
         }
         o[QStringLiteral("grain")] = grainToString(pt.grain);
         QJsonObject edges;
@@ -300,6 +306,7 @@ LoadResult fromJson(const QJsonObject &root)
         s.width = readLen(o, "width");
         s.quantity = o.value(QStringLiteral("quantity")).toInt(1);
         s.materialId = o.value(QStringLiteral("material")).toString();
+        s.thickness = readLen(o, "thickness");
         s.grain = grainFromString(o.value(QStringLiteral("grain")).toString());
         s.priority = o.value(QStringLiteral("priority")).toInt(0);
         s.enabled = o.value(QStringLiteral("enabled")).toBool(true);
@@ -314,6 +321,7 @@ LoadResult fromJson(const QJsonObject &root)
         pt.width = readLen(o, "width");
         pt.quantity = o.value(QStringLiteral("quantity")).toInt(1);
         pt.materialId = o.value(QStringLiteral("material")).toString();
+        pt.thickness = readLen(o, "thickness");
         pt.grain = grainFromString(o.value(QStringLiteral("grain")).toString());
         const QJsonObject edges = o.value(QStringLiteral("edges")).toObject();
         for (int i = 0; i < EdgeCount; ++i) {

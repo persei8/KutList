@@ -728,11 +728,14 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
     Solution solution;
     std::map<int, int> unplaced; // partIndex -> count
 
-    // Build groups of items and stock sheets.
+    // Build groups of items and stock sheets: parts go only on sheets of the
+    // same material and thickness (unless materials are ignored).
     std::vector<Group> groups;
     QHash<QString, int> groupOfMaterial;
-    auto groupFor = [&](const QString &material) -> int {
-        const QString key = project.options.considerMaterial ? material : QString();
+    auto keyFor = [&](const QString &material, Length thickness) {
+        return project.options.considerMaterial ? material + QLatin1Char('|') + QString::number(thickness) : QString();
+    };
+    auto groupFor = [&](const QString &key) -> int {
         auto it = groupOfMaterial.find(key);
         if (it != groupOfMaterial.end()) {
             return *it;
@@ -755,7 +758,7 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
             unplaced[int(pi)] += part.quantity;
             continue;
         }
-        Group &g = groups[groupFor(part.materialId)];
+        Group &g = groups[groupFor(keyFor(part.materialId, effectiveThickness(part, project)))];
         for (int q = 0; q < part.quantity; ++q) {
             g.items.push_back(Item{int(pi), q, cs.length, cs.width, part.grain});
         }
@@ -765,7 +768,7 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
         if (!s.enabled || validateSheet(s, project) != Problem::None) {
             continue;
         }
-        const QString key = project.options.considerMaterial ? s.materialId : QString();
+        const QString key = keyFor(s.materialId, effectiveThickness(s, project));
         auto it = groupOfMaterial.find(key);
         if (it != groupOfMaterial.end()) {
             groups[*it].stock.push_back(int(si));

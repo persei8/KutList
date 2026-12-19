@@ -3,6 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtQml.Models
 import org.kde.kirigami as Kirigami
@@ -371,23 +372,41 @@ ColumnLayout {
                 color: cell.kind === "readonly" ? Kirigami.Theme.disabledTextColor : Kirigami.Theme.textColor
             }
 
-            RowLayout {
+            // Color cells: a click opens the color picker; typing a name
+            // or #rrggbb still works with the keyboard.
+            QQC2.AbstractButton {
+                id: colorButton
                 anchors.fill: parent
-                anchors.leftMargin: Kirigami.Units.smallSpacing
                 visible: cell.kind === "color" && !cell.editing
-                Rectangle {
-                    visible: cell.kind === "color" && (cell.display ?? "").length > 0
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                    color: cell.kind === "color" && (cell.display ?? "").length > 0 ? cell.display : "transparent"
-                    border.color: Kirigami.Theme.textColor
-                    border.width: 1
+                focusPolicy: Qt.NoFocus
+                hoverEnabled: true
+                onClicked: {
+                    root.setCurrent(cell.row, cell.column)
+                    colorDialog.row = cell.row
+                    colorDialog.column = cell.column
+                    colorDialog.selectedColor = (cell.display ?? "").length > 0 ? cell.display : "#c87533"
+                    colorDialog.open()
                 }
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    text: cell.display ?? ""
-                    elide: Text.ElideRight
+                contentItem: RowLayout {
+                    anchors.leftMargin: Kirigami.Units.smallSpacing
+                    Rectangle {
+                        Layout.leftMargin: Kirigami.Units.smallSpacing
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                        color: cell.kind === "color" && (cell.display ?? "").length > 0 ? cell.display : "transparent"
+                        border.color: colorButton.hovered ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                        border.width: 1
+                    }
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        text: cell.kind === "color" ? ((cell.display ?? "").length > 0 ? cell.display : i18nc("no color chosen yet", "Choose…")) : ""
+                        color: (cell.display ?? "").length > 0 ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                        elide: Text.ElideRight
+                    }
                 }
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.text: i18nc("@info:tooltip", "Click to choose a color")
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
 
             QQC2.CheckBox {
@@ -579,5 +598,13 @@ ColumnLayout {
     EdgeDialog {
         id: edgeDialog
         model: root.model
+    }
+
+    ColorDialog {
+        id: colorDialog
+        property int row: -1
+        property int column: -1
+        title: i18nc("@title:window", "Choose Color")
+        onAccepted: root.model.setColumnValue([row], column, selectedColor.toString())
     }
 }

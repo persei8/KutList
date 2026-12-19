@@ -34,6 +34,7 @@ enum class Field {
     EdgeW2,
     Enabled,
     Priority, ///< stock sheets only
+    Thickness,
 };
 
 /// Guesses the delimiter from the first lines: tab, semicolon, comma or pipe.

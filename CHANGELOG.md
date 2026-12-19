@@ -14,7 +14,8 @@ First public version.
 
 - Parts, stock sheets, edge bands and materials in spreadsheet-like tables with undo/redo,
   multi-row editing and copy/paste from spreadsheets
-- CSV import of parts with column assignment
+- CSV import of parts and stock sheets with column assignment (also the cutlistoptimizer.com export)
+- Optional thickness per part and stock sheet
 - Guillotine optimizer with saw kerf, edge trim, grain direction, materials, stock quantities and
   priorities; optimization goals least waste, fewest cuts and fewest fence changes; genetic search
 - Pre-cut of sheets that are larger than the table saw limit (rough cuts with a hand saw)

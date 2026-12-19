@@ -50,6 +50,8 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
 - Parts, stock sheets, edge bands and materials in spreadsheet-like tables; grain and edge banding
   are shown as small symbols in the parts table (click the grain symbol to switch between none,
   along length and along width; click the edge symbol to choose the band per side)
+- Optional thickness per part and stock sheet (default: thickness of the material); parts are only
+  placed on sheets of the same material and thickness
   - typing starts editing, Enter moves down (and adds a row at the end), Tab moves right
   - copy and paste of cell ranges to and from LibreOffice Calc (tab separated)
   - duplicate, swap length and width, delete, and change a column for all selected rows

@@ -131,6 +131,7 @@ QStringList csvFieldNames()
         i18nc("csv import field", "Edge W2"),
         i18nc("csv import field", "Use"),
         i18nc("csv import field", "Priority"),
+        i18nc("csv import field", "Thickness"),
     };
 }
 
@@ -937,7 +938,7 @@ int ProjectController::importCsv(const QUrl &url, const QString &delimiter, cons
     const QList<QStringList> rows = CsvImport::parse(text, delimiterFromString(delimiter, text));
     QList<CsvImport::Field> fields;
     for (const QVariant &v : mapping) {
-        fields << CsvImport::Field(std::clamp(v.toInt(), 0, int(CsvImport::Field::Priority)));
+        fields << CsvImport::Field(std::clamp(v.toInt(), 0, int(CsvImport::Field::Thickness)));
     }
     if (target == QLatin1String("sheets")) {
         const CsvImport::Result r = CsvImport::toSheets(rows, fields, hasHeader, m_project);

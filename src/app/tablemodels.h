@@ -123,6 +123,8 @@ protected:
 
     /// Helpers for the subclasses.
     bool writeLength(KutList::Length &target, const QVariant &value, bool allowZero = false) const;
+    /// Writes an optional thickness; empty or equal to the material thickness stores 0.
+    bool writeThickness(KutList::Length &target, const QVariant &value, const KutList::Material *material) const;
     static bool writeInt(int &target, const QVariant &value, int minimum);
     QVariant optionsFor(int column) const;
 
@@ -142,6 +144,7 @@ public:
         Width,
         Quantity,
         Material,
+        Thickness,
         Grain,
         Edges,
         CutSize,
@@ -206,6 +209,7 @@ public:
         Width,
         Quantity,
         Material,
+        Thickness,
         Grain,
         Priority,
         ColumnCount,

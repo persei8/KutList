@@ -65,6 +65,7 @@ struct KUTLISTCORE_EXPORT StockSheet {
     Length width = 0;
     int quantity = 1; ///< number of sheets available; 0 means unlimited
     QString materialId;
+    Length thickness = 0; ///< 0 = thickness of the material, or not specified
     Grain grain = Grain::None;
     int priority = 0; ///< lower values are used first (e.g. offcuts)
     bool enabled = true;
@@ -79,6 +80,7 @@ struct KUTLISTCORE_EXPORT Part {
     Length width = 0;
     int quantity = 1;
     QString materialId;
+    Length thickness = 0; ///< 0 = thickness of the material, or not specified
     Grain grain = Grain::None;
     std::array<QString, EdgeCount> edges; ///< edge band id per edge, empty = no banding
     bool subtractEdges = true; ///< per-part switch for edge thickness subtraction
@@ -186,7 +188,7 @@ struct KUTLISTCORE_EXPORT Project {
     Length kerf = 32; ///< saw blade width, 3.2 mm
     Trim trim;
     bool subtractEdgeThickness = true; ///< project-wide default, can be switched off per part
-    Length defaultAllowance = 10; ///< default machining allowance for new edge band types (1 mm)
+    Length defaultAllowance = 0; ///< default machining allowance for new edge band types
     Options options;
     PreCut preCut;
     QString currency = QStringLiteral("€");
@@ -229,6 +231,11 @@ struct CutSize {
 ///   cut width  = width  - (t(L1) - a(L1)) - (t(L2) - a(L2))
 /// With subtraction off only the allowance is added.
 KUTLISTCORE_EXPORT CutSize cutSize(const Part &part, const Project &project);
+
+/// Thickness used to match parts and sheets: the own thickness if set,
+/// otherwise the thickness of the material, otherwise 0 (not specified).
+KUTLISTCORE_EXPORT Length effectiveThickness(const Part &part, const Project &project);
+KUTLISTCORE_EXPORT Length effectiveThickness(const StockSheet &sheet, const Project &project);
 
 /// Result of validating a part or sheet. The UI translates these codes.
 enum class Problem {

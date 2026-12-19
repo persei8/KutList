@@ -169,6 +169,35 @@ private Q_SLOTS:
         QCOMPARE(placedCount(s), 2);
     }
 
+    void thickness()
+    {
+        Project p = baseProject(10000, 5000);
+        Material a;
+        a.id = QStringLiteral("a");
+        a.thickness = 190;
+        p.materials = {a};
+        p.sheets[0].materialId = QStringLiteral("a"); // 19 mm from the material
+        StockSheet thin = p.sheets[0];
+        thin.thickness = 160;
+        p.sheets.push_back(thin);
+        Part p19 = makePart(1000, 1000);
+        p19.materialId = QStringLiteral("a");
+        Part p16 = p19;
+        p16.thickness = 160;
+        Part p12 = p19;
+        p12.thickness = 120; // no sheet with 12 mm
+        p.parts = {p19, p16, p12};
+        const Solution s = Optimizer::optimize(p);
+        QCOMPARE(placedCount(s), 2);
+        QCOMPARE(s.unplaced.size(), size_t(1));
+        QCOMPARE(s.unplaced[0].partIndex, 2);
+        for (const SheetLayout &l : s.sheets) {
+            for (const Placement &pl : l.placements) {
+                QCOMPARE(effectiveThickness(p.parts[pl.partIndex], p), effectiveThickness(p.sheets[l.stockIndex], p));
+            }
+        }
+    }
+
     void limitedStock()
     {
         Project p = baseProject(10000, 5000, 1);

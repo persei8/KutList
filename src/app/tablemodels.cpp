@@ -413,6 +413,21 @@ bool ProjectTableModel::writeLength(Length &target, const QVariant &value, bool 
     return true;
 }
 
+bool ProjectTableModel::writeThickness(Length &target, const QVariant &value, const KutList::Material *material) const
+{
+    // Empty, or the thickness of the material: no own thickness.
+    if (value.toString().trimmed().isEmpty()) {
+        target = 0;
+        return true;
+    }
+    Length t = 0;
+    if (!writeLength(t, value, true)) {
+        return false;
+    }
+    target = material && material->thickness == t ? 0 : t;
+    return true;
+}
+
 bool ProjectTableModel::writeInt(int &target, const QVariant &value, int minimum)
 {
     bool ok = false;
@@ -475,6 +490,7 @@ ProjectTableModel::Kind PartsModel::kind(int column) const
         return Kind::Text;
     case Length:
     case Width:
+    case Thickness:
         return Kind::Length;
     case Quantity:
         return Kind::Integer;
@@ -509,6 +525,8 @@ QString PartsModel::header(int column) const
         return i18nc("@title:column", "Qty");
     case Material:
         return i18nc("@title:column", "Material");
+    case Thickness:
+        return i18nc("@title:column", "Thickness");
     case Grain:
         return i18nc("@title:column", "Grain");
     case Edges:
@@ -565,6 +583,11 @@ QVariant PartsModel::display(const Project &p, int row, int column) const
         return QString::number(pt.quantity);
     case Material:
         return m_controller->materialOptions().value(m_controller->materialOptionIndex(pt.materialId));
+    case Thickness: {
+        // Without an own value the thickness of the material is shown.
+        const KutList::Length t = effectiveThickness(pt, p);
+        return t > 0 ? m_controller->formatLength(t) : QString();
+    }
     case Grain:
         return m_controller->grainOptions().value(int(pt.grain));
     case Edges: {
@@ -613,6 +636,8 @@ bool PartsModel::write(Project &p, int row, int column, const QVariant &value) c
     case Material:
         pt.materialId = m_controller->materialIdForOption(value.toInt());
         return true;
+    case Thickness:
+        return writeThickness(pt.thickness, value, p.material(pt.materialId));
     case Grain:
         pt.grain = KutList::Grain(std::clamp(value.toInt(), 0, 2));
         return true;
@@ -784,6 +809,7 @@ ProjectTableModel::Kind SheetsModel::kind(int column) const
         return Kind::Text;
     case Length:
     case Width:
+    case Thickness:
         return Kind::Length;
     case Quantity:
     case Priority:
@@ -811,6 +837,8 @@ QString SheetsModel::header(int column) const
         return i18nc("@title:column", "Qty");
     case Material:
         return i18nc("@title:column", "Material");
+    case Thickness:
+        return i18nc("@title:column", "Thickness");
     case Grain:
         return i18nc("@title:column", "Grain");
     case Priority:
@@ -840,6 +868,10 @@ QVariant SheetsModel::display(const Project &p, int row, int column) const
         return s.quantity == 0 ? QStringLiteral("∞") : QString::number(s.quantity);
     case Material:
         return m_controller->materialOptions().value(m_controller->materialOptionIndex(s.materialId));
+    case Thickness: {
+        const KutList::Length t = effectiveThickness(s, p);
+        return t > 0 ? m_controller->formatLength(t) : QString();
+    }
     case Grain:
         return m_controller->grainOptions().value(int(s.grain));
     case Priority:
@@ -881,6 +913,8 @@ bool SheetsModel::write(Project &p, int row, int column, const QVariant &value) 
     case Material:
         s.materialId = m_controller->materialIdForOption(value.toInt());
         return true;
+    case Thickness:
+        return writeThickness(s.thickness, value, p.material(s.materialId));
     case Grain:
         s.grain = KutList::Grain(std::clamp(value.toInt(), 0, 2));
         return true;

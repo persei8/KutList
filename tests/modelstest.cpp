@@ -73,10 +73,10 @@ private Q_SLOTS:
         parts->addRow();
         parts->setData(parts->index(0, PartsModel::Length), QStringLiteral("600"));
         parts->setData(parts->index(0, PartsModel::Width), QStringLiteral("400"));
-        // Option 1 is the first edge band of the default project (ABS 2 mm, 1 mm allowance).
+        // Option 1 is the first edge band of the default project (ABS 2 mm, no allowance).
         parts->setData(parts->index(0, PartsModel::EdgeL1), 1);
         parts->setData(parts->index(0, PartsModel::EdgeL2), 1);
-        QCOMPARE(parts->data(parts->index(0, PartsModel::CutSize)).toString(), QStringLiteral("600 × 398"));
+        QCOMPARE(parts->data(parts->index(0, PartsModel::CutSize)).toString(), QStringLiteral("600 × 396"));
         QCOMPARE(parts->data(parts->index(0, PartsModel::EdgeL1), Qt::EditRole).toInt(), 1);
 
         // Deleting the edge band clears the references.
@@ -136,6 +136,22 @@ private Q_SLOTS:
         QCOMPARE(c.project().sheets.back().grain, Grain::Length);
         c.undo();
         QCOMPARE(c.sheets()->rowCount(), sheetsBefore);
+    }
+
+    void thickness()
+    {
+        ProjectController c;
+        PartsModel *parts = c.parts();
+        parts->addRow();
+        // Without an own value the material thickness (19 mm) is shown.
+        QCOMPARE(parts->data(parts->index(0, PartsModel::Thickness)).toString(), QStringLiteral("19"));
+        QVERIFY(parts->setData(parts->index(0, PartsModel::Thickness), QStringLiteral("18")));
+        QCOMPARE(c.project().parts[0].thickness, Length(180));
+        // The material thickness itself is stored as "not set".
+        QVERIFY(parts->setData(parts->index(0, PartsModel::Thickness), QStringLiteral("19")));
+        QCOMPARE(c.project().parts[0].thickness, Length(0));
+        QVERIFY(parts->setData(parts->index(0, PartsModel::Thickness), QString()));
+        QVERIFY(!parts->setData(parts->index(0, PartsModel::Thickness), QStringLiteral("abc")));
     }
 
     void pasteFromSpreadsheet()

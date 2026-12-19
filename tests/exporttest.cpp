@@ -72,7 +72,7 @@ private Q_SLOTS:
         QCOMPARE(lines.size(), 1 + m_solution.stats.partCount);
         QVERIFY(csv.contains(QStringLiteral("Door")));
         // The door has bands on all four edges and a cut size of 714 x 594.
-        QVERIFY(csv.contains(QStringLiteral(";716;596;714;594;")));
+        QVERIFY(csv.contains(QStringLiteral(";716;596;19;714;594;")));
     }
 
     void cutDescriptions()

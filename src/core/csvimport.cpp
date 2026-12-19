@@ -152,6 +152,9 @@ Field guessField(const QString &header)
     if (any({"priority", "priorität", "prioritaet"})) {
         return Field::Priority;
     }
+    if (any({"thickness", "t", "d", "dicke", "stärke", "staerke", "materialstärke"})) {
+        return Field::Thickness;
+    }
     return Field::Ignore;
 }
 
@@ -273,6 +276,11 @@ Result toParts(const QList<QStringList> &rows, const QList<Field> &mapping, bool
                 break;
             case Field::Priority:
                 break;
+            case Field::Thickness:
+                if (auto t = parseLength(v, project.unit)) {
+                    p.thickness = *t;
+                }
+                break;
             }
         }
         if (!hasLength || !hasWidth) {
@@ -336,6 +344,11 @@ Result toSheets(const QList<QStringList> &rows, const QList<Field> &mapping, boo
                 s.priority = ok ? pr : 0;
                 break;
             }
+            case Field::Thickness:
+                if (auto t = parseLength(v, project.unit)) {
+                    s.thickness = *t;
+                }
+                break;
             default:
                 break;
             }
