@@ -150,16 +150,11 @@ private Q_SLOTS:
     void materials()
     {
         Project p = baseProject(10000, 5000);
-        Material a;
-        a.id = QStringLiteral("a");
-        Material b;
-        b.id = QStringLiteral("b");
-        p.materials = {a, b};
-        p.sheets[0].materialId = QStringLiteral("a");
+        p.sheets[0].material = QStringLiteral("Oak");
         Part pa = makePart(1000, 1000);
-        pa.materialId = QStringLiteral("a");
+        pa.material = QStringLiteral(" oak "); // names match trimmed and case-insensitive
         Part pb = makePart(1000, 1000);
-        pb.materialId = QStringLiteral("b");
+        pb.material = QStringLiteral("Birch");
         p.parts = {pa, pb};
         Solution s = Optimizer::optimize(p);
         QCOMPARE(placedCount(s), 1);
@@ -174,16 +169,14 @@ private Q_SLOTS:
     void thickness()
     {
         Project p = baseProject(10000, 5000);
-        Material a;
-        a.id = QStringLiteral("a");
-        a.thickness = 190;
-        p.materials = {a};
-        p.sheets[0].materialId = QStringLiteral("a"); // 19 mm from the material
+        p.sheets[0].material = QStringLiteral("Board");
+        p.sheets[0].thickness = 190;
         StockSheet thin = p.sheets[0];
         thin.thickness = 160;
         p.sheets.push_back(thin);
         Part p19 = makePart(1000, 1000);
-        p19.materialId = QStringLiteral("a");
+        p19.material = QStringLiteral("Board");
+        p19.thickness = 190;
         Part p16 = p19;
         p16.thickness = 160;
         Part p12 = p19;
@@ -573,25 +566,21 @@ private Q_SLOTS:
     void costs()
     {
         Project p = baseProject(28000, 20700);
-        Material m;
-        m.id = QStringLiteral("m");
-        m.name = QStringLiteral("Board");
-        m.pricePerSquareMetre = 10.0;
-        p.materials.push_back(m);
-        p.sheets[0].materialId = m.id;
+        p.sheets[0].material = QStringLiteral("Board");
+        p.sheets[0].price = 57.0;
         EdgeBand b;
         b.id = QStringLiteral("b");
         b.name = QStringLiteral("Band");
         b.pricePerMetre = 0.5;
         p.edgeBands.push_back(b);
         Part pt = makePart(10000, 5000);
-        pt.materialId = m.id;
+        pt.material = QStringLiteral("Board");
         pt.edges[EdgeL1] = b.id;
         pt.edges[EdgeL2] = b.id;
         p.parts.push_back(pt);
         const Solution s = Optimizer::optimize(p);
         QVERIFY(s.stats.hasCost);
-        QVERIFY(qAbs(s.stats.materialCost - 2.8 * 2.07 * 10.0) < 1e-9);
+        QVERIFY(qAbs(s.stats.materialCost - 57.0) < 1e-9);
         QVERIFY(qAbs(s.stats.edgeBandCost - 2 * 1.0 * 0.5) < 1e-9);
     }
 

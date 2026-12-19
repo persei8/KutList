@@ -7,6 +7,7 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.formcard as FormCard
+import org.kde.kirigamiaddons.settings as KirigamiSettings
 import io.github.persei8.kutlist
 
 Kirigami.ApplicationWindow {
@@ -234,10 +235,53 @@ Kirigami.ApplicationWindow {
         text: i18nc("@action", "Project Settings…")
         icon.name: "configure"
         shortcut: "Ctrl+,"
-        onTriggered: root.pageStack.pushDialogLayer(Qt.createComponent("io.github.persei8.kutlist", "SettingsPage"), {}, {
-            width: Kirigami.Units.gridUnit * 40,
-            height: Kirigami.Units.gridUnit * 34
+        onTriggered: settingsView.open()
+    }
+
+    // Project settings as a KDE configuration window with a page list.
+    component SettingsModule: KirigamiSettings.ConfigurationModule {
+        page: () => Qt.createComponent("io.github.persei8.kutlist", "OptionsView")
+        initialProperties: () => ({
+            section: moduleId,
+            title: text
         })
+    }
+    KirigamiSettings.ConfigurationView {
+        id: settingsView
+        window: root
+        title: i18nc("@title:window", "Project Settings")
+        modules: [
+            SettingsModule {
+                moduleId: "general"
+                text: i18nc("@title:tab settings page", "General")
+                icon.name: "document-properties"
+            },
+            SettingsModule {
+                moduleId: "saw"
+                text: i18nc("@title:tab settings page", "Saw")
+                icon.name: "transform-crop"
+            },
+            SettingsModule {
+                moduleId: "precut"
+                text: i18nc("@title:tab settings page", "Pre-cut")
+                icon.name: "edit-cut"
+            },
+            SettingsModule {
+                moduleId: "optimization"
+                text: i18nc("@title:tab settings page", "Optimization")
+                icon.name: "games-config-options"
+            },
+            SettingsModule {
+                moduleId: "offcuts"
+                text: i18nc("@title:tab settings page", "Offcuts")
+                icon.name: "archive-insert"
+            },
+            SettingsModule {
+                moduleId: "edges"
+                text: i18nc("@title:tab settings page", "Edge Banding")
+                icon.name: "format-border-set-all"
+            }
+        ]
     }
     Kirigami.Action {
         id: aboutAction

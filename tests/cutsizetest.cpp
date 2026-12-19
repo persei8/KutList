@@ -102,9 +102,6 @@ private Q_SLOTS:
         pt.edges[EdgeL1] = QStringLiteral("abs2");
         pt.edges[EdgeL2] = QStringLiteral("abs2");
         QCOMPARE(validatePart(pt, p), Problem::EdgeBandTooThick);
-        pt = part600x400();
-        pt.materialId = QStringLiteral("missing");
-        QCOMPARE(validatePart(pt, p), Problem::UnknownMaterial);
     }
 };
 

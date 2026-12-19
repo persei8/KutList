@@ -33,7 +33,7 @@ StockUpdate takeIntoStock(Project &project, const Solution &solution, bool consu
             s.length = o.w;
             s.width = o.h;
             s.quantity = 1;
-            s.materialId = from.materialId;
+            s.material = from.material;
             s.grain = from.grain;
             s.priority = -1;
             newSheets.push_back(s);
@@ -51,7 +51,7 @@ StockUpdate takeIntoStock(Project &project, const Solution &solution, bool consu
             b.name = QStringLiteral("%1 %2").arg(from.name.isEmpty() ? QStringLiteral("Offcut") : from.name, formatLength(bar.offcut, project.unit));
             b.length = bar.offcut;
             b.quantity = 1;
-            b.materialId = from.materialId;
+            b.material = from.material;
             b.priority = -1;
             newBars.push_back(b);
             ++u.barOffcutsAdded;

@@ -29,7 +29,6 @@ ecm_target_qml_sources(kutlist SOURCES
     qml/GrainIcon.qml
     qml/EdgesIcon.qml
     qml/EdgeDialog.qml
-    qml/SettingsPage.qml
 )
 
 target_include_directories(kutlist PRIVATE ${CMAKE_BINARY_DIR}/src)

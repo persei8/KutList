@@ -100,12 +100,9 @@ private Q_SLOTS:
     void tooLongAndMaterials()
     {
         Project p = barProject();
-        Material m;
-        m.id = QStringLiteral("oak");
-        p.materials.push_back(m);
         p.linearParts.push_back(piece(30000, 1)); // longer than any bar
         LinearPart oak = piece(5000, 1);
-        oak.materialId = m.id; // no oak stock
+        oak.material = QStringLiteral("Oak"); // no oak stock
         p.linearParts.push_back(oak);
         const Solution s = Optimizer::optimize(p);
         QCOMPARE(s.unplacedLinear.size(), size_t(2));

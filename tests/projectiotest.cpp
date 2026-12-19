@@ -22,7 +22,11 @@ private Q_SLOTS:
         QCOMPARE(p.kerf, Length(32));
         QCOMPARE(p.trim.left, Length(100));
         QCOMPARE(p.defaultAllowance, Length(10));
-        QCOMPARE(p.materials.size(), size_t(2));
+        // Version 1 file: the material list is converted to names on the items.
+        QCOMPARE(p.sheets[0].material, QStringLiteral("Melamine white 19 mm"));
+        QCOMPARE(p.sheets[0].thickness, Length(190));
+        QCOMPARE(p.parts[0].material, p.sheets[0].material);
+        QCOMPARE(p.parts[0].thickness, Length(190));
         QCOMPARE(p.edgeBands.size(), size_t(2));
         QCOMPARE(p.edgeBands[1].thickness, Length(4));
         QCOMPARE(p.sheets.size(), size_t(2));
@@ -32,6 +36,27 @@ private Q_SLOTS:
         QCOMPARE(p.parts[4].edges[EdgeW2], QStringLiteral("abs2"));
         QVERIFY(!p.parts[6].enabled);
         QCOMPARE(p.options.timeLimitMs, 0);
+    }
+
+    void oldMaterialsAreConverted()
+    {
+        const QByteArray json = R"({
+            "format": "kutlist", "version": 2,
+            "materials": [ { "id": "m1", "name": "Birch plywood", "thickness": 18, "pricePerSquareMetre": 20 } ],
+            "sheets": [ { "name": "S", "length": 2500, "width": 1250, "material": "m1" } ],
+            "parts": [ { "name": "P", "length": 500, "width": 300, "material": "m1", "thickness": 12 } ],
+            "linearParts": [ { "name": "L", "length": 500, "material": "m1" } ]
+        })";
+        const auto r = ProjectIO::deserialize(json);
+        QVERIFY2(r.ok, qPrintable(r.error));
+        QCOMPARE(r.project.sheets[0].material, QStringLiteral("Birch plywood"));
+        QCOMPARE(r.project.sheets[0].thickness, Length(180));
+        QCOMPARE(r.project.sheets[0].price, 62.5); // 2.5 m × 1.25 m × 20
+        QCOMPARE(r.project.parts[0].material, QStringLiteral("Birch plywood"));
+        QCOMPARE(r.project.parts[0].thickness, Length(120)); // own value kept
+        QCOMPARE(r.project.linearParts[0].material, QStringLiteral("Birch plywood"));
+        // Written back without the material list.
+        QVERIFY(!ProjectIO::toJson(r.project).contains(QStringLiteral("materials")));
     }
 
     void roundTrip()

@@ -1284,7 +1284,7 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
     std::vector<Group> groups;
     QHash<QString, int> groupOfMaterial;
     auto keyFor = [&](const QString &material, Length thickness) {
-        return project.options.considerMaterial ? material + QLatin1Char('|') + QString::number(thickness) : QString();
+        return project.options.considerMaterial ? materialKey(material) + QLatin1Char('|') + QString::number(thickness) : QString();
     };
     auto groupFor = [&](const QString &key) -> int {
         auto it = groupOfMaterial.find(key);
@@ -1309,7 +1309,7 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
             unplaced[int(pi)] += part.quantity;
             continue;
         }
-        Group &g = groups[groupFor(keyFor(part.materialId, effectiveThickness(part, project)))];
+        Group &g = groups[groupFor(keyFor(part.material, effectiveThickness(part, project)))];
         for (int q = 0; q < part.quantity; ++q) {
             g.items.push_back(Item{int(pi), q, cs.length, cs.width, part.grain});
         }
@@ -1319,7 +1319,7 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
         if (!s.enabled || validateSheet(s, project) != Problem::None) {
             continue;
         }
-        const QString key = keyFor(s.materialId, effectiveThickness(s, project));
+        const QString key = keyFor(s.material, effectiveThickness(s, project));
         auto it = groupOfMaterial.find(key);
         if (it != groupOfMaterial.end()) {
             groups[*it].stock.push_back(int(si));
@@ -1668,8 +1668,8 @@ Statistics Optimizer::computeStatistics(const Project &project, const Solution &
         st.cutLength += s.cutLength();
         st.partCount += int(s.placements.size());
         if (s.stockIndex >= 0 && s.stockIndex < int(project.sheets.size())) {
-            if (const Material *m = project.material(project.sheets[s.stockIndex].materialId); m && m->pricePerSquareMetre > 0) {
-                st.materialCost += double(sheetArea) / 1e8 * m->pricePerSquareMetre;
+            if (const double price = project.sheets[s.stockIndex].price; price > 0) {
+                st.materialCost += price;
                 st.hasCost = true;
             }
         }

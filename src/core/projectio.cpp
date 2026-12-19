@@ -4,9 +4,12 @@
 #include "projectio.h"
 
 #include <QFile>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
+
+#include <cmath>
 
 namespace KutList::ProjectIO
 {
@@ -82,19 +85,6 @@ QJsonObject toJson(const Project &p)
     root[QStringLiteral("barTrim")] = len(p.barTrim);
     root[QStringLiteral("minBarOffcut")] = len(p.minBarOffcut);
 
-    QJsonArray materials;
-    for (const auto &m : p.materials) {
-        QJsonObject o;
-        o[QStringLiteral("id")] = m.id;
-        o[QStringLiteral("name")] = m.name;
-        o[QStringLiteral("thickness")] = len(m.thickness);
-        if (m.pricePerSquareMetre > 0) {
-            o[QStringLiteral("pricePerSquareMetre")] = m.pricePerSquareMetre;
-        }
-        materials.append(o);
-    }
-    root[QStringLiteral("materials")] = materials;
-
     QJsonArray bands;
     for (const auto &e : p.edgeBands) {
         QJsonObject o;
@@ -122,11 +112,14 @@ QJsonObject toJson(const Project &p)
         o[QStringLiteral("length")] = len(s.length);
         o[QStringLiteral("width")] = len(s.width);
         o[QStringLiteral("quantity")] = s.quantity;
-        if (!s.materialId.isEmpty()) {
-            o[QStringLiteral("material")] = s.materialId;
+        if (!s.material.isEmpty()) {
+            o[QStringLiteral("material")] = s.material;
         }
         if (s.thickness > 0) {
             o[QStringLiteral("thickness")] = len(s.thickness);
+        }
+        if (s.price > 0) {
+            o[QStringLiteral("price")] = s.price;
         }
         o[QStringLiteral("grain")] = grainToString(s.grain);
         if (s.priority != 0) {
@@ -146,8 +139,8 @@ QJsonObject toJson(const Project &p)
         o[QStringLiteral("length")] = len(pt.length);
         o[QStringLiteral("width")] = len(pt.width);
         o[QStringLiteral("quantity")] = pt.quantity;
-        if (!pt.materialId.isEmpty()) {
-            o[QStringLiteral("material")] = pt.materialId;
+        if (!pt.material.isEmpty()) {
+            o[QStringLiteral("material")] = pt.material;
         }
         if (pt.thickness > 0) {
             o[QStringLiteral("thickness")] = len(pt.thickness);
@@ -178,8 +171,8 @@ QJsonObject toJson(const Project &p)
         o[QStringLiteral("name")] = b.name;
         o[QStringLiteral("length")] = len(b.length);
         o[QStringLiteral("quantity")] = b.quantity;
-        if (!b.materialId.isEmpty()) {
-            o[QStringLiteral("material")] = b.materialId;
+        if (!b.material.isEmpty()) {
+            o[QStringLiteral("material")] = b.material;
         }
         if (b.priority != 0) {
             o[QStringLiteral("priority")] = b.priority;
@@ -200,8 +193,8 @@ QJsonObject toJson(const Project &p)
         o[QStringLiteral("name")] = lp.name;
         o[QStringLiteral("length")] = len(lp.length);
         o[QStringLiteral("quantity")] = lp.quantity;
-        if (!lp.materialId.isEmpty()) {
-            o[QStringLiteral("material")] = lp.materialId;
+        if (!lp.material.isEmpty()) {
+            o[QStringLiteral("material")] = lp.material;
         }
         if (!lp.enabled) {
             o[QStringLiteral("enabled")] = false;
@@ -229,6 +222,7 @@ LoadResult fromJson(const QJsonObject &root)
         return r;
     }
     // Version 1 files have no pre-cut settings; the defaults (disabled) apply.
+    // Version 2 files have a list of materials (converted below).
 
     Project &p = r.project;
     p.name = root.value(QStringLiteral("name")).toString();
@@ -269,18 +263,30 @@ LoadResult fromJson(const QJsonObject &root)
     p.barTrim = readLen(root, "barTrim", p.barTrim);
     p.minBarOffcut = readLen(root, "minBarOffcut", p.minBarOffcut);
 
+    // Files before 0.1 had a separate list of materials, referenced by id.
+    // Items now carry the material name; thickness and price move to them.
+    struct OldMaterial {
+        QString name;
+        Length thickness = 0;
+        double pricePerSquareMetre = 0.0;
+    };
+    QHash<QString, OldMaterial> oldMaterials;
     for (const QJsonValue &v : root.value(QStringLiteral("materials")).toArray()) {
         const QJsonObject o = v.toObject();
-        Material m;
-        m.id = o.value(QStringLiteral("id")).toString();
-        if (m.id.isEmpty()) {
-            m.id = Project::newId();
-        }
-        m.name = o.value(QStringLiteral("name")).toString();
-        m.thickness = readLen(o, "thickness");
-        m.pricePerSquareMetre = o.value(QStringLiteral("pricePerSquareMetre")).toDouble(0.0);
-        p.materials.push_back(m);
+        oldMaterials.insert(o.value(QStringLiteral("id")).toString(),
+                            OldMaterial{o.value(QStringLiteral("name")).toString(), readLen(o, "thickness"), o.value(QStringLiteral("pricePerSquareMetre")).toDouble(0.0)});
     }
+    auto readMaterial = [&](const QJsonObject &o, Length *thickness) {
+        const QString v = o.value(QStringLiteral("material")).toString();
+        const auto it = oldMaterials.constFind(v);
+        if (it == oldMaterials.constEnd()) {
+            return v;
+        }
+        if (thickness && *thickness <= 0) {
+            *thickness = it->thickness;
+        }
+        return it->name;
+    };
 
     for (const QJsonValue &v : root.value(QStringLiteral("edgeBands")).toArray()) {
         const QJsonObject o = v.toObject();
@@ -305,8 +311,13 @@ LoadResult fromJson(const QJsonObject &root)
         s.length = readLen(o, "length");
         s.width = readLen(o, "width");
         s.quantity = o.value(QStringLiteral("quantity")).toInt(1);
-        s.materialId = o.value(QStringLiteral("material")).toString();
         s.thickness = readLen(o, "thickness");
+        s.price = o.value(QStringLiteral("price")).toDouble(0.0);
+        if (const auto it = oldMaterials.constFind(o.value(QStringLiteral("material")).toString()); it != oldMaterials.constEnd() && s.price <= 0
+            && it->pricePerSquareMetre > 0) {
+            s.price = std::round(double(s.length) * double(s.width) / 1e8 * it->pricePerSquareMetre * 100.0) / 100.0;
+        }
+        s.material = readMaterial(o, &s.thickness);
         s.grain = grainFromString(o.value(QStringLiteral("grain")).toString());
         s.priority = o.value(QStringLiteral("priority")).toInt(0);
         s.enabled = o.value(QStringLiteral("enabled")).toBool(true);
@@ -320,8 +331,8 @@ LoadResult fromJson(const QJsonObject &root)
         pt.length = readLen(o, "length");
         pt.width = readLen(o, "width");
         pt.quantity = o.value(QStringLiteral("quantity")).toInt(1);
-        pt.materialId = o.value(QStringLiteral("material")).toString();
         pt.thickness = readLen(o, "thickness");
+        pt.material = readMaterial(o, &pt.thickness);
         pt.grain = grainFromString(o.value(QStringLiteral("grain")).toString());
         const QJsonObject edges = o.value(QStringLiteral("edges")).toObject();
         for (int i = 0; i < EdgeCount; ++i) {
@@ -338,7 +349,7 @@ LoadResult fromJson(const QJsonObject &root)
         b.name = o.value(QStringLiteral("name")).toString();
         b.length = readLen(o, "length");
         b.quantity = o.value(QStringLiteral("quantity")).toInt(0);
-        b.materialId = o.value(QStringLiteral("material")).toString();
+        b.material = readMaterial(o, nullptr);
         b.priority = o.value(QStringLiteral("priority")).toInt(0);
         b.price = o.value(QStringLiteral("price")).toDouble(0.0);
         b.enabled = o.value(QStringLiteral("enabled")).toBool(true);
@@ -351,7 +362,7 @@ LoadResult fromJson(const QJsonObject &root)
         lp.name = o.value(QStringLiteral("name")).toString();
         lp.length = readLen(o, "length");
         lp.quantity = o.value(QStringLiteral("quantity")).toInt(1);
-        lp.materialId = o.value(QStringLiteral("material")).toString();
+        lp.material = readMaterial(o, nullptr);
         lp.enabled = o.value(QStringLiteral("enabled")).toBool(true);
         p.linearParts.push_back(lp);
     }

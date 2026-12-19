@@ -16,6 +16,7 @@
 #include <KSharedConfig>
 
 #include <QFile>
+#include <QSet>
 #include <QDir>
 #include <QFileInfo>
 #include <QLocale>
@@ -61,11 +62,6 @@ constexpr int kMaxRecentFiles = 10;
 Project defaultProject()
 {
     Project p;
-    Material m;
-    m.id = Project::newId();
-    m.name = i18nc("default material", "Chipboard 19 mm");
-    m.thickness = fromMillimetres(19);
-    p.materials.push_back(m);
 
     EdgeBand e;
     e.id = Project::newId();
@@ -79,7 +75,8 @@ Project defaultProject()
     s.length = fromMillimetres(2800);
     s.width = fromMillimetres(2070);
     s.quantity = 0;
-    s.materialId = m.id;
+    s.material = i18nc("default material", "Chipboard");
+    s.thickness = fromMillimetres(19);
     p.sheets.push_back(s);
     return p;
 }
@@ -132,6 +129,7 @@ QStringList csvFieldNames()
         i18nc("csv import field", "Use"),
         i18nc("csv import field", "Priority"),
         i18nc("csv import field", "Thickness"),
+        i18nc("csv import field", "Price"),
     };
 }
 
@@ -144,10 +142,9 @@ ProjectController::ProjectController(QObject *parent)
     m_parts = new PartsModel(this);
     m_sheets = new SheetsModel(this);
     m_edgeBands = new EdgeBandsModel(this);
-    m_materials = new MaterialsModel(this);
     m_linearParts = new LinearPartsModel(this);
     m_linearStock = new LinearStockModel(this);
-    m_models = {m_parts, m_sheets, m_edgeBands, m_materials, m_linearParts, m_linearStock};
+    m_models = {m_parts, m_sheets, m_edgeBands, m_linearParts, m_linearStock};
 
     connect(&m_undoStack, &QUndoStack::cleanChanged, this, &ProjectController::modifiedChanged);
     connect(&m_undoStack, &QUndoStack::indexChanged, this, &ProjectController::undoStateChanged);
@@ -196,10 +193,6 @@ EdgeBandsModel *ProjectController::edgeBands() const
 {
     return m_edgeBands;
 }
-MaterialsModel *ProjectController::materials() const
-{
-    return m_materials;
-}
 
 void ProjectController::modify(const QString &actionText, const std::function<void(Project &)> &change)
 {
@@ -243,10 +236,29 @@ QString ProjectController::unitSuffix() const
 
 QStringList ProjectController::materialOptions() const
 {
-    QStringList l{i18nc("no material", "None")};
-    for (const auto &m : m_project.materials) {
-        l << (m.name.isEmpty() ? i18nc("material without a name", "(unnamed)") : m.name);
+    // Names already used in the project, as suggestions for the material cells.
+    QStringList l;
+    QSet<QString> seen;
+    auto add = [&](const QString &name) {
+        const QString n = name.trimmed();
+        if (!n.isEmpty() && !seen.contains(KutList::materialKey(n))) {
+            seen.insert(KutList::materialKey(n));
+            l << n;
+        }
+    };
+    for (const auto &s : m_project.sheets) {
+        add(s.material);
     }
+    for (const auto &pt : m_project.parts) {
+        add(pt.material);
+    }
+    for (const auto &b : m_project.linearStock) {
+        add(b.material);
+    }
+    for (const auto &lp : m_project.linearParts) {
+        add(lp.material);
+    }
+    l.sort(Qt::CaseInsensitive);
     return l;
 }
 
@@ -264,16 +276,6 @@ QStringList ProjectController::grainOptions() const
     return {i18nc("grain direction", "None"), i18nc("grain direction", "Along length"), i18nc("grain direction", "Along width")};
 }
 
-int ProjectController::materialOptionIndex(const QString &id) const
-{
-    for (size_t i = 0; i < m_project.materials.size(); ++i) {
-        if (m_project.materials[i].id == id) {
-            return int(i) + 1;
-        }
-    }
-    return 0;
-}
-
 int ProjectController::edgeBandOptionIndex(const QString &id) const
 {
     for (size_t i = 0; i < m_project.edgeBands.size(); ++i) {
@@ -282,14 +284,6 @@ int ProjectController::edgeBandOptionIndex(const QString &id) const
         }
     }
     return 0;
-}
-
-QString ProjectController::materialIdForOption(int index) const
-{
-    if (index <= 0 || index > int(m_project.materials.size())) {
-        return {};
-    }
-    return m_project.materials[index - 1].id;
 }
 
 QString ProjectController::edgeBandIdForOption(int index) const
@@ -354,8 +348,6 @@ QString ProjectController::problemText(Problem problem)
         return i18n("The quantity is not valid.");
     case Problem::EdgeBandTooThick:
         return i18n("The edge banding is thicker than the part.");
-    case Problem::UnknownMaterial:
-        return i18n("The material does not exist.");
     case Problem::UnknownEdgeBand:
         return i18n("The edge band does not exist.");
     case Problem::TrimTooLarge:
@@ -770,11 +762,10 @@ QVariantList ProjectController::resultSheets() const
     for (size_t i = 0; i < m_solution->sheets.size(); ++i) {
         const SheetLayout &s = m_solution->sheets[i];
         const StockSheet &stock = p.sheets[s.stockIndex];
-        const Material *m = p.material(stock.materialId);
         QVariantMap e;
         e[QStringLiteral("index")] = int(i);
         e[QStringLiteral("name")] = stock.name;
-        e[QStringLiteral("material")] = m ? m->name : QString();
+        e[QStringLiteral("material")] = stock.material;
         e[QStringLiteral("size")] = QStringLiteral("%1 × %2 %3").arg(KutList::formatLength(s.length, p.unit), KutList::formatLength(s.width, p.unit), unitToString(p.unit));
         e[QStringLiteral("aspect")] = s.width > 0 ? double(s.length) / double(s.width) : 1.0;
         e[QStringLiteral("parts")] = int(s.placements.size());
@@ -938,7 +929,7 @@ int ProjectController::importCsv(const QUrl &url, const QString &delimiter, cons
     const QList<QStringList> rows = CsvImport::parse(text, delimiterFromString(delimiter, text));
     QList<CsvImport::Field> fields;
     for (const QVariant &v : mapping) {
-        fields << CsvImport::Field(std::clamp(v.toInt(), 0, int(CsvImport::Field::Thickness)));
+        fields << CsvImport::Field(std::clamp(v.toInt(), 0, int(CsvImport::Field::Price)));
     }
     if (target == QLatin1String("sheets")) {
         const CsvImport::Result r = CsvImport::toSheets(rows, fields, hasHeader, m_project);
@@ -947,7 +938,6 @@ int ProjectController::importCsv(const QUrl &url, const QString &delimiter, cons
             return 0;
         }
         modify(i18nc("@action undo text", "Import stock sheets from CSV"), [&](Project &p) {
-            p.materials.insert(p.materials.end(), r.newMaterials.begin(), r.newMaterials.end());
             p.sheets.insert(p.sheets.end(), r.sheets.begin(), r.sheets.end());
         });
         if (r.skippedRows > 0) {
@@ -966,7 +956,6 @@ int ProjectController::importCsv(const QUrl &url, const QString &delimiter, cons
         return 0;
     }
     modify(i18nc("@action undo text", "Import CSV"), [&](Project &p) {
-        p.materials.insert(p.materials.end(), r.newMaterials.begin(), r.newMaterials.end());
         p.edgeBands.insert(p.edgeBands.end(), r.newEdgeBands.begin(), r.newEdgeBands.end());
         p.parts.insert(p.parts.end(), r.parts.begin(), r.parts.end());
     });
@@ -1164,11 +1153,10 @@ QVariantList ProjectController::resultBars() const
     for (size_t i = 0; i < m_solution->bars.size(); ++i) {
         const BarLayout &b = m_solution->bars[i];
         const LinearStock &stock = p.linearStock[b.stockIndex];
-        const Material *m = p.material(stock.materialId);
         QVariantMap e;
         e[QStringLiteral("index")] = int(i);
         e[QStringLiteral("name")] = stock.name;
-        e[QStringLiteral("material")] = m ? m->name : QString();
+        e[QStringLiteral("material")] = stock.material;
         e[QStringLiteral("length")] = QStringLiteral("%1 %2").arg(KutList::formatLength(b.length, p.unit), unitToString(p.unit));
         e[QStringLiteral("pieces")] = int(b.pieces.size());
         e[QStringLiteral("offcut")] = QStringLiteral("%1 %2").arg(KutList::formatLength(b.offcut, p.unit), unitToString(p.unit));

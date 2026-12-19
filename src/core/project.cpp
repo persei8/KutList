@@ -85,19 +85,6 @@ FirstCut firstCutFromString(const QString &s)
     return FirstCut::Auto;
 }
 
-const Material *Project::material(const QString &id) const
-{
-    if (id.isEmpty()) {
-        return nullptr;
-    }
-    for (const auto &m : materials) {
-        if (m.id == id) {
-            return &m;
-        }
-    }
-    return nullptr;
-}
-
 const EdgeBand *Project::edgeBand(const QString &id) const
 {
     if (id.isEmpty()) {
@@ -116,26 +103,35 @@ QString Project::newId()
     return QUuid::createUuid().toString(QUuid::WithoutBraces).left(8);
 }
 
-namespace
-{
-Length thicknessOf(Length own, const QString &materialId, const Project &project)
-{
-    if (own > 0) {
-        return own;
-    }
-    const Material *m = project.material(materialId);
-    return m ? m->thickness : 0;
-}
-}
-
 Length effectiveThickness(const Part &part, const Project &project)
 {
-    return thicknessOf(part.thickness, part.materialId, project);
+    if (part.thickness > 0) {
+        return part.thickness;
+    }
+    // Not specified: the thickness of the sheets of this material, if they
+    // all have the same one.
+    const QString key = materialKey(part.material);
+    Length found = 0;
+    for (const StockSheet &s : project.sheets) {
+        if (!s.enabled || s.thickness <= 0 || materialKey(s.material) != key) {
+            continue;
+        }
+        if (found > 0 && found != s.thickness) {
+            return 0;
+        }
+        found = s.thickness;
+    }
+    return found;
 }
 
-Length effectiveThickness(const StockSheet &sheet, const Project &project)
+Length effectiveThickness(const StockSheet &sheet, const Project &)
 {
-    return thicknessOf(sheet.thickness, sheet.materialId, project);
+    return sheet.thickness;
+}
+
+QString materialKey(const QString &name)
+{
+    return name.trimmed().toCaseFolded();
 }
 
 CutSize cutSize(const Part &part, const Project &project)
@@ -167,9 +163,6 @@ Problem validatePart(const Part &part, const Project &project)
     if (cs.length <= 0 || cs.width <= 0) {
         return Problem::EdgeBandTooThick;
     }
-    if (!part.materialId.isEmpty() && !project.material(part.materialId)) {
-        return Problem::UnknownMaterial;
-    }
     for (const auto &e : part.edges) {
         if (!e.isEmpty() && !project.edgeBand(e)) {
             return Problem::UnknownEdgeBand;
@@ -189,22 +182,16 @@ Problem validateSheet(const StockSheet &sheet, const Project &project)
     if (sheet.length - project.trim.left - project.trim.right <= 0 || sheet.width - project.trim.top - project.trim.bottom <= 0) {
         return Problem::TrimTooLarge;
     }
-    if (!sheet.materialId.isEmpty() && !project.material(sheet.materialId)) {
-        return Problem::UnknownMaterial;
-    }
     return Problem::None;
 }
 
-Problem validateLinearPart(const LinearPart &part, const Project &project)
+Problem validateLinearPart(const LinearPart &part, const Project &)
 {
     if (part.length <= 0) {
         return Problem::NonPositiveSize;
     }
     if (part.quantity < 0) {
         return Problem::InvalidQuantity;
-    }
-    if (!part.materialId.isEmpty() && !project.material(part.materialId)) {
-        return Problem::UnknownMaterial;
     }
     return Problem::None;
 }
@@ -219,9 +206,6 @@ Problem validateLinearStock(const LinearStock &stock, const Project &project)
     }
     if (stock.length - project.barTrim <= 0) {
         return Problem::TrimTooLarge;
-    }
-    if (!stock.materialId.isEmpty() && !project.material(stock.materialId)) {
-        return Problem::UnknownMaterial;
     }
     return Problem::None;
 }

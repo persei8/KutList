@@ -84,8 +84,8 @@ Kirigami.Dialog {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: dialog.target === "sheets"
-                  ? i18n("Assign a field to each column. Length and width are required and use the project unit (%1). Unknown materials are created by name; a quantity of 0 or ∞ means unlimited.", ProjectController.unitSuffix)
-                  : i18n("Assign a field to each column. Length and width are required and use the project unit (%1). Unknown materials and edge bands are created by name.", ProjectController.unitSuffix)
+                  ? i18n("Assign a field to each column. Length and width are required and use the project unit (%1). A quantity of 0 or ∞ means unlimited; the price is per sheet.", ProjectController.unitSuffix)
+                  : i18n("Assign a field to each column. Length and width are required and use the project unit (%1). Unknown edge bands are created by name.", ProjectController.unitSuffix)
         }
 
         QQC2.ScrollView {

@@ -12,7 +12,7 @@ First public version.
 
 ### Added
 
-- Parts, stock sheets, edge bands and materials in spreadsheet-like tables with undo/redo,
+- Parts, stock sheets and edge bands in spreadsheet-like tables (material as a plain name, price per stock sheet) with undo/redo,
   multi-row editing and copy/paste from spreadsheets
 - CSV import of parts and stock sheets with column assignment (also the cutlistoptimizer.com export)
 - Optional thickness per part and stock sheet

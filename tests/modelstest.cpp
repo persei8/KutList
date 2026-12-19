@@ -143,14 +143,15 @@ private Q_SLOTS:
         ProjectController c;
         PartsModel *parts = c.parts();
         parts->addRow();
-        // Without an own value the material thickness (19 mm) is shown.
+        // A new part takes material and thickness of the first sheet (19 mm).
         QCOMPARE(parts->data(parts->index(0, PartsModel::Thickness)).toString(), QStringLiteral("19"));
+        QCOMPARE(c.project().parts[0].material, c.project().sheets[0].material);
         QVERIFY(parts->setData(parts->index(0, PartsModel::Thickness), QStringLiteral("18")));
         QCOMPARE(c.project().parts[0].thickness, Length(180));
-        // The material thickness itself is stored as "not set".
-        QVERIFY(parts->setData(parts->index(0, PartsModel::Thickness), QStringLiteral("19")));
-        QCOMPARE(c.project().parts[0].thickness, Length(0));
+        // Without an own value the thickness of the sheets of the material is shown.
         QVERIFY(parts->setData(parts->index(0, PartsModel::Thickness), QString()));
+        QCOMPARE(c.project().parts[0].thickness, Length(0));
+        QCOMPARE(parts->data(parts->index(0, PartsModel::Thickness)).toString(), QStringLiteral("19"));
         QVERIFY(!parts->setData(parts->index(0, PartsModel::Thickness), QStringLiteral("abc")));
     }
 

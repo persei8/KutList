@@ -56,10 +56,9 @@ QString partName(const Project &p, int partIndex)
     return part.name.isEmpty() ? i18n("Row %1", partIndex + 1) : part.name;
 }
 
-QString materialName(const Project &p, const QString &id)
+QString materialName(const Project &, const QString &material)
 {
-    const Material *m = p.material(id);
-    return m ? m->name : QString();
+    return material.trimmed();
 }
 
 QString sizeText(const Project &p, Length a, Length b)
@@ -258,7 +257,7 @@ QString sheetTitle(const Project &project, const SheetLayout &layout)
     QString name;
     if (layout.stockIndex >= 0 && layout.stockIndex < int(project.sheets.size())) {
         const StockSheet &s = project.sheets[layout.stockIndex];
-        name = s.name.isEmpty() ? materialName(project, s.materialId) : s.name;
+        name = s.name.isEmpty() ? materialName(project, s.material) : s.name;
     }
     if (!name.isEmpty() && layout.stockIndex >= 0 && !project.sheets[layout.stockIndex].name.isEmpty()) {
         return name;
@@ -365,7 +364,7 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
             const QString grain = p.grain == Grain::None ? QString() : (p.grain == Grain::Length ? i18n("Length") : i18n("Width"));
             table.row({QString::number(i + 1),
                        partName(project, int(i)),
-                       materialName(project, p.materialId),
+                       materialName(project, p.material),
                        QString::number(p.quantity),
                        sizeText(project, p.length, p.width),
                        sizeText(project, cs.length, cs.width),
@@ -378,7 +377,7 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
         const SheetLayout &layout = solution.sheets[si];
         const LayoutRenderer renderer(project, layout);
         const QString title = i18n("Sheet %1 of %2: %3", si + 1, solution.sheets.size(), sheetTitle(project, layout));
-        const QString material = layout.stockIndex >= 0 ? materialName(project, project.sheets[layout.stockIndex].materialId) : QString();
+        const QString material = layout.stockIndex >= 0 ? materialName(project, project.sheets[layout.stockIndex].material) : QString();
         const QString subtitle = i18n("%1 %2 · %3 parts · usage %4 % · %5 cuts%6",
                                       sizeText(project, layout.length, layout.width),
                                       unit,
@@ -591,7 +590,7 @@ bool writeLabelsPdf(const Project &project, const Solution &solution, const QStr
             const CutSize cs = cutSize(part, project);
             QStringList lines;
             lines << i18n("Cut: %1 %2", sizeText(project, cs.length, cs.width), unit);
-            const QString mat = materialName(project, part.materialId);
+            const QString mat = materialName(project, part.material);
             if (!mat.isEmpty()) {
                 lines << mat;
             }
@@ -640,7 +639,7 @@ bool writeLabelsPdf(const Project &project, const Solution &solution, const QStr
             painter.setFont(pdfFont(7.5));
             fm = QFontMetricsF(painter.font());
             QStringList lines;
-            const QString mat = materialName(project, lp.materialId);
+            const QString mat = materialName(project, lp.material);
             if (!mat.isEmpty()) {
                 lines << mat;
             }
@@ -740,7 +739,7 @@ QString cutListCsv(const Project &project, const Solution &solution)
                               panelOf(layout, pl.rect),
                               partName(project, pl.partIndex),
                               QString::number(pl.instance + 1),
-                              materialName(project, part.materialId),
+                              materialName(project, part.material),
                               formatLength(part.length, project.unit),
                               formatLength(part.width, project.unit),
                               effectiveThickness(part, project) > 0 ? formatLength(effectiveThickness(part, project), project.unit) : QString(),
@@ -767,7 +766,7 @@ QString cutListCsv(const Project &project, const Solution &solution)
                               QString(),
                               lp.name.isEmpty() ? i18n("Row %1", pc.partIndex + 1) : lp.name,
                               QString::number(pc.instance + 1),
-                              materialName(project, lp.materialId),
+                              materialName(project, lp.material),
                               formatLength(lp.length, project.unit),
                               QString(),
                               QString(),

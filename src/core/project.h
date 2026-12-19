@@ -36,15 +36,6 @@ enum Edge {
     EdgeCount = 4,
 };
 
-struct KUTLISTCORE_EXPORT Material {
-    QString id;
-    QString name;
-    Length thickness = 0;
-    double pricePerSquareMetre = 0.0; ///< optional, 0 = unknown
-
-    bool operator==(const Material &) const = default;
-};
-
 /// A type of edge banding, e.g. "ABS 2 mm white".
 struct KUTLISTCORE_EXPORT EdgeBand {
     QString id;
@@ -64,10 +55,11 @@ struct KUTLISTCORE_EXPORT StockSheet {
     Length length = 0;
     Length width = 0;
     int quantity = 1; ///< number of sheets available; 0 means unlimited
-    QString materialId;
-    Length thickness = 0; ///< 0 = thickness of the material, or not specified
+    QString material; ///< material name; parts go on sheets of the same material
+    Length thickness = 0; ///< 0 = not specified
     Grain grain = Grain::None;
     int priority = 0; ///< lower values are used first (e.g. offcuts)
+    double price = 0.0; ///< optional price per sheet
     bool enabled = true;
 
     bool operator==(const StockSheet &) const = default;
@@ -79,8 +71,8 @@ struct KUTLISTCORE_EXPORT Part {
     Length length = 0;
     Length width = 0;
     int quantity = 1;
-    QString materialId;
-    Length thickness = 0; ///< 0 = thickness of the material, or not specified
+    QString material; ///< material name, matched with the sheets
+    Length thickness = 0; ///< 0 = not specified
     Grain grain = Grain::None;
     std::array<QString, EdgeCount> edges; ///< edge band id per edge, empty = no banding
     bool subtractEdges = true; ///< per-part switch for edge thickness subtraction
@@ -94,7 +86,7 @@ struct KUTLISTCORE_EXPORT LinearStock {
     QString name;
     Length length = 0;
     int quantity = 0; ///< 0 means unlimited
-    QString materialId;
+    QString material; ///< material name
     int priority = 0; ///< lower values are used first (e.g. offcuts)
     double price = 0.0; ///< optional price per piece
     bool enabled = true;
@@ -107,7 +99,7 @@ struct KUTLISTCORE_EXPORT LinearPart {
     QString name;
     Length length = 0;
     int quantity = 1;
-    QString materialId;
+    QString material; ///< material name, matched with the bars
     bool enabled = true;
 
     bool operator==(const LinearPart &) const = default;
@@ -181,7 +173,7 @@ struct KUTLISTCORE_EXPORT Trim {
 };
 
 struct KUTLISTCORE_EXPORT Project {
-    static constexpr int FormatVersion = 2;
+    static constexpr int FormatVersion = 3;
 
     QString name;
     Unit unit = Unit::Millimetre;
@@ -202,17 +194,15 @@ struct KUTLISTCORE_EXPORT Project {
     Length minBarOffcut = 3000;
     std::vector<LinearStock> linearStock;
     std::vector<LinearPart> linearParts;
-    std::vector<Material> materials;
     std::vector<EdgeBand> edgeBands;
     std::vector<StockSheet> sheets;
     std::vector<Part> parts;
 
     bool operator==(const Project &) const = default;
 
-    const Material *material(const QString &id) const;
     const EdgeBand *edgeBand(const QString &id) const;
 
-    /// Generates a new unique id for materials and edge bands.
+    /// Generates a new unique id for edge bands.
     static QString newId();
 };
 
@@ -232,10 +222,14 @@ struct CutSize {
 /// With subtraction off only the allowance is added.
 KUTLISTCORE_EXPORT CutSize cutSize(const Part &part, const Project &project);
 
-/// Thickness used to match parts and sheets: the own thickness if set,
-/// otherwise the thickness of the material, otherwise 0 (not specified).
+/// Thickness used to match parts and sheets (0 = not specified). A part
+/// without its own thickness takes the thickness of the sheets of its
+/// material if they all have the same one.
 KUTLISTCORE_EXPORT Length effectiveThickness(const Part &part, const Project &project);
 KUTLISTCORE_EXPORT Length effectiveThickness(const StockSheet &sheet, const Project &project);
+
+/// Key for matching material names: trimmed and case-insensitive.
+KUTLISTCORE_EXPORT QString materialKey(const QString &name);
 
 /// Result of validating a part or sheet. The UI translates these codes.
 enum class Problem {
@@ -243,7 +237,6 @@ enum class Problem {
     NonPositiveSize, ///< length or width <= 0
     InvalidQuantity,
     EdgeBandTooThick, ///< cut size <= 0 after subtracting edge bands
-    UnknownMaterial,
     UnknownEdgeBand,
     TrimTooLarge, ///< trims leave no usable area
 };

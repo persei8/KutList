@@ -170,7 +170,7 @@ QList<int> ProjectTableModel::bulkEditableColumns() const
 QVariant ProjectTableModel::edit(const Project &p, int row, int column) const
 {
     const Kind k = kind(column);
-    if (k == Kind::Material || k == Kind::EdgeBand || k == Kind::Grain) {
+    if (k == Kind::EdgeBand || k == Kind::Grain) {
         // Combo box columns are edited by option index.
         return std::max(0, int(optionsFor(column).toStringList().indexOf(display(p, row, column).toString())));
     }
@@ -378,7 +378,7 @@ int ProjectTableModel::pasteText(int row, int column, const QString &text)
                 }
                 QVariant value = rows[i][j].trimmed();
                 const Kind k = kind(c);
-                if (k == Kind::Material || k == Kind::EdgeBand || k == Kind::Grain) {
+                if (k == Kind::EdgeBand || k == Kind::Grain) {
                     // Pasted names are matched against the option texts.
                     const QStringList options = optionsFor(c).toStringList();
                     int idx = -1;
@@ -413,9 +413,9 @@ bool ProjectTableModel::writeLength(Length &target, const QVariant &value, bool 
     return true;
 }
 
-bool ProjectTableModel::writeThickness(Length &target, const QVariant &value, const KutList::Material *material) const
+bool ProjectTableModel::writeThickness(Length &target, const QVariant &value) const
 {
-    // Empty, or the thickness of the material: no own thickness.
+    // Empty: thickness not specified.
     if (value.toString().trimmed().isEmpty()) {
         target = 0;
         return true;
@@ -424,7 +424,7 @@ bool ProjectTableModel::writeThickness(Length &target, const QVariant &value, co
     if (!writeLength(t, value, true)) {
         return false;
     }
-    target = material && material->thickness == t ? 0 : t;
+    target = t;
     return true;
 }
 
@@ -582,7 +582,7 @@ QVariant PartsModel::display(const Project &p, int row, int column) const
     case Quantity:
         return QString::number(pt.quantity);
     case Material:
-        return m_controller->materialOptions().value(m_controller->materialOptionIndex(pt.materialId));
+        return pt.material;
     case Thickness: {
         // Without an own value the thickness of the material is shown.
         const KutList::Length t = effectiveThickness(pt, p);
@@ -634,10 +634,10 @@ bool PartsModel::write(Project &p, int row, int column, const QVariant &value) c
     case Quantity:
         return writeInt(pt.quantity, value, 1);
     case Material:
-        pt.materialId = m_controller->materialIdForOption(value.toInt());
+        pt.material = value.toString().trimmed();
         return true;
     case Thickness:
-        return writeThickness(pt.thickness, value, p.material(pt.materialId));
+        return writeThickness(pt.thickness, value);
     case Grain:
         pt.grain = KutList::Grain(std::clamp(value.toInt(), 0, 2));
         return true;
@@ -690,10 +690,11 @@ void PartsModel::insertDefault(Project &p, int at) const
     // New parts inherit the material of the previous row, which is what
     // users usually want when entering a list.
     if (at > 0 && at <= int(p.parts.size())) {
-        pt.materialId = p.parts[at - 1].materialId;
+        pt.material = p.parts[at - 1].material;
         pt.grain = p.parts[at - 1].grain;
-    } else if (!p.materials.empty()) {
-        pt.materialId = p.materials.front().id;
+    } else if (!p.sheets.empty()) {
+        pt.material = p.sheets.front().material;
+        pt.thickness = p.sheets.front().thickness;
     }
     p.parts.insert(p.parts.begin() + at, pt);
 }
@@ -818,6 +819,8 @@ ProjectTableModel::Kind SheetsModel::kind(int column) const
         return Kind::Material;
     case Grain:
         return Kind::Grain;
+    case Price:
+        return Kind::Number;
     }
     return Kind::ReadOnly;
 }
@@ -843,6 +846,8 @@ QString SheetsModel::header(int column) const
         return i18nc("@title:column", "Grain");
     case Priority:
         return i18nc("@title:column lower is used first", "Priority");
+    case Price:
+        return i18nc("@title:column price of one sheet", "Price");
     }
     return {};
 }
@@ -867,7 +872,7 @@ QVariant SheetsModel::display(const Project &p, int row, int column) const
     case Quantity:
         return s.quantity == 0 ? QStringLiteral("∞") : QString::number(s.quantity);
     case Material:
-        return m_controller->materialOptions().value(m_controller->materialOptionIndex(s.materialId));
+        return s.material;
     case Thickness: {
         const KutList::Length t = effectiveThickness(s, p);
         return t > 0 ? m_controller->formatLength(t) : QString();
@@ -876,6 +881,8 @@ QVariant SheetsModel::display(const Project &p, int row, int column) const
         return m_controller->grainOptions().value(int(s.grain));
     case Priority:
         return QString::number(s.priority);
+    case Price:
+        return s.price > 0 ? QString::number(s.price, 'f', 2) : QString();
     }
     return {};
 }
@@ -911,10 +918,10 @@ bool SheetsModel::write(Project &p, int row, int column, const QVariant &value) 
         return writeInt(s.quantity, value, 0);
     }
     case Material:
-        s.materialId = m_controller->materialIdForOption(value.toInt());
+        s.material = value.toString().trimmed();
         return true;
     case Thickness:
-        return writeThickness(s.thickness, value, p.material(s.materialId));
+        return writeThickness(s.thickness, value);
     case Grain:
         s.grain = KutList::Grain(std::clamp(value.toInt(), 0, 2));
         return true;
@@ -926,6 +933,8 @@ bool SheetsModel::write(Project &p, int row, int column, const QVariant &value) 
         }
         return ok;
     }
+    case Price:
+        return writePrice(s.price, value);
     }
     return false;
 }
@@ -943,9 +952,8 @@ void SheetsModel::insertDefault(Project &p, int at) const
     s.width = fromMillimetres(2070);
     s.quantity = 0;
     if (at > 0 && at <= int(p.sheets.size())) {
-        s.materialId = p.sheets[at - 1].materialId;
-    } else if (!p.materials.empty()) {
-        s.materialId = p.materials.front().id;
+        s.material = p.sheets[at - 1].material;
+        s.thickness = p.sheets[at - 1].thickness;
     }
     p.sheets.insert(p.sheets.begin() + at, s);
 }
@@ -1119,127 +1127,6 @@ void EdgeBandsModel::duplicateAt(Project &p, int row) const
 }
 
 // ---------------------------------------------------------------------------
-// MaterialsModel
-
-int MaterialsModel::columnCount(const QModelIndex &parent) const
-{
-    return parent.isValid() ? 0 : ColumnCount;
-}
-
-QString MaterialsModel::itemName() const
-{
-    return i18nc("@item table row", "material");
-}
-
-int MaterialsModel::count(const Project &p) const
-{
-    return int(p.materials.size());
-}
-
-ProjectTableModel::Kind MaterialsModel::kind(int column) const
-{
-    switch (column) {
-    case Name:
-        return Kind::Text;
-    case Thickness:
-        return Kind::Length;
-    case Price:
-        return Kind::Number;
-    }
-    return Kind::ReadOnly;
-}
-
-QString MaterialsModel::header(int column) const
-{
-    switch (column) {
-    case Name:
-        return i18nc("@title:column", "Name");
-    case Thickness:
-        return i18nc("@title:column", "Thickness");
-    case Price:
-        return i18nc("@title:column", "Price per m²");
-    }
-    return {};
-}
-
-int MaterialsModel::widthHint(int column) const
-{
-    return column == Name ? 22 : 9;
-}
-
-QVariant MaterialsModel::display(const Project &p, int row, int column) const
-{
-    const KutList::Material &m = p.materials[row];
-    switch (column) {
-    case Name:
-        return m.name;
-    case Thickness:
-        return m_controller->formatLength(m.thickness);
-    case Price:
-        return m.pricePerSquareMetre > 0 ? QString::number(m.pricePerSquareMetre, 'f', 2) : QString();
-    }
-    return {};
-}
-
-bool MaterialsModel::write(Project &p, int row, int column, const QVariant &value) const
-{
-    KutList::Material &m = p.materials[row];
-    switch (column) {
-    case Name:
-        m.name = value.toString();
-        return true;
-    case Thickness:
-        return writeLength(m.thickness, value, true);
-    case Price:
-        return writePrice(m.pricePerSquareMetre, value);
-    }
-    return false;
-}
-
-void MaterialsModel::insertDefault(Project &p, int at) const
-{
-    KutList::Material m;
-    m.id = Project::newId();
-    m.name = i18nc("default name of a new material", "Material %1", p.materials.size() + 1);
-    m.thickness = fromMillimetres(19);
-    p.materials.insert(p.materials.begin() + at, m);
-}
-
-void MaterialsModel::removeAt(Project &p, int row) const
-{
-    const QString id = p.materials[row].id;
-    p.materials.erase(p.materials.begin() + row);
-    for (Part &pt : p.parts) {
-        if (pt.materialId == id) {
-            pt.materialId.clear();
-        }
-    }
-    for (StockSheet &s : p.sheets) {
-        if (s.materialId == id) {
-            s.materialId.clear();
-        }
-    }
-    for (LinearPart &lp : p.linearParts) {
-        if (lp.materialId == id) {
-            lp.materialId.clear();
-        }
-    }
-    for (LinearStock &b : p.linearStock) {
-        if (b.materialId == id) {
-            b.materialId.clear();
-        }
-    }
-}
-
-void MaterialsModel::duplicateAt(Project &p, int row) const
-{
-    KutList::Material m = p.materials[row];
-    m.id = Project::newId();
-    m.name = i18nc("name of a copied item", "%1 (copy)", m.name);
-    p.materials.insert(p.materials.begin() + row + 1, m);
-}
-
-// ---------------------------------------------------------------------------
 // LinearPartsModel
 
 int LinearPartsModel::columnCount(const QModelIndex &parent) const
@@ -1309,7 +1196,7 @@ QVariant LinearPartsModel::display(const Project &p, int row, int column) const
     case Quantity:
         return QString::number(lp.quantity);
     case Material:
-        return m_controller->materialOptions().value(m_controller->materialOptionIndex(lp.materialId));
+        return lp.material;
     }
     return {};
 }
@@ -1329,7 +1216,7 @@ bool LinearPartsModel::write(Project &p, int row, int column, const QVariant &va
     case Quantity:
         return writeInt(lp.quantity, value, 1);
     case Material:
-        lp.materialId = m_controller->materialIdForOption(value.toInt());
+        lp.material = value.toString().trimmed();
         return true;
     }
     return false;
@@ -1355,7 +1242,7 @@ void LinearPartsModel::insertDefault(Project &p, int at) const
     LinearPart lp;
     lp.length = 0;
     if (at > 0 && at <= int(p.linearParts.size())) {
-        lp.materialId = p.linearParts[at - 1].materialId;
+        lp.material = p.linearParts[at - 1].material;
     }
     p.linearParts.insert(p.linearParts.begin() + at, lp);
 }
@@ -1447,7 +1334,7 @@ QVariant LinearStockModel::display(const Project &p, int row, int column) const
     case Quantity:
         return b.quantity == 0 ? QStringLiteral("∞") : QString::number(b.quantity);
     case Material:
-        return m_controller->materialOptions().value(m_controller->materialOptionIndex(b.materialId));
+        return b.material;
     case Priority:
         return QString::number(b.priority);
     case Price:
@@ -1485,7 +1372,7 @@ bool LinearStockModel::write(Project &p, int row, int column, const QVariant &va
         return writeInt(b.quantity, value, 0);
     }
     case Material:
-        b.materialId = m_controller->materialIdForOption(value.toInt());
+        b.material = value.toString().trimmed();
         return true;
     case Priority: {
         bool ok = false;
@@ -1513,7 +1400,7 @@ void LinearStockModel::insertDefault(Project &p, int at) const
     b.length = fromMillimetres(2400);
     b.quantity = 0;
     if (at > 0 && at <= int(p.linearStock.size())) {
-        b.materialId = p.linearStock[at - 1].materialId;
+        b.material = p.linearStock[at - 1].material;
     }
     p.linearStock.insert(p.linearStock.begin() + at, b);
 }

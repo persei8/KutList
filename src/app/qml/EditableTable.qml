@@ -475,7 +475,7 @@ ColumnLayout {
             TableView.editDelegate: FocusScope {
                 id: editor
 
-                readonly property bool isCombo: cell.kind === "material" || cell.kind === "edgeband" || cell.kind === "grain"
+                readonly property bool isCombo: cell.kind === "edgeband" || cell.kind === "grain"
 
                 anchors.fill: parent
                 focus: true
@@ -483,7 +483,7 @@ ColumnLayout {
                 // Emitted when Enter is pressed in the editor.
                 TableView.onCommit: {
                     if (!isCombo && loader.item) {
-                        cell.model.edit = loader.item.text
+                        cell.model.edit = cell.kind === "material" ? loader.item.editText : loader.item.text
                         Qt.callLater(root.afterCommit, cell.row, cell.column)
                     }
                 }
@@ -492,7 +492,7 @@ ColumnLayout {
                     id: loader
                     anchors.fill: parent
                     focus: true
-                    sourceComponent: editor.isCombo ? comboEditor : (cell.kind === "bool" || cell.kind === "readonly" || cell.kind === "edges" ? null : textEditor)
+                    sourceComponent: editor.isCombo ? comboEditor : (cell.kind === "material" ? materialEditor : (cell.kind === "bool" || cell.kind === "readonly" || cell.kind === "edges" ? null : textEditor))
                     // The edge symbol has no inline editor: open the dialog instead.
                     Component.onCompleted: {
                         if (cell.kind === "edges") {
@@ -520,6 +520,39 @@ ColumnLayout {
                                 const row = cell.row
                                 const column = cell.column
                                 cell.model.edit = text
+                                table.closeEditor()
+                                root.moveAfterEdit(row, column, event.key)
+                                event.accepted = true
+                            }
+                        }
+                    }
+                }
+
+                // Material: free text with the names used so far as suggestions.
+                Component {
+                    id: materialEditor
+                    QQC2.ComboBox {
+                        editable: true
+                        model: cell.options
+                        focus: true
+                        popup.width: Math.max(width, Kirigami.Units.gridUnit * 12)
+                        Component.onCompleted: {
+                            editText = cell.model.edit ?? ""
+                            contentItem.selectAll()
+                            forceActiveFocus()
+                        }
+                        onActivated: index => {
+                            const row = cell.row
+                            const column = cell.column
+                            cell.model.edit = textAt(index)
+                            table.closeEditor()
+                            root.setCurrent(row, column)
+                        }
+                        Keys.onPressed: event => {
+                            if (event.key === Qt.Key_Tab) {
+                                const row = cell.row
+                                const column = cell.column
+                                cell.model.edit = editText
                                 table.closeEditor()
                                 root.moveAfterEdit(row, column, event.key)
                                 event.accepted = true

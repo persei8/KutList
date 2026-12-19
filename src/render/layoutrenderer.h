@@ -62,7 +62,7 @@ public:
                          int currentPiece = -1);
 
     /// Fill colour for a material, stable across runs.
-    static QColor materialColor(const QString &materialId, int partIndex);
+    static QColor materialColor(const QString &material, int partIndex);
 
 private:
     const KutList::Project &m_project;

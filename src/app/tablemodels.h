@@ -10,7 +10,7 @@
 
 class ProjectController;
 
-/// Base class of the editable tables (parts, sheets, edge bands, materials).
+/// Base class of the editable tables (parts, sheets, edge bands, bars).
 ///
 /// The models do not own data: they read from the controller's project and
 /// write every change through ProjectController::modify(), so that all edits
@@ -124,7 +124,7 @@ protected:
     /// Helpers for the subclasses.
     bool writeLength(KutList::Length &target, const QVariant &value, bool allowZero = false) const;
     /// Writes an optional thickness; empty or equal to the material thickness stores 0.
-    bool writeThickness(KutList::Length &target, const QVariant &value, const KutList::Material *material) const;
+    bool writeThickness(KutList::Length &target, const QVariant &value) const;
     static bool writeInt(int &target, const QVariant &value, int minimum);
     QVariant optionsFor(int column) const;
 
@@ -212,6 +212,7 @@ public:
         Material,
         Grain,
         Priority,
+        Price,
         ColumnCount,
     };
     using ProjectTableModel::ProjectTableModel;
@@ -249,34 +250,6 @@ public:
         Allowance,
         Height,
         Color,
-        Price,
-        ColumnCount,
-    };
-    using ProjectTableModel::ProjectTableModel;
-    int columnCount(const QModelIndex &parent = {}) const override;
-    QString itemName() const override;
-
-protected:
-    int count(const KutList::Project &p) const override;
-    Kind kind(int column) const override;
-    QString header(int column) const override;
-    int widthHint(int column) const override;
-    QVariant display(const KutList::Project &p, int row, int column) const override;
-    bool write(KutList::Project &p, int row, int column, const QVariant &value) const override;
-    void insertDefault(KutList::Project &p, int at) const override;
-    void removeAt(KutList::Project &p, int row) const override;
-    void duplicateAt(KutList::Project &p, int row) const override;
-};
-
-class MaterialsModel : public ProjectTableModel
-{
-    Q_OBJECT
-    QML_ELEMENT
-    QML_UNCREATABLE("Provided by ProjectController")
-public:
-    enum Column {
-        Name,
-        Thickness,
         Price,
         ColumnCount,
     };

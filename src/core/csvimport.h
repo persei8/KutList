@@ -35,6 +35,7 @@ enum class Field {
     Enabled,
     Priority, ///< stock sheets only
     Thickness,
+    Price, ///< stock sheets only: price per sheet
 };
 
 /// Guesses the delimiter from the first lines: tab, semicolon, comma or pipe.
@@ -50,14 +51,13 @@ KUTLISTCORE_EXPORT Field guessField(const QString &header);
 struct Result {
     std::vector<Part> parts;
     std::vector<StockSheet> sheets;
-    std::vector<Material> newMaterials; ///< materials referenced by name that did not exist yet
     std::vector<EdgeBand> newEdgeBands;
     int skippedRows = 0; ///< rows without valid length or width
 };
 
-/// Converts parsed rows into parts. Materials and edge bands are matched
-/// by name (case-insensitive) against the project; unknown names create new
-/// entries. Lengths are interpreted in the project's unit.
+/// Converts parsed rows into parts. Edge bands are matched by name
+/// (case-insensitive) against the project; unknown names create new entries.
+/// Materials are plain names. Lengths are interpreted in the project's unit.
 KUTLISTCORE_EXPORT Result toParts(const QList<QStringList> &rows, const QList<Field> &mapping, bool hasHeader, const Project &project);
 
 /// Converts parsed rows into stock sheets. Edge band columns are ignored.

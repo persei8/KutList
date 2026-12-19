@@ -31,7 +31,6 @@ class ProjectController : public QObject
     Q_PROPERTY(PartsModel *parts READ parts CONSTANT)
     Q_PROPERTY(SheetsModel *sheets READ sheets CONSTANT)
     Q_PROPERTY(EdgeBandsModel *edgeBands READ edgeBands CONSTANT)
-    Q_PROPERTY(MaterialsModel *materials READ materials CONSTANT)
     Q_PROPERTY(LinearPartsModel *linearParts READ linearParts CONSTANT)
     Q_PROPERTY(LinearStockModel *linearStock READ linearStock CONSTANT)
     /// Bars of the current solution: list of {index, name, material, length, pieces, offcut, usage}.
@@ -90,7 +89,6 @@ public:
     PartsModel *parts() const;
     SheetsModel *sheets() const;
     EdgeBandsModel *edgeBands() const;
-    MaterialsModel *materials() const;
     LinearPartsModel *linearParts() const
     {
         return m_linearParts;
@@ -116,10 +114,8 @@ public:
     QStringList edgeBandOptions() const;
     QStringList grainOptions() const;
 
-    /// Option index in materialOptions / edgeBandOptions for an id, 0 = none.
-    int materialOptionIndex(const QString &id) const;
+    /// Option index in edgeBandOptions for an id, 0 = none.
     int edgeBandOptionIndex(const QString &id) const;
-    QString materialIdForOption(int index) const;
     QString edgeBandIdForOption(int index) const;
 
     QUrl fileUrl() const
@@ -261,7 +257,6 @@ private:
     PartsModel *m_parts = nullptr;
     SheetsModel *m_sheets = nullptr;
     EdgeBandsModel *m_edgeBands = nullptr;
-    MaterialsModel *m_materials = nullptr;
     LinearPartsModel *m_linearParts = nullptr;
     LinearStockModel *m_linearStock = nullptr;
 

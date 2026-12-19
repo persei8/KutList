@@ -206,7 +206,7 @@ void LinearOptimizer::optimize(const Project &project, Solution &solution, const
     QHash<QString, int> groupOf;
     std::map<int, int> unplaced;
     auto groupFor = [&](const QString &material) {
-        const QString key = project.options.considerMaterial ? material : QString();
+        const QString key = project.options.considerMaterial ? materialKey(material) : QString();
         auto it = groupOf.find(key);
         if (it != groupOf.end()) {
             return *it;
@@ -220,7 +220,7 @@ void LinearOptimizer::optimize(const Project &project, Solution &solution, const
         if (!lp.enabled || lp.length <= 0 || lp.quantity < 1) {
             continue;
         }
-        Group &g = groups[groupFor(lp.materialId)];
+        Group &g = groups[groupFor(lp.material)];
         for (int q = 0; q < lp.quantity; ++q) {
             g.items.push_back(Item{int(i), q, lp.length});
         }
@@ -230,7 +230,7 @@ void LinearOptimizer::optimize(const Project &project, Solution &solution, const
         if (!s.enabled || validateLinearStock(s, project) != Problem::None) {
             continue;
         }
-        const QString key = project.options.considerMaterial ? s.materialId : QString();
+        const QString key = project.options.considerMaterial ? materialKey(s.material) : QString();
         auto it = groupOf.find(key);
         if (it != groupOf.end()) {
             groups[*it].stock.push_back(int(i));

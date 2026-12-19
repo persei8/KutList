@@ -3,6 +3,8 @@
 
 #include "csvimport.h"
 
+#include <QRegularExpression>
+
 #include <array>
 #include <climits>
 
@@ -155,35 +157,14 @@ Field guessField(const QString &header)
     if (any({"thickness", "t", "d", "dicke", "stärke", "staerke", "materialstärke"})) {
         return Field::Thickness;
     }
+    if (any({"price", "cost", "preis", "kosten"})) {
+        return Field::Price;
+    }
     return Field::Ignore;
 }
 
 namespace
 {
-/// Id of the material with this name; unknown names create a new material in res.
-QString findMaterial(const QString &name, const Project &project, Result &res)
-{
-    const QString n = name.trimmed();
-    if (n.isEmpty()) {
-        return {};
-    }
-    for (const auto &m : project.materials) {
-        if (m.name.compare(n, Qt::CaseInsensitive) == 0) {
-            return m.id;
-        }
-    }
-    for (const auto &m : res.newMaterials) {
-        if (m.name.compare(n, Qt::CaseInsensitive) == 0) {
-            return m.id;
-        }
-    }
-    Material m;
-    m.id = Project::newId();
-    m.name = n;
-    res.newMaterials.push_back(m);
-    return m.id;
-}
-
 bool parseEnabled(const QString &v)
 {
     const QString l = v.toLower();
@@ -254,7 +235,7 @@ Result toParts(const QList<QStringList> &rows, const QList<Field> &mapping, bool
                 break;
             }
             case Field::Material:
-                p.materialId = findMaterial(v, project, res);
+                p.material = v.trimmed();
                 break;
             case Field::Grain:
                 p.grain = grainFromString(v);
@@ -275,6 +256,7 @@ Result toParts(const QList<QStringList> &rows, const QList<Field> &mapping, bool
                 p.enabled = parseEnabled(v);
                 break;
             case Field::Priority:
+            case Field::Price:
                 break;
             case Field::Thickness:
                 if (auto t = parseLength(v, project.unit)) {
@@ -330,7 +312,7 @@ Result toSheets(const QList<QStringList> &rows, const QList<Field> &mapping, boo
                 break;
             }
             case Field::Material:
-                s.materialId = findMaterial(v, project, res);
+                s.material = v.trimmed();
                 break;
             case Field::Grain:
                 s.grain = grainFromString(v);
@@ -349,6 +331,15 @@ Result toSheets(const QList<QStringList> &rows, const QList<Field> &mapping, boo
                     s.thickness = *t;
                 }
                 break;
+            case Field::Price: {
+                QString n = v.trimmed();
+                n.remove(QRegularExpression(QStringLiteral("[^0-9,.\\-]")));
+                n.replace(QLatin1Char(','), QLatin1Char('.'));
+                bool ok = false;
+                const double price = n.toDouble(&ok);
+                s.price = ok && price > 0 ? price : 0.0;
+                break;
+            }
             default:
                 break;
             }
@@ -359,14 +350,7 @@ Result toSheets(const QList<QStringList> &rows, const QList<Field> &mapping, boo
         }
         // Sheets from cutlistoptimizer.com have no name; use the material and size.
         if (s.name.isEmpty()) {
-            QString material;
-            for (const auto &m : project.materials) {
-                material = m.id == s.materialId ? m.name : material;
-            }
-            for (const auto &m : res.newMaterials) {
-                material = m.id == s.materialId ? m.name : material;
-            }
-            s.name = material;
+            s.name = s.material;
         }
         res.sheets.push_back(s);
     }

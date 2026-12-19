@@ -34,7 +34,7 @@ To build from source, see [Building](#building).
    from the menu).
 2. Enter the sheets you have on **Stock Sheets**, and bars or battens on **Bar Parts** and
    **Bar Stock**.
-3. Set the saw kerf, edge trim, goal and materials in **Project Settings** (menu, Ctrl+,), then
+3. Set the saw kerf, edge trim and goal in **Project Settings** (menu, Ctrl+,), then
    press **Optimize** (F5).
 4. Export the plan as PDF (Ctrl+P), print labels, or take the plan to the saw in workshop mode
    (F11).
@@ -47,11 +47,12 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
 
 ## Features
 
-- Parts, stock sheets, edge bands and materials in spreadsheet-like tables; grain and edge banding
+- Parts, stock sheets and edge bands in spreadsheet-like tables; grain and edge banding
   are shown as small symbols in the parts table (click the grain symbol to switch between none,
   along length and along width; click the edge symbol to choose the band per side)
-- Optional thickness per part and stock sheet (default: thickness of the material); parts are only
-  placed on sheets of the same material and thickness
+- Material as a plain name and an optional thickness per part and stock sheet (a part without
+  thickness takes that of the sheets of its material); parts are only placed on sheets of the same
+  material and thickness
   - typing starts editing, Enter moves down (and adds a row at the end), Tab moves right
   - copy and paste of cell ranges to and from LibreOffice Calc (tab separated)
   - duplicate, swap length and width, delete, and change a column for all selected rows
@@ -61,7 +62,7 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
 - Guillotine cutting (every cut runs through the whole piece) with
   - saw kerf and edge trim per sheet side
   - grain direction of parts and sheets
-  - materials (parts go only on sheets of the same material)
+  - materials by name (parts go only on sheets of the same material)
   - stock quantities, unlimited stock and sheet priorities (use offcuts first)
   - goal: least waste, fewest cuts or fewest fence changes; optional direction of the first cut
 - Pre-cut for large sheets: pieces larger than the table saw limit are first divided with rough
@@ -76,7 +77,7 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
 - Cutting plan per sheet: dimensions along the part edges, overall sheet dimensions, grain lines,
   edge bands, offcut sizes, rough cuts and panels, optional cut order
 - Statistics: sheets, usage, offcut area, number and length of cuts, rough cuts, fence settings,
-  edge band length per type, cost (prices per m² for materials and per m for edge bands)
+  edge band length per type, cost (prices per stock sheet, per m for edge bands and per bar)
 - Offcut stock management: offcuts above a configurable minimum size (sheets: length and width,
   bars: length) are marked green in the plan; "Take Offcuts into Stock" adds them as stock rows
   with priority −1 (used first) and can remove the used sheets and bars from the stock
@@ -176,7 +177,7 @@ msgmerge -U po/de/kutlist.po /tmp/kutlist.pot
 | --- | --- |
 | F5 | Optimize |
 | F11 | Workshop mode |
-| Ctrl+, | Project settings (options and materials) |
+| Ctrl+, | Project settings |
 | Space or Enter on a grain / edge symbol | Switch grain / edit edge banding |
 | Ctrl+P | Export the cutting plan as PDF |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |

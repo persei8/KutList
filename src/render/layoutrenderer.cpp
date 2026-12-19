@@ -33,10 +33,11 @@ QTransform LayoutRenderer::transform(const QRectF &target) const
     return t;
 }
 
-QColor LayoutRenderer::materialColor(const QString &materialId, int partIndex)
+QColor LayoutRenderer::materialColor(const QString &material, int partIndex)
 {
     // Pastel colours; parts of one material share a hue, rows vary lightness slightly.
-    const uint h = materialId.isEmpty() ? 30u : qHash(materialId) % 360u;
+    const QString key = materialKey(material);
+    const uint h = key.isEmpty() ? 30u : qHash(key) % 360u;
     const int lightness = 200 + (partIndex % 4) * 8;
     return QColor::fromHsl(int(h), 120, std::min(lightness, 235));
 }
@@ -203,7 +204,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
         const QRectF r = mapRect(pl.rect);
         const Part *part = pl.partIndex >= 0 && pl.partIndex < int(m_project.parts.size()) ? &m_project.parts[pl.partIndex] : nullptr;
         const bool highlighted = pl.partIndex == style.highlightedPart;
-        QColor fill = materialColor(part ? part->materialId : QString(), pl.partIndex);
+        QColor fill = materialColor(part ? part->material : QString(), pl.partIndex);
         if (highlighted) {
             fill = style.highlight.lighter(150);
         }
@@ -479,7 +480,7 @@ void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Pro
         const BarPiece &pc = bar.pieces[i];
         const QRectF r(xAt(pc.x), barRect.top(), qreal(pc.length) * scale, barRect.height());
         const LinearPart *lp = pc.partIndex >= 0 && pc.partIndex < int(project.linearParts.size()) ? &project.linearParts[pc.partIndex] : nullptr;
-        QColor fill = materialColor(lp ? lp->materialId : QString(), pc.partIndex);
+        QColor fill = materialColor(lp ? lp->material : QString(), pc.partIndex);
         const bool current = int(i) == currentPiece;
         if (current) {
             fill = style.highlight.lighter(150);

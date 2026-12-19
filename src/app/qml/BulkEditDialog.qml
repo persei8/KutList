@@ -15,7 +15,7 @@ Kirigami.Dialog {
     readonly property var columns: model.bulkEditableColumns()
     readonly property int column: columns[columnBox.currentIndex] ?? -1
     readonly property string kind: column >= 0 ? model.columnKind(column) : "text"
-    readonly property bool isCombo: kind === "material" || kind === "edgeband" || kind === "grain"
+    readonly property bool isCombo: kind === "edgeband" || kind === "grain"
 
     title: i18ncp("@title:window", "Change 1 Row", "Change %1 Rows", rows.length)
     standardButtons: Kirigami.Dialog.Apply | Kirigami.Dialog.Cancel

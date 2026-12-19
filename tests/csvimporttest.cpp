@@ -40,10 +40,6 @@ private Q_SLOTS:
     void importParts()
     {
         Project project;
-        Material m;
-        m.id = QStringLiteral("m1");
-        m.name = QStringLiteral("Oak");
-        project.materials.push_back(m);
 
         const QString text = QStringLiteral(
             "Name;Länge;Breite;Anzahl;Material;L1\n"
@@ -60,10 +56,9 @@ private Q_SLOTS:
         QCOMPARE(r.parts.size(), size_t(2));
         QCOMPARE(r.skippedRows, 1);
         QCOMPARE(r.parts[0].quantity, 2);
-        QCOMPARE(r.parts[0].materialId, QStringLiteral("m1"));
+        QCOMPARE(r.parts[0].material, QStringLiteral("oak"));
         QCOMPARE(r.parts[1].length, Length(5605));
-        QCOMPARE(r.newMaterials.size(), size_t(1));
-        QCOMPARE(r.newMaterials[0].name, QStringLiteral("Birch"));
+        QCOMPARE(r.parts[1].material, QStringLiteral("Birch"));
         QCOMPARE(r.newEdgeBands.size(), size_t(1));
         QCOMPARE(r.newEdgeBands[0].thickness, Length(20));
         QCOMPARE(r.parts[0].edges[EdgeL1], r.newEdgeBands[0].id);
@@ -91,14 +86,13 @@ private Q_SLOTS:
         QCOMPARE(mapping[8], Field::EdgeL1); // left band: long side
         const Result r = toSheets(rows, mapping, true, project);
         QCOMPARE(r.sheets.size(), size_t(3));
-        QCOMPARE(r.newMaterials.size(), size_t(2));
         QCOMPARE(r.sheets[0].length, Length(15000));
         QCOMPARE(r.sheets[0].name, QStringLiteral("Furnierplatte Pappel 5"));
         QCOMPARE(r.sheets[1].quantity, 3);
         QCOMPARE(r.sheets[1].grain, Grain::Length); // "v" = along the length
         QCOMPARE(r.sheets[2].grain, Grain::Width);
         QVERIFY(!r.sheets[2].enabled);
-        QCOMPARE(r.sheets[1].materialId, r.sheets[2].materialId);
+        QCOMPARE(materialKey(r.sheets[1].material), materialKey(r.sheets[2].material));
     }
 };
 
