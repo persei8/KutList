@@ -89,6 +89,10 @@ struct RunConfig {
     Fit fit = Fit::BestArea;
     Split split = Split::ShorterLeftover;
     int singleStock = -1; ///< position in Group::stock, or -1
+    /// When a part goes into an area larger than the table saw limit, first
+    /// split off a panel as large as the table saw can take (few rough cuts),
+    /// instead of cutting the part out of the large area directly.
+    bool panels = false;
 };
 
 using Score = std::array<qint64, 8>;
@@ -138,7 +142,11 @@ public:
                     continue;
                 }
             }
-            place(res.sheets[best.sheet], best.node, item, best.rotated, cfg.split);
+            int node = best.node;
+            if (cfg.panels) {
+                node = carvePanel(res.sheets[best.sheet], node, item, best.rotated);
+            }
+            place(res.sheets[best.sheet], node, item, best.rotated, cfg.split);
         }
         res.score = score(res);
         return res;
@@ -323,6 +331,54 @@ private:
         return left;
     }
 
+    /// If node n is too large for the table saw, rough-cuts a panel that the
+    /// table saw can take and that holds the part, at the bottom left of n.
+    /// The panel is made as large as possible, so that later parts fit into
+    /// it as well and only few rough cuts are needed. Returns the panel node,
+    /// or n if no rough cut is needed or the part itself is too large.
+    int carvePanel(PackedSheet &s, int n, const Item &item, bool rotated) const
+    {
+        const Rect r = s.nodes[n].r;
+        if (!isRough(r)) {
+            return n;
+        }
+        const Length pw = rotated ? item.w : item.l;
+        const Length ph = rotated ? item.l : item.w;
+        const PreCut &pc = m_project.preCut;
+        Length bestW = 0;
+        Length bestH = 0;
+        int bestCuts = 3;
+        for (const auto &[a, b] : {std::pair{pc.maxLength, pc.maxWidth}, std::pair{pc.maxWidth, pc.maxLength}}) {
+            const Length w = std::min(r.w, a);
+            const Length h = std::min(r.h, b);
+            if (w < pw || h < ph) {
+                continue;
+            }
+            const int cuts = int(w < r.w) + int(h < r.h);
+            if (cuts < bestCuts || (cuts == bestCuts && w * h > bestW * bestH)) {
+                bestCuts = cuts;
+                bestW = w;
+                bestH = h;
+            }
+        }
+        if (bestCuts > 2) {
+            return n; // the part is larger than the table saw limit
+        }
+        bool horizontalFirst;
+        if (s.nodes[n].depth == 0 && m_project.options.firstCut != FirstCut::Auto) {
+            horizontalFirst = m_project.options.firstCut == FirstCut::AlongLength;
+        } else {
+            // Keep the larger remainder in one piece.
+            const Area hRest = std::max(r.w * (r.h - bestH), (r.w - bestW) * bestH);
+            const Area vRest = std::max((r.w - bestW) * r.h, bestW * (r.h - bestH));
+            horizontalFirst = hRest >= vRest;
+        }
+        if (horizontalFirst) {
+            return cutVertical(s, cutHorizontal(s, n, bestH), bestW);
+        }
+        return cutHorizontal(s, cutVertical(s, n, bestW), bestH);
+    }
+
     void place(PackedSheet &s, int n, const Item &item, bool rotated, Split split) const
     {
         const Length pw = rotated ? item.w : item.l;
@@ -409,16 +465,18 @@ private:
         const qint64 sheets = qint64(res.sheets.size());
         switch (m_project.options.objective) {
         case Objective::MinimizeCuts:
-            return {unplaced, unplacedArea, sheets, cutCount + roughCount, cutLength + roughLength, roughCount, roughLength, usedArea};
+            return {unplaced, unplacedArea, sheets, roughCount, cutCount + roughCount, cutLength + roughLength, roughLength, usedArea};
         case Objective::MinimizeFenceChanges: {
             std::sort(fences.begin(), fences.end());
             const qint64 distinct = std::unique(fences.begin(), fences.end()) - fences.begin();
-            return {unplaced, unplacedArea, sheets, distinct, usedArea, roughCount, cutCount, roughLength};
+            return {unplaced, unplacedArea, sheets, roughCount, distinct, usedArea, cutCount, roughLength};
         }
         case Objective::MinimizeWaste:
             break;
         }
-        return {unplaced, unplacedArea, usedArea, sheets, -largestOffcut, roughCount, roughLength, cutCount + roughCount};
+        // Hand saw cuts are slow and inaccurate: as few as possible, right
+        // after the number and area of the sheets.
+        return {unplaced, unplacedArea, usedArea, sheets, roughCount, -largestOffcut, roughLength, cutCount + roughCount};
     }
 
     const Project &m_project;
@@ -476,7 +534,10 @@ std::vector<RunConfig> deterministicConfigs(const Project &project, const Group 
         for (Fit fit : kFits) {
             for (Split split : kSplits) {
                 for (int stock : stockChoices) {
-                    configs.push_back(RunConfig{order, fit, split, stock});
+                    configs.push_back(RunConfig{order, fit, split, stock, false});
+                    if (project.preCut.enabled) {
+                        configs.push_back(RunConfig{order, fit, split, stock, true});
+                    }
                 }
             }
         }
@@ -484,7 +545,7 @@ std::vector<RunConfig> deterministicConfigs(const Project &project, const Group 
     return configs;
 }
 
-RunConfig randomConfig(const Group &g, const std::vector<int> &stockChoices, quint32 seed, int run)
+RunConfig randomConfig(const Project &project, const Group &g, const std::vector<int> &stockChoices, quint32 seed, int run)
 {
     std::mt19937 rng(seed * 2654435761u + quint32(run) * 40503u + 17u);
     RunConfig cfg;
@@ -496,6 +557,7 @@ RunConfig randomConfig(const Group &g, const std::vector<int> &stockChoices, qui
     cfg.fit = kFits[rng() % kFits.size()];
     cfg.split = kSplits[rng() % kSplits.size()];
     cfg.singleStock = stockChoices[rng() % stockChoices.size()];
+    cfg.panels = project.preCut.enabled && rng() % 2 == 0;
     return cfg;
 }
 
@@ -925,7 +987,7 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
         const int nRuns = int(det.size()) + randomRuns;
         std::vector<std::optional<Score>> scores(nRuns);
         auto configFor = [&](int i) {
-            return i < int(det.size()) ? det[i] : randomConfig(g, stockChoices, project.options.seed + quint32(gi) * 7919u, i - int(det.size()));
+            return i < int(det.size()) ? det[i] : randomConfig(project, g, stockChoices, project.options.seed + quint32(gi) * 7919u, i - int(det.size()));
         };
         parallelFor(nRuns, threads, stop, [&](int i) {
             if (cancel.load(std::memory_order_relaxed)) {
@@ -1046,6 +1108,9 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
                     }
                     if (rng() % 8 == 0) {
                         child.cfg.split = kSplits[rng() % kSplits.size()];
+                    }
+                    if (project.preCut.enabled && rng() % 8 == 0) {
+                        child.cfg.panels = !child.cfg.panels;
                     }
                 }
                 parallelFor(kPopulation, threads, stop, [&](int i) {

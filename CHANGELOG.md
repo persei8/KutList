@@ -18,7 +18,7 @@ First public version.
 - Optional thickness per part and stock sheet
 - Guillotine optimizer with saw kerf, edge trim, grain direction, materials, stock quantities and
   priorities; optimization goals least waste, fewest cuts and fewest fence changes; genetic search
-- Pre-cut of sheets that are larger than the table saw limit (rough cuts with a hand saw)
+- Pre-cut of sheets that are larger than the table saw limit (rough cuts with a hand saw); the optimizer splits off panels as large as the table saw takes, so that only the necessary rough cuts are made
 - Edge banding per part side with band thickness and machining allowance
 - Offcut stock management: usable offcuts are marked and can be taken into stock
 - Linear (1D) cutting of bars, battens and beams with kerf and end trim

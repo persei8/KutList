@@ -469,6 +469,20 @@ private Q_SLOTS:
         QVERIFY(s.stats.toleranceArea > 0);
     }
 
+    void preCutFewRoughCuts()
+    {
+        // 12 small parts fit into one table saw panel of 1500 x 800 mm:
+        // two rough cuts split it off, everything else is cut on the table saw.
+        Project p = baseProject(28000, 20700);
+        p.preCut.enabled = true;
+        p.parts.push_back(makePart(3000, 2000, 12));
+        const Solution s = Optimizer::optimize(p);
+        QVERIFY(s.unplaced.empty());
+        verifyGeometry(p, s);
+        QCOMPARE(s.sheets.size(), size_t(1));
+        QVERIFY2(s.stats.roughCutCount <= 2, qPrintable(QString::number(s.stats.roughCutCount)));
+    }
+
     void preCutOversizedPart()
     {
         Project p = baseProject(28000, 20700);
