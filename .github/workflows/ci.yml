@@ -28,6 +28,88 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: ctest --test-dir build --output-on-failure
 
+  windows:
+    name: Windows (MSYS2 UCRT64)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          pacboy: >-
+            cmake:p ninja:p gcc:p qt6-base:p qt6-declarative:p qt6-svg:p qt6-tools:p
+            extra-cmake-modules:p kirigami:p kirigami-addons:p ki18n:p kconfig:p
+            kcoreaddons:p kcrash:p kiconthemes:p prison:p gettext-tools:p
+      - uses: actions/checkout@v7
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_INSTALL_PREFIX=$PWD/dist
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure
+      - name: Package
+        run: |
+          cmake --install build
+          cd dist/bin
+          windeployqt6 --release --no-translations --qmldir ../../src/app/qml kutlist.exe kutlist-cli.exe
+          # Copy the remaining MinGW and KDE Frameworks DLLs.
+          for f in *.exe *.dll; do ldd "$f"; done | grep -i ucrt64 | awk '{print $3}' | sort -u | xargs -r -I{} cp -n {} .
+          for f in *.dll; do ldd "$f"; done | grep -i ucrt64 | awk '{print $3}' | sort -u | xargs -r -I{} cp -n {} .
+          mkdir -p qml/org/kde
+          cp -r /ucrt64/share/qt6/qml/org/kde/kirigami qml/org/kde/
+          cp -r /ucrt64/share/qt6/qml/org/kde/kirigamiaddons qml/org/kde/
+          cp -r /ucrt64/share/qt6/qml/org/kde/kirigami* qml/org/kde/ 2>/dev/null || true
+          mkdir -p ../share/locale && cp -r /ucrt64/share/locale/de ../share/locale/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kutlist-windows
+          path: dist
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: brew install qt ninja gettext qrencode
+      - uses: actions/cache@v6
+        id: kf-cache
+        with:
+          path: ${{ github.workspace }}/kf
+          key: kf6-6.33.0-addons-1.16.2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ci/build-kf.sh') }}
+      - name: Build KDE Frameworks
+        if: steps.kf-cache.outputs.cache-hit != 'true'
+        env:
+          CMAKE_PREFIX_PATH: /opt/homebrew/opt/qt;/opt/homebrew/opt/gettext
+        run: ci/build-kf.sh "$GITHUB_WORKSPACE/kf"
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/kf;/opt/homebrew/opt/qt;/opt/homebrew/opt/gettext"
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+          DYLD_LIBRARY_PATH: ${{ github.workspace }}/kf/lib
+        run: ctest --test-dir build --output-on-failure
+      - name: Package
+        run: |
+          cp -R build/bin/KutList.app .
+          mkdir -p KutList.app/Contents/Resources/qml/org/kde KutList.app/Contents/Resources/locale
+          cp -R kf/lib/qml/org/kde/* KutList.app/Contents/Resources/qml/org/kde/
+          cp -R build/locale/de KutList.app/Contents/Resources/locale/ 2>/dev/null || true
+          cp build/bin/kutlist-cli KutList.app/Contents/MacOS/
+          macdeployqt KutList.app -qmldir=src/app/qml -qmlimport="$GITHUB_WORKSPACE/kf/lib/qml" \
+            -libpath="$GITHUB_WORKSPACE/kf/lib" -executable=KutList.app/Contents/MacOS/kutlist-cli -dmg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kutlist-macos
+          path: KutList.dmg
+
   flatpak:
     name: Flatpak
     runs-on: ubuntu-latest
@@ -45,7 +127,7 @@ jobs:
   release:
     name: Release (tags v*)
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, flatpak]
+    needs: [build, flatpak, windows, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write

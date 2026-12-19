@@ -55,6 +55,19 @@ if(TARGET KF6::IconThemes)
     target_compile_definitions(kutlist PRIVATE HAVE_KICONTHEMES)
 endif()
 
+if(APPLE)
+    set_target_properties(kutlist PROPERTIES
+        MACOSX_BUNDLE TRUE
+        OUTPUT_NAME KutList
+        MACOSX_BUNDLE_BUNDLE_NAME KutList
+        MACOSX_BUNDLE_GUI_IDENTIFIER io.github.persei8.KutList
+        MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+        MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+    )
+elseif(WIN32)
+    set_target_properties(kutlist PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
+
 install(TARGETS kutlist ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 install(PROGRAMS io.github.persei8.KutList.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES io.github.persei8.KutList.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
