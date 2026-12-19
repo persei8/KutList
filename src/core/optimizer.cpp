@@ -97,6 +97,9 @@ struct RunConfig {
     /// Split every new sheet into table saw panels before packing (0 = off).
     /// Bits: 1 = vertical cut first, 2 = panels turned, 4 = equal panel sizes.
     int presplit = 0;
+    /// Adaptive panels: fill a table saw panel with parts first, then cut it
+    /// off the sheet at the size the parts actually need.
+    bool adaptive = false;
 };
 
 using Score = std::array<qint64, 8>;
@@ -123,6 +126,9 @@ public:
 
     RunResult run(const RunConfig &cfg) const
     {
+        if (cfg.adaptive && m_project.preCut.enabled) {
+            return runAdaptive(cfg);
+        }
         RunResult res;
         std::vector<int> remaining(m_group.stock.size());
         for (size_t i = 0; i < m_group.stock.size(); ++i) {
@@ -175,6 +181,241 @@ public:
         return res;
     }
 
+    /// True if the item fits on the table saw in some allowed orientation.
+    bool fitsTableSaw(const Item &item) const
+    {
+        return m_project.preCut.fits(item.l, item.w);
+    }
+
+    /// Packing with adaptive panels. Each part first goes into the leftover
+    /// of an existing panel. If there is none, a new panel is made: a trial
+    /// packing fills a panel of the largest size the table saw takes with this
+    /// and the following parts, the panel is shrunk to the area the parts
+    /// use, and only then cut off the sheet with rough cuts. So the rough cuts
+    /// follow the parts, and few panels hold many parts.
+    RunResult runAdaptive(const RunConfig &cfg) const
+    {
+        RunResult res;
+        std::vector<int> remaining(m_group.stock.size());
+        for (size_t i = 0; i < m_group.stock.size(); ++i) {
+            const int q = m_project.sheets[m_group.stock[i]].quantity;
+            remaining[i] = q <= 0 ? INT_MAX : q;
+        }
+        std::vector<char> done(m_group.items.size(), 0);
+
+        for (size_t k = 0; k < cfg.order.size(); ++k) {
+            const int idx = cfg.order[k];
+            if (done[idx]) {
+                continue;
+            }
+            const Item &item = m_group.items[idx];
+            const bool oversized = !fitsTableSaw(item);
+            Candidate best;
+            // 1. Leftover space in an existing panel (or anywhere for an oversized part).
+            for (size_t s = 0; s < res.sheets.size(); ++s) {
+                findInSheet(res.sheets[s], int(s), item, cfg.fit, best, oversized ? Leaves::All : Leaves::Fine);
+            }
+            if (best.sheet >= 0) {
+                place(res.sheets[best.sheet], best.node, item, best.rotated, cfg.split);
+                done[idx] = 1;
+                continue;
+            }
+            // 2. A large area of an existing sheet, else a new sheet.
+            for (size_t s = 0; s < res.sheets.size(); ++s) {
+                findInSheet(res.sheets[s], int(s), item, Fit::BestArea, best, Leaves::Rough);
+            }
+            if (best.sheet < 0) {
+                const int stockPos = chooseStock(item, remaining, cfg.singleStock);
+                if (stockPos < 0) {
+                    res.unplaced.push_back(idx);
+                    done[idx] = 1;
+                    continue;
+                }
+                --remaining[stockPos];
+                res.sheets.push_back(newSheet(stockPos));
+                findInSheet(res.sheets.back(), int(res.sheets.size()) - 1, item, Fit::BestArea, best);
+                if (best.sheet < 0) {
+                    res.unplaced.push_back(idx);
+                    done[idx] = 1;
+                    continue;
+                }
+            }
+            PackedSheet &sheet = res.sheets[best.sheet];
+            if (oversized || !isRough(sheet.nodes[best.node].r)) {
+                place(sheet, best.node, item, best.rotated, cfg.split);
+                done[idx] = 1;
+                continue;
+            }
+            buildPanel(sheet, best.node, cfg, k, done);
+        }
+        for (PackedSheet &s : res.sheets) {
+            pruneEmptyRoughCuts(s);
+        }
+        res.score = score(res);
+        res.search = search(res);
+        return res;
+    }
+
+    /// Makes a panel in the large free node n for item cfg.order[k] and as
+    /// many following parts as fit; see runAdaptive().
+    void buildPanel(PackedSheet &sheet, int n, const RunConfig &cfg, size_t k, std::vector<char> &done) const
+    {
+        const Rect r = sheet.nodes[n].r;
+        const PreCut &pc = m_project.preCut;
+        struct Trial {
+            PackedSheet temp;
+            std::vector<int> items;
+            Length usedW = 0;
+            Length usedH = 0;
+            double value = -1;
+        };
+        Trial best;
+        for (const auto &[a, b] : {std::pair{pc.maxLength, pc.maxWidth}, std::pair{pc.maxWidth, pc.maxLength}}) {
+            Trial t;
+            t.temp.stockPos = sheet.stockPos;
+            Node root;
+            root.r = Rect{0, 0, std::min(r.w, a), std::min(r.h, b)};
+            root.depth = sheet.nodes[n].depth + 2;
+            t.temp.nodes.push_back(root);
+            Area area = 0;
+            for (size_t j = k; j < cfg.order.size(); ++j) {
+                const int idx = cfg.order[j];
+                if (done[idx]) {
+                    continue;
+                }
+                const Item &it = m_group.items[idx];
+                if (j > k && !fitsTableSaw(it)) {
+                    continue;
+                }
+                Candidate c;
+                findInSheet(t.temp, 0, it, cfg.fit, c);
+                if (c.sheet < 0) {
+                    if (j == k) {
+                        break; // the first part does not fit this panel shape
+                    }
+                    continue;
+                }
+                place(t.temp, c.node, it, c.rotated, cfg.split);
+                t.items.push_back(idx);
+                area += itemArea(it);
+            }
+            if (t.items.empty() || t.items.front() != cfg.order[k]) {
+                continue;
+            }
+            for (const Placement &p : t.temp.placements) {
+                t.usedW = std::max(t.usedW, p.rect.x + p.rect.w);
+                t.usedH = std::max(t.usedH, p.rect.y + p.rect.h);
+            }
+            // Many parts in a dense panel.
+            const double density = double(area) / double(t.usedW * t.usedH);
+            t.value = double(area) * density;
+            if (t.value > best.value) {
+                best = std::move(t);
+            }
+        }
+        if (best.value < 0) {
+            // No panel shape takes the part: cut it out of the large area.
+            const Item &item = m_group.items[cfg.order[k]];
+            Candidate c;
+            findInSheet(sheet, 0, item, cfg.fit, c);
+            place(sheet, c.node >= 0 ? c.node : n, item, c.rotated, cfg.split);
+            done[cfg.order[k]] = 1;
+            return;
+        }
+
+        // Rough cuts: the panel at the bottom left of n, as small as the parts allow.
+        const Length w = best.usedW;
+        const Length h = best.usedH;
+        bool horizontalFirst;
+        if (sheet.nodes[n].depth == 0 && m_project.options.firstCut != FirstCut::Auto) {
+            horizontalFirst = m_project.options.firstCut == FirstCut::AlongLength;
+        } else {
+            const Area hRest = std::max(r.w * (r.h - h), (r.w - w) * h);
+            const Area vRest = std::max((r.w - w) * r.h, w * (r.h - h));
+            horizontalFirst = hRest >= vRest;
+        }
+        const int panel = horizontalFirst ? cutVertical(sheet, cutHorizontal(sheet, n, h), w) : cutHorizontal(sheet, cutVertical(sheet, n, w), h);
+        const Rect pr = sheet.nodes[panel].r;
+        // Copy the trial packing into the panel, clipped to the panel size.
+        const int depth = sheet.nodes[panel].depth;
+        copyClipped(sheet, panel, best.temp, 0, pr, depth);
+        for (int idx : best.items) {
+            done[idx] = 1;
+        }
+    }
+
+    /// Copies node src of the trial sheet (and its subtree) into node dst of
+    /// the real sheet, moved to the panel origin and clipped to the panel.
+    void copyClipped(PackedSheet &sheet, int dst, const PackedSheet &temp, int src, const Rect &panel, int depth) const
+    {
+        auto clip = [&](const Rect &t) {
+            const Length x0 = std::max(panel.x, panel.x + t.x);
+            const Length y0 = std::max(panel.y, panel.y + t.y);
+            const Length x1 = std::min(panel.x + panel.w, panel.x + t.x + t.w);
+            const Length y1 = std::min(panel.y + panel.h, panel.y + t.y + t.h);
+            return Rect{x0, y0, std::max<Length>(0, x1 - x0), std::max<Length>(0, y1 - y0)};
+        };
+        // Skip cuts whose far side lies outside the panel.
+        int cur = src;
+        for (;;) {
+            const Node &tn = temp.nodes[cur];
+            if (tn.cut == 0) {
+                break;
+            }
+            const int far = tn.child[1];
+            if (far >= 0 && !clip(temp.nodes[far].r).isEmpty()) {
+                break;
+            }
+            cur = tn.child[0];
+            if (cur < 0) {
+                return;
+            }
+        }
+        const Node &tn = temp.nodes[cur];
+        Node &d = sheet.nodes[dst];
+        d.r = clip(tn.r);
+        d.depth = depth;
+        d.cut = tn.cut;
+        d.pos = tn.cut == 1 ? panel.y + tn.pos : (tn.cut == 2 ? panel.x + tn.pos : 0);
+        d.rough = false;
+        d.child = {-1, -1};
+        d.placement = -1;
+        if (tn.placement >= 0) {
+            Placement p = temp.placements[tn.placement];
+            p.rect.x += panel.x;
+            p.rect.y += panel.y;
+            sheet.nodes[dst].placement = int(sheet.placements.size());
+            sheet.placements.push_back(p);
+        }
+        if (tn.cut == 0) {
+            return;
+        }
+        std::array<int, 2> children = {-1, -1};
+        for (int i = 0; i < 2; ++i) {
+            const int c = tn.child[i];
+            if (c < 0 || clip(temp.nodes[c].r).isEmpty()) {
+                continue;
+            }
+            children[i] = addChild(sheet, clip(temp.nodes[c].r), depth + 1);
+            copyClipped(sheet, children[i], temp, c, panel, depth + 1);
+        }
+        sheet.nodes[dst].child = children;
+        if (children[0] < 0 || children[1] < 0) {
+            // Only one side is left: no cut needed here.
+            const int only = children[0] >= 0 ? children[0] : children[1];
+            sheet.nodes[dst].cut = 0;
+            sheet.nodes[dst].child = {-1, -1};
+            if (only >= 0) {
+                // Move the remaining child into this node.
+                const Node moved = sheet.nodes[only];
+                sheet.nodes[dst] = moved;
+                sheet.nodes[dst].depth = depth;
+                sheet.nodes[only] = Node{};
+                sheet.nodes[only].r = Rect{};
+            }
+        }
+    }
+
     /// Usable rectangle of a stock sheet.
     Rect usable(int stockIndex) const
     {
@@ -213,7 +454,9 @@ private:
         return 2;
     }
 
-    void findInSheet(const PackedSheet &sheet, int sheetIdx, const Item &item, Fit fit, Candidate &best) const
+    enum class Leaves { All, Fine, Rough };
+
+    void findInSheet(const PackedSheet &sheet, int sheetIdx, const Item &item, Fit fit, Candidate &best, Leaves leaves = Leaves::All) const
     {
         const int stockIndex = m_group.stock[sheet.stockPos];
         std::array<bool, 2> rots{};
@@ -221,6 +464,9 @@ private:
         for (size_t n = 0; n < sheet.nodes.size(); ++n) {
             const Node &node = sheet.nodes[n];
             if (!node.isFreeLeaf()) {
+                continue;
+            }
+            if (leaves != Leaves::All && isRough(node.r) != (leaves == Leaves::Rough)) {
                 continue;
             }
             for (int r = 0; r < nRot; ++r) {
@@ -335,7 +581,8 @@ private:
     }
 
     /// Removes rough cuts that only separate empty areas, so that unused
-    /// parts of a pre-split sheet stay in one piece.
+    /// parts of a pre-split sheet stay in one piece, and drops nodes that
+    /// are no longer part of the tree.
     static void pruneEmptyRoughCuts(PackedSheet &s)
     {
         std::vector<char> used(s.nodes.size(), 0);
@@ -344,17 +591,12 @@ private:
             const Node &node = s.nodes[i];
             used[i] = node.placement >= 0 || (node.child[0] >= 0 && used[node.child[0]]) || (node.child[1] >= 0 && used[node.child[1]]);
         }
-        bool changed = false;
         for (Node &node : s.nodes) {
             if (node.cut != 0 && node.rough && !used[&node - s.nodes.data()]) {
                 node.cut = 0;
                 node.rough = false;
                 node.child = {-1, -1};
-                changed = true;
             }
-        }
-        if (!changed) {
-            return;
         }
         // Drop the nodes that are no longer reachable.
         std::vector<int> map(s.nodes.size(), -1);
@@ -671,6 +913,7 @@ std::vector<RunConfig> deterministicConfigs(const Project &project, const Group 
                     configs.push_back(RunConfig{order, fit, split, stock, false, 0});
                     if (project.preCut.enabled) {
                         configs.push_back(RunConfig{order, fit, split, stock, true, 0});
+                        configs.push_back(RunConfig{order, fit, split, stock, false, 0, true});
                         for (int variant = 1; variant <= 8; ++variant) {
                             configs.push_back(RunConfig{order, fit, split, stock, false, variant});
                         }
@@ -699,6 +942,7 @@ RunConfig randomConfig(const Project &project, const Group &g, const std::vector
     std::mt19937 rng2(seed * 40503u + quint32(run) * 2654435761u + 91u);
     cfg.panels = project.preCut.enabled && rng2() % 2 == 0;
     cfg.presplit = project.preCut.enabled ? int(rng2() % 9) : 0;
+    cfg.adaptive = project.preCut.enabled && rng2() % 3 == 0;
     return cfg;
 }
 
@@ -1192,17 +1436,18 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
             if (project.preCut.enabled) {
                 int presplitIdx = -1;
                 int panelsIdx = -1;
+                int adaptiveIdx = -1;
                 for (int i = 0; i < nRuns; ++i) {
                     if (!scores[i]) {
                         continue;
                     }
                     const RunConfig c = configFor(i);
-                    int &slot = c.presplit > 0 ? presplitIdx : (c.panels ? panelsIdx : guideIdx);
+                    int &slot = c.adaptive ? adaptiveIdx : (c.presplit > 0 ? presplitIdx : (c.panels ? panelsIdx : guideIdx));
                     if (&slot != &guideIdx && (slot < 0 || *scores[i] < *scores[slot])) {
                         slot = i;
                     }
                 }
-                for (int i : {presplitIdx, panelsIdx}) {
+                for (int i : {adaptiveIdx, presplitIdx, panelsIdx}) {
                     if (i >= 0 && i != guideIdx) {
                         starts.push_back(i);
                     }
@@ -1340,6 +1585,9 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
                     }
                     if (project.preCut.enabled && rng() % 8 == 0) {
                         child.cfg.presplit = int(rng() % 9);
+                    }
+                    if (project.preCut.enabled && rng() % 8 == 0) {
+                        child.cfg.adaptive = !child.cfg.adaptive;
                     }
                 }
                 parallelFor(kPopulation, threads, stop, [&](int i) {

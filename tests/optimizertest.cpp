@@ -483,6 +483,39 @@ private Q_SLOTS:
         QVERIFY2(s.stats.roughCutCount <= 2, qPrintable(QString::number(s.stats.roughCutCount)));
     }
 
+    void preCutDenseSheets()
+    {
+        // Drawer bottoms and backs of a chest of drawers: two dense sheets.
+        // Adaptive panels keep it at about four rough cuts per sheet.
+        Project p = baseProject(28000, 20700);
+        p.kerf = 32;
+        p.preCut.enabled = true;
+        p.preCut.maxLength = 15000;
+        p.preCut.maxWidth = 12000;
+        p.parts.push_back(makePart(9910, 9720, 2));
+        p.parts.push_back(makePart(12410, 9720, 2));
+        p.parts.push_back(makePart(3385, 3700, 16));
+        p.parts.push_back(makePart(9300, 3700, 2));
+        p.parts.push_back(makePart(5405, 3700, 16));
+        const Solution s = Optimizer::optimize(p);
+        QVERIFY(s.unplaced.empty());
+        verifyGeometry(p, s);
+        QCOMPARE(s.sheets.size(), size_t(2));
+        QVERIFY2(s.stats.roughCutCount <= 8, qPrintable(QString::number(s.stats.roughCutCount)));
+        for (const auto &sh : s.sheets) {
+            for (const auto &pl : sh.placements) {
+                int n = 0;
+                for (const Rect &panel : sh.roughPanels) {
+                    n += panel.contains(pl.rect) ? 1 : 0;
+                }
+                QCOMPARE(n, 1);
+            }
+            for (const Rect &panel : sh.roughPanels) {
+                QVERIFY(p.preCut.fits(panel.w, panel.h));
+            }
+        }
+    }
+
     void preCutOversizedPart()
     {
         Project p = baseProject(28000, 20700);
