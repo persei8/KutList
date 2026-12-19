@@ -169,13 +169,13 @@ jobs:
             libwayland-client0 libwayland-cursor0 libwayland-egl1
       - uses: jurplel/install-qt-action@v4
         with:
-          version: '6.10.*'
+          version: '6.11.*'
           cache: true
       - uses: actions/cache@v6
         id: kf-cache
         with:
           path: ${{ github.workspace }}/kf
-          key: kf6-6.33.0-addons-1.16.2-ubuntu22.04-qt6.10-${{ hashFiles('ci/build-kf.sh') }}
+          key: kf6-6.33.0-addons-1.16.2-ubuntu22.04-qt6.11-${{ hashFiles('ci/build-kf.sh') }}
       - name: Build KDE Frameworks
         if: steps.kf-cache.outputs.cache-hit != 'true'
         run: ci/build-kf.sh "$GITHUB_WORKSPACE/kf"
