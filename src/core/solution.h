@@ -81,6 +81,31 @@ struct SheetLayout {
     double usage() const;
 };
 
+/// One piece cut from a bar (linear cutting).
+struct BarPiece {
+    int partIndex = -1; ///< index into Project::linearParts
+    int instance = 0;
+    Length x = 0; ///< start position on the bar
+    Length length = 0;
+};
+
+/// Cutting layout of one bar.
+struct BarLayout {
+    int stockIndex = -1; ///< index into Project::linearStock
+    Length length = 0; ///< full bar length
+    Length start = 0; ///< usable start (after the end trim)
+    std::vector<BarPiece> pieces;
+    Length offcut = 0; ///< length of the remaining piece at the end
+    Length used() const
+    {
+        Length l = 0;
+        for (const auto &p : pieces) {
+            l += p.length;
+        }
+        return l;
+    }
+};
+
 struct UnplacedPart {
     int partIndex = -1;
     int count = 0;
@@ -103,6 +128,19 @@ struct Statistics {
     Area toleranceArea = 0; ///< area lost to the extra width of rough cuts
     int oversizedCount = 0; ///< placed part instances larger than the table saw limit
     int fenceSettings = 0; ///< number of distinct fence settings over all cuts
+    int barCount = 0;
+    Length barLength = 0; ///< total length of the used bars
+    Length linearPartsLength = 0;
+    Length usableBarOffcutLength = 0; ///< offcuts at least Project::minBarOffcut long
+    int linearPieceCount = 0;
+    int linearUnplacedCount = 0;
+    int usableOffcutCount = 0; ///< sheet offcuts worth keeping
+    Area usableOffcutArea = 0;
+    double linearCost = 0.0; ///< used bars times their price
+    double linearUsage() const
+    {
+        return barLength > 0 ? double(linearPartsLength) / double(barLength) : 0.0;
+    }
     double materialCost = 0.0; ///< used sheets times material price
     double edgeBandCost = 0.0;
     bool hasCost = false; ///< any price was set
@@ -118,13 +156,15 @@ KUTLISTCORE_EXPORT QString panelLabel(int index);
 struct Solution {
     std::vector<SheetLayout> sheets;
     std::vector<UnplacedPart> unplaced;
+    std::vector<BarLayout> bars;
+    std::vector<UnplacedPart> unplacedLinear; ///< partIndex refers to Project::linearParts
     Statistics stats;
     bool cancelled = false;
     int runs = 0; ///< number of packing runs evaluated
 
     bool isEmpty() const
     {
-        return sheets.empty() && unplaced.empty();
+        return sheets.empty() && unplaced.empty() && bars.empty() && unplacedLinear.empty();
     }
 };
 

@@ -26,6 +26,7 @@ public:
         QColor edgeBand = QColor(0x23, 0x26, 0x29);
         QColor dimension = QColor(0xc0, 0x39, 0x2b);
         QColor rough = QColor(0xe6, 0x7e, 0x22);
+        QColor usableOffcut = QColor(0x27, 0xae, 0x60);
         bool showLabels = true;
         bool showOffcutSizes = true;
         bool showCutNumbers = false;
@@ -53,6 +54,12 @@ public:
 
     /// Index of the placement at a point in target coordinates, or -1.
     int placementAt(const QRectF &target, const QPointF &point, const Style &style) const;
+
+    /// Draws one bar of a linear cutting plan into target: pieces with their
+    /// lengths, kerfs, end trim and the offcut. currentPiece highlights a cut
+    /// (workshop mode), -1 = none.
+    static void paintBar(QPainter *painter, const QRectF &target, const KutList::Project &project, const KutList::BarLayout &bar, const Style &style,
+                         int currentPiece = -1);
 
     /// Fill colour for a material, stable across runs.
     static QColor materialColor(const QString &materialId, int partIndex);

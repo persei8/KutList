@@ -72,6 +72,11 @@ int main(int argc, char *argv[])
         if (st.hasCost) {
             out << i18n("Cost: %1 %2", QLocale().toString(st.materialCost + st.edgeBandCost, 'f', 2), project.currency) << Qt::endl;
         }
+        if (st.barCount > 0 || st.linearUnplacedCount > 0) {
+            out << i18n("Bars: %1, %2 pieces placed, %3 not placed, usage %4 %", st.barCount, st.linearPieceCount, st.linearUnplacedCount,
+                        QLocale().toString(st.linearUsage() * 100.0, 'f', 1))
+                << Qt::endl;
+        }
         for (size_t i = 0; i < solution.sheets.size(); ++i) {
             out << QStringLiteral("  %1. %2: %3 %").arg(i + 1).arg(Export::sheetTitle(project, solution.sheets[i]), QLocale().toString(solution.sheets[i].usage() * 100.0, 'f', 1))
                 << Qt::endl;
@@ -111,5 +116,5 @@ int main(int argc, char *argv[])
     if (!ok) {
         return 1;
     }
-    return solution.unplaced.empty() ? 0 : 2;
+    return solution.unplaced.empty() && solution.unplacedLinear.empty() ? 0 : 2;
 }

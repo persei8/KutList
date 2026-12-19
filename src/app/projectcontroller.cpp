@@ -8,6 +8,7 @@
 #include "exporters.h"
 #include "optimizer.h"
 #include "projectio.h"
+#include "stock.h"
 
 #include <KConfigGroup>
 #include <kconfig_version.h>
@@ -142,7 +143,9 @@ ProjectController::ProjectController(QObject *parent)
     m_sheets = new SheetsModel(this);
     m_edgeBands = new EdgeBandsModel(this);
     m_materials = new MaterialsModel(this);
-    m_models = {m_parts, m_sheets, m_edgeBands, m_materials};
+    m_linearParts = new LinearPartsModel(this);
+    m_linearStock = new LinearStockModel(this);
+    m_models = {m_parts, m_sheets, m_edgeBands, m_materials, m_linearParts, m_linearStock};
 
     connect(&m_undoStack, &QUndoStack::cleanChanged, this, &ProjectController::modifiedChanged);
     connect(&m_undoStack, &QUndoStack::indexChanged, this, &ProjectController::undoStateChanged);
@@ -165,6 +168,7 @@ ProjectController::ProjectController(QObject *parent)
     // Row warnings in the parts table depend on the solution.
     auto refreshParts = [this] {
         m_parts->projectReplaced(m_project, m_project);
+        m_linearParts->projectReplaced(m_project, m_project);
     };
     connect(this, &ProjectController::solutionChanged, this, refreshParts);
     connect(this, &ProjectController::solutionOutdatedChanged, this, refreshParts);
@@ -433,6 +437,18 @@ QVariant ProjectController::option(const QString &key) const
     if (key == QLatin1String("currency")) {
         return p.currency;
     }
+    if (key == QLatin1String("minOffcutLength")) {
+        return formatLength(p.minOffcutLength);
+    }
+    if (key == QLatin1String("minOffcutWidth")) {
+        return formatLength(p.minOffcutWidth);
+    }
+    if (key == QLatin1String("minBarOffcut")) {
+        return formatLength(p.minBarOffcut);
+    }
+    if (key == QLatin1String("barTrim")) {
+        return formatLength(p.barTrim);
+    }
     qWarning() << "Unknown option" << key;
     return {};
 }
@@ -492,6 +508,14 @@ void ProjectController::setOption(const QString &key, const QVariant &value)
             setLength(p.preCut.tolerance);
         } else if (key == QLatin1String("currency")) {
             p.currency = value.toString().trimmed();
+        } else if (key == QLatin1String("minOffcutLength")) {
+            setLength(p.minOffcutLength);
+        } else if (key == QLatin1String("minOffcutWidth")) {
+            setLength(p.minOffcutWidth);
+        } else if (key == QLatin1String("minBarOffcut")) {
+            setLength(p.minBarOffcut);
+        } else if (key == QLatin1String("barTrim")) {
+            setLength(p.barTrim);
         } else {
             qWarning() << "Unknown option" << key;
         }
@@ -817,12 +841,23 @@ QVariantMap ProjectController::statistics() const
     m[QStringLiteral("oversized")] = st.oversizedCount;
     m[QStringLiteral("fenceSettings")] = st.fenceSettings;
     m[QStringLiteral("hasCost")] = st.hasCost;
+    m[QStringLiteral("usableOffcuts")] = st.usableOffcutCount;
+    m[QStringLiteral("usableOffcutArea")] = area(st.usableOffcutArea);
+    m[QStringLiteral("bars")] = st.barCount;
+    m[QStringLiteral("barPieces")] = st.linearPieceCount;
+    m[QStringLiteral("barUsage")] = st.barLength > 0 ? QLocale().toString(100.0 * st.linearUsage(), 'f', 1) + QStringLiteral(" %") : QString();
+    m[QStringLiteral("barLength")] = p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(st.barLength / 3048.0, 0, 'f', 1)
+                                                         : QStringLiteral("%1 m").arg(st.barLength / 10000.0, 0, 'f', 2);
+    m[QStringLiteral("usableBarOffcutLength")] = p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(st.usableBarOffcutLength / 3048.0, 0, 'f', 1)
+                                                                     : QStringLiteral("%1 m").arg(st.usableBarOffcutLength / 10000.0, 0, 'f', 2);
+    m[QStringLiteral("barUnplaced")] = st.linearUnplacedCount;
     auto money = [&](double v) {
         return QStringLiteral("%1 %2").arg(QLocale().toString(v, 'f', 2), p.currency);
     };
     m[QStringLiteral("materialCost")] = money(st.materialCost);
     m[QStringLiteral("edgeBandCost")] = money(st.edgeBandCost);
-    m[QStringLiteral("totalCost")] = money(st.materialCost + st.edgeBandCost);
+    m[QStringLiteral("totalCost")] = money(st.materialCost + st.edgeBandCost + st.linearCost);
+    m[QStringLiteral("linearCost")] = money(st.linearCost);
 
     QVariantList bands;
     for (const auto &[id, length] : st.edgeBandLength) {
@@ -1037,8 +1072,36 @@ QVariantList ProjectController::workshopSteps() const
             e[QStringLiteral("length")] = QStringLiteral("%1 %2").arg(KutList::formatLength(c.length, p.unit), unitToString(p.unit));
             e[QStringLiteral("text")] = KutList::Export::cutDescription(p, c);
             e[QStringLiteral("sheetTitle")] = i18n("Sheet %1 of %2: %3", si + 1, m_solution->sheets.size(), KutList::Export::sheetTitle(p, s));
+            e[QStringLiteral("bar")] = -1;
             list << e;
         }
+    }
+    // Bars: one step per piece; the stop is set to the piece length.
+    for (size_t bi = 0; bi < m_solution->bars.size(); ++bi) {
+        const BarLayout &b = m_solution->bars[bi];
+        const LinearStock &stock = p.linearStock[b.stockIndex];
+        for (size_t pi = 0; pi < b.pieces.size(); ++pi) {
+            const BarPiece &pc = b.pieces[pi];
+            const LinearPart &lp = p.linearParts[pc.partIndex];
+            QVariantMap e;
+            e[QStringLiteral("sheet")] = -1;
+            e[QStringLiteral("cut")] = -1;
+            e[QStringLiteral("bar")] = int(bi);
+            e[QStringLiteral("piece")] = int(pi);
+            e[QStringLiteral("number")] = ++number;
+            e[QStringLiteral("kind")] = i18nc("kind of cut on a bar", "Cut to length");
+            e[QStringLiteral("rough")] = false;
+            e[QStringLiteral("panel")] = QString();
+            e[QStringLiteral("fence")] = QStringLiteral("%1 %2").arg(KutList::formatLength(pc.length, p.unit), unitToString(p.unit));
+            e[QStringLiteral("length")] = lp.name.isEmpty() ? i18n("Row %1", pc.partIndex + 1) : lp.name;
+            e[QStringLiteral("sheetTitle")] = i18n("Bar %1 of %2: %3 (%4 %5)", bi + 1, m_solution->bars.size(), stock.name, KutList::formatLength(b.length, p.unit), unitToString(p.unit));
+            list << e;
+        }
+    }
+    for (QVariant &v : list) {
+        QVariantMap m = v.toMap();
+        m[QStringLiteral("count")] = number;
+        v = m;
     }
     return list;
 }
@@ -1054,4 +1117,85 @@ int ProjectController::unplacedCount(int partIndex) const
         }
     }
     return 0;
+}
+
+int ProjectController::unplacedLinearCount(int partIndex) const
+{
+    if (!m_solution || m_solutionOutdated) {
+        return 0;
+    }
+    for (const auto &u : m_solution->unplacedLinear) {
+        if (u.partIndex == partIndex) {
+            return u.count;
+        }
+    }
+    return 0;
+}
+
+QVariantList ProjectController::resultBars() const
+{
+    QVariantList list;
+    if (!m_solution) {
+        return list;
+    }
+    const Project &p = m_solutionProject;
+    for (size_t i = 0; i < m_solution->bars.size(); ++i) {
+        const BarLayout &b = m_solution->bars[i];
+        const LinearStock &stock = p.linearStock[b.stockIndex];
+        const Material *m = p.material(stock.materialId);
+        QVariantMap e;
+        e[QStringLiteral("index")] = int(i);
+        e[QStringLiteral("name")] = stock.name;
+        e[QStringLiteral("material")] = m ? m->name : QString();
+        e[QStringLiteral("length")] = QStringLiteral("%1 %2").arg(KutList::formatLength(b.length, p.unit), unitToString(p.unit));
+        e[QStringLiteral("pieces")] = int(b.pieces.size());
+        e[QStringLiteral("offcut")] = QStringLiteral("%1 %2").arg(KutList::formatLength(b.offcut, p.unit), unitToString(p.unit));
+        e[QStringLiteral("usage")] = b.length > 0 ? double(b.used()) / double(b.length) : 0.0;
+        list << e;
+    }
+    return list;
+}
+
+QVariantList ProjectController::unplacedLinearParts() const
+{
+    QVariantList list;
+    if (!m_solution) {
+        return list;
+    }
+    const Project &p = m_solutionProject;
+    for (const auto &u : m_solution->unplacedLinear) {
+        if (u.partIndex < 0 || u.partIndex >= int(p.linearParts.size())) {
+            continue;
+        }
+        const LinearPart &lp = p.linearParts[u.partIndex];
+        QVariantMap e;
+        e[QStringLiteral("name")] = lp.name.isEmpty() ? i18n("Row %1", u.partIndex + 1) : lp.name;
+        e[QStringLiteral("size")] = QStringLiteral("%1 %2").arg(KutList::formatLength(lp.length, p.unit), unitToString(p.unit));
+        e[QStringLiteral("count")] = u.count;
+        list << e;
+    }
+    return list;
+}
+
+int ProjectController::usableOffcutCount() const
+{
+    if (!m_solution || m_solutionOutdated) {
+        return 0;
+    }
+    Project copy = m_project;
+    const StockUpdate u = KutList::takeIntoStock(copy, *m_solution, false);
+    return u.sheetOffcutsAdded + u.barOffcutsAdded;
+}
+
+void ProjectController::takeIntoStock(bool consumeStock)
+{
+    if (!m_solution || m_solutionOutdated) {
+        return;
+    }
+    StockUpdate result;
+    const Solution solution = *m_solution;
+    modify(i18nc("@action undo text", "Take offcuts into stock"), [&](Project &p) {
+        result = KutList::takeIntoStock(p, solution, consumeStock);
+    });
+    Q_EMIT message(i18n("Added %1 sheet offcuts and %2 bar offcuts to the stock.", result.sheetOffcutsAdded, result.barOffcutsAdded));
 }

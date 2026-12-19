@@ -77,3 +77,39 @@ private:
     QString m_hoverText;
     int m_hoveredPart = -1;
 };
+
+/// Draws one bar of the linear cutting plan.
+class BarView : public QQuickPaintedItem
+{
+    Q_OBJECT
+    QML_ELEMENT
+
+    Q_PROPERTY(ProjectController *controller READ controller WRITE setController NOTIFY controllerChanged)
+    Q_PROPERTY(int barIndex MEMBER m_barIndex NOTIFY styleChanged)
+    Q_PROPERTY(QColor textColor MEMBER m_textColor NOTIFY styleChanged)
+    Q_PROPERTY(QColor highlightColor MEMBER m_highlightColor NOTIFY styleChanged)
+    Q_PROPERTY(qreal fontPixelSize MEMBER m_fontPixelSize NOTIFY styleChanged)
+    /// Workshop mode: index of the piece to highlight, -1 = none.
+    Q_PROPERTY(int currentPiece MEMBER m_currentPiece NOTIFY styleChanged)
+
+public:
+    explicit BarView(QQuickItem *parent = nullptr);
+    void paint(QPainter *painter) override;
+    ProjectController *controller() const
+    {
+        return m_controller;
+    }
+    void setController(ProjectController *controller);
+
+Q_SIGNALS:
+    void controllerChanged();
+    void styleChanged();
+
+private:
+    QPointer<ProjectController> m_controller;
+    int m_barIndex = -1;
+    int m_currentPiece = -1;
+    QColor m_textColor = Qt::black;
+    QColor m_highlightColor = QColor(0x3d, 0xae, 0xe9);
+    qreal m_fontPixelSize = 11;
+};

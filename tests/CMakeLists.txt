@@ -9,6 +9,7 @@ ecm_add_tests(
     projectiotest.cpp
     optimizertest.cpp
     csvimporttest.cpp
+    lineartest.cpp
     LINK_LIBRARIES kutlistcore Qt6::Test
 )
 

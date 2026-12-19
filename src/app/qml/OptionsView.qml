@@ -120,6 +120,40 @@ QQC2.ScrollView {
         }
 
         FormCard.FormHeader {
+            title: i18nc("@title:group", "Offcuts")
+        }
+        FormCard.FormCard {
+            LengthField {
+                key: "minOffcutLength"
+                label: i18nc("@label:textbox", "Keep sheet offcuts from length")
+            }
+            LengthField {
+                key: "minOffcutWidth"
+                label: i18nc("@label:textbox", "Keep sheet offcuts from width")
+            }
+            LengthField {
+                key: "minBarOffcut"
+                label: i18nc("@label:textbox", "Keep bar offcuts from length")
+            }
+            FormCard.FormTextDelegate {
+                description: i18n("Offcuts of at least this size are marked in the plan and can be taken into stock with “Take Offcuts into Stock”. They get priority −1, so they are used first.")
+            }
+        }
+
+        FormCard.FormHeader {
+            title: i18nc("@title:group linear cutting", "Bars")
+        }
+        FormCard.FormCard {
+            LengthField {
+                key: "barTrim"
+                label: i18nc("@label:textbox", "End trim of each bar")
+            }
+            FormCard.FormTextDelegate {
+                description: i18n("Cut off at the start of every bar to get a clean, square end. The saw kerf is the same as for sheets.")
+            }
+        }
+
+        FormCard.FormHeader {
             title: i18nc("@title:group", "Costs")
         }
         FormCard.FormCard {
@@ -129,7 +163,7 @@ QQC2.ScrollView {
                 onEditingFinished: ProjectController.setOption("currency", text)
             }
             FormCard.FormTextDelegate {
-                description: i18n("Enter prices in the Materials (per m²) and Edge Bands (per m) tables. Used sheets are charged in full.")
+                description: i18n("Enter prices in the Materials (per m²), Edge Bands (per m) and Bar Stock (per piece) tables. Used sheets and bars are charged in full.")
             }
         }
 

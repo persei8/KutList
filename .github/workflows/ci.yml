@@ -57,14 +57,19 @@ jobs:
           cmake --install build
           cd dist/bin
           windeployqt6 --release --no-translations --qmldir ../../src/app/qml kutlist.exe kutlist-cli.exe
-          # Copy the remaining MinGW and KDE Frameworks DLLs.
-          for f in *.exe *.dll; do ldd "$f"; done | grep -i ucrt64 | awk '{print $3}' | sort -u | xargs -r -I{} cp -n {} .
-          for f in *.dll; do ldd "$f"; done | grep -i ucrt64 | awk '{print $3}' | sort -u | xargs -r -I{} cp -n {} .
+          # Copy the remaining MinGW and KDE Frameworks DLLs (two passes for
+          # transitive dependencies). grep finds nothing once all are present.
+          for pass in 1 2; do
+            { for f in *.exe *.dll; do ldd "$f" || true; done; } | { grep -i ucrt64 || true; } \
+              | awk '{print $3}' | sort -u | while read -r dll; do cp -n "$dll" . || true; done
+          done
+          # windeployqt already deploys the KDE QML modules it detects; copy the
+          # full Kirigami trees anyway so styles and private imports are present.
           mkdir -p qml/org/kde
-          cp -r /ucrt64/share/qt6/qml/org/kde/kirigami qml/org/kde/
-          cp -r /ucrt64/share/qt6/qml/org/kde/kirigamiaddons qml/org/kde/
-          cp -r /ucrt64/share/qt6/qml/org/kde/kirigami* qml/org/kde/ 2>/dev/null || true
-          mkdir -p ../share/locale && cp -r /ucrt64/share/locale/de ../share/locale/ 2>/dev/null || true
+          for d in /ucrt64/share/qt6/qml/org/kde/kirigami*; do [ -d "$d" ] && cp -rn "$d" qml/org/kde/ || true; done
+          mkdir -p ../share/locale
+          [ -d ../share/locale/de ] || cp -r /ucrt64/share/locale/de ../share/locale/ || true
+          ls -la
       - uses: actions/upload-artifact@v7
         with:
           name: kutlist-windows

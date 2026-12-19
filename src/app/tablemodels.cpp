@@ -1101,6 +1101,16 @@ void MaterialsModel::removeAt(Project &p, int row) const
             s.materialId.clear();
         }
     }
+    for (LinearPart &lp : p.linearParts) {
+        if (lp.materialId == id) {
+            lp.materialId.clear();
+        }
+    }
+    for (LinearStock &b : p.linearStock) {
+        if (b.materialId == id) {
+            b.materialId.clear();
+        }
+    }
 }
 
 void MaterialsModel::duplicateAt(Project &p, int row) const
@@ -1110,3 +1120,293 @@ void MaterialsModel::duplicateAt(Project &p, int row) const
     m.name = i18nc("name of a copied item", "%1 (copy)", m.name);
     p.materials.insert(p.materials.begin() + row + 1, m);
 }
+
+// ---------------------------------------------------------------------------
+// LinearPartsModel
+
+int LinearPartsModel::columnCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : ColumnCount;
+}
+
+QString LinearPartsModel::itemName() const
+{
+    return i18nc("@item table row, a piece cut from a bar", "piece");
+}
+
+int LinearPartsModel::count(const Project &p) const
+{
+    return int(p.linearParts.size());
+}
+
+ProjectTableModel::Kind LinearPartsModel::kind(int column) const
+{
+    switch (column) {
+    case Enabled:
+        return Kind::Bool;
+    case Name:
+        return Kind::Text;
+    case Length:
+        return Kind::Length;
+    case Quantity:
+        return Kind::Integer;
+    case Material:
+        return Kind::Material;
+    }
+    return Kind::ReadOnly;
+}
+
+QString LinearPartsModel::header(int column) const
+{
+    switch (column) {
+    case Enabled:
+        return i18nc("@title:column part is used", "Use");
+    case Name:
+        return i18nc("@title:column", "Name");
+    case Length:
+        return i18nc("@title:column", "Length");
+    case Quantity:
+        return i18nc("@title:column", "Qty");
+    case Material:
+        return i18nc("@title:column", "Material");
+    }
+    return {};
+}
+
+int LinearPartsModel::widthHint(int column) const
+{
+    return column == Material ? 14 : (column == Name ? 16 : ProjectTableModel::widthHint(column));
+}
+
+QVariant LinearPartsModel::display(const Project &p, int row, int column) const
+{
+    const LinearPart &lp = p.linearParts[row];
+    switch (column) {
+    case Enabled:
+        return lp.enabled;
+    case Name:
+        return lp.name;
+    case Length:
+        return m_controller->formatLength(lp.length);
+    case Quantity:
+        return QString::number(lp.quantity);
+    case Material:
+        return m_controller->materialOptions().value(m_controller->materialOptionIndex(lp.materialId));
+    }
+    return {};
+}
+
+bool LinearPartsModel::write(Project &p, int row, int column, const QVariant &value) const
+{
+    LinearPart &lp = p.linearParts[row];
+    switch (column) {
+    case Enabled:
+        lp.enabled = toBool(value);
+        return true;
+    case Name:
+        lp.name = value.toString();
+        return true;
+    case Length:
+        return writeLength(lp.length, value);
+    case Quantity:
+        return writeInt(lp.quantity, value, 1);
+    case Material:
+        lp.materialId = m_controller->materialIdForOption(value.toInt());
+        return true;
+    }
+    return false;
+}
+
+KutList::Problem LinearPartsModel::problem(const Project &p, int row) const
+{
+    return validateLinearPart(p.linearParts[row], p);
+}
+
+QString LinearPartsModel::warning(const Project &p, int row) const
+{
+    const LinearPart &lp = p.linearParts[row];
+    if (!lp.enabled || validateLinearPart(lp, p) != Problem::None) {
+        return {};
+    }
+    const int n = m_controller->unplacedLinearCount(row);
+    return n > 0 ? i18np("1 piece could not be placed.", "%1 pieces could not be placed.", n) : QString();
+}
+
+void LinearPartsModel::insertDefault(Project &p, int at) const
+{
+    LinearPart lp;
+    lp.length = 0;
+    if (at > 0 && at <= int(p.linearParts.size())) {
+        lp.materialId = p.linearParts[at - 1].materialId;
+    }
+    p.linearParts.insert(p.linearParts.begin() + at, lp);
+}
+
+void LinearPartsModel::removeAt(Project &p, int row) const
+{
+    p.linearParts.erase(p.linearParts.begin() + row);
+}
+
+void LinearPartsModel::duplicateAt(Project &p, int row) const
+{
+    p.linearParts.insert(p.linearParts.begin() + row + 1, p.linearParts[row]);
+}
+
+// ---------------------------------------------------------------------------
+// LinearStockModel
+
+int LinearStockModel::columnCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : ColumnCount;
+}
+
+QString LinearStockModel::itemName() const
+{
+    return i18nc("@item table row", "bar");
+}
+
+int LinearStockModel::count(const Project &p) const
+{
+    return int(p.linearStock.size());
+}
+
+ProjectTableModel::Kind LinearStockModel::kind(int column) const
+{
+    switch (column) {
+    case Enabled:
+        return Kind::Bool;
+    case Name:
+        return Kind::Text;
+    case Length:
+        return Kind::Length;
+    case Quantity:
+    case Priority:
+        return Kind::Integer;
+    case Material:
+        return Kind::Material;
+    case Price:
+        return Kind::Number;
+    }
+    return Kind::ReadOnly;
+}
+
+QString LinearStockModel::header(int column) const
+{
+    switch (column) {
+    case Enabled:
+        return i18nc("@title:column sheet is used", "Use");
+    case Name:
+        return i18nc("@title:column", "Name");
+    case Length:
+        return i18nc("@title:column", "Length");
+    case Quantity:
+        return i18nc("@title:column", "Qty");
+    case Material:
+        return i18nc("@title:column", "Material");
+    case Priority:
+        return i18nc("@title:column lower is used first", "Priority");
+    case Price:
+        return i18nc("@title:column price of one bar", "Price");
+    }
+    return {};
+}
+
+int LinearStockModel::widthHint(int column) const
+{
+    return column == Material ? 14 : (column == Name ? 16 : ProjectTableModel::widthHint(column));
+}
+
+QVariant LinearStockModel::display(const Project &p, int row, int column) const
+{
+    const LinearStock &b = p.linearStock[row];
+    switch (column) {
+    case Enabled:
+        return b.enabled;
+    case Name:
+        return b.name;
+    case Length:
+        return m_controller->formatLength(b.length);
+    case Quantity:
+        return b.quantity == 0 ? QStringLiteral("∞") : QString::number(b.quantity);
+    case Material:
+        return m_controller->materialOptions().value(m_controller->materialOptionIndex(b.materialId));
+    case Priority:
+        return QString::number(b.priority);
+    case Price:
+        return b.price > 0 ? QString::number(b.price, 'f', 2) : QString();
+    }
+    return {};
+}
+
+QVariant LinearStockModel::edit(const Project &p, int row, int column) const
+{
+    if (column == Quantity) {
+        return QString::number(p.linearStock[row].quantity);
+    }
+    return ProjectTableModel::edit(p, row, column);
+}
+
+bool LinearStockModel::write(Project &p, int row, int column, const QVariant &value) const
+{
+    LinearStock &b = p.linearStock[row];
+    switch (column) {
+    case Enabled:
+        b.enabled = toBool(value);
+        return true;
+    case Name:
+        b.name = value.toString();
+        return true;
+    case Length:
+        return writeLength(b.length, value);
+    case Quantity: {
+        const QString t = value.toString().trimmed();
+        if (t == QStringLiteral("∞") || t.isEmpty()) {
+            b.quantity = 0;
+            return true;
+        }
+        return writeInt(b.quantity, value, 0);
+    }
+    case Material:
+        b.materialId = m_controller->materialIdForOption(value.toInt());
+        return true;
+    case Priority: {
+        bool ok = false;
+        const int v = value.toString().trimmed().toInt(&ok);
+        if (ok) {
+            b.priority = v;
+        }
+        return ok;
+    }
+    case Price:
+        return writePrice(b.price, value);
+    }
+    return false;
+}
+
+KutList::Problem LinearStockModel::problem(const Project &p, int row) const
+{
+    return validateLinearStock(p.linearStock[row], p);
+}
+
+void LinearStockModel::insertDefault(Project &p, int at) const
+{
+    LinearStock b;
+    b.name = i18nc("default name of a new bar in stock", "Bar");
+    b.length = fromMillimetres(2400);
+    b.quantity = 0;
+    if (at > 0 && at <= int(p.linearStock.size())) {
+        b.materialId = p.linearStock[at - 1].materialId;
+    }
+    p.linearStock.insert(p.linearStock.begin() + at, b);
+}
+
+void LinearStockModel::removeAt(Project &p, int row) const
+{
+    p.linearStock.erase(p.linearStock.begin() + row);
+}
+
+void LinearStockModel::duplicateAt(Project &p, int row) const
+{
+    p.linearStock.insert(p.linearStock.begin() + row + 1, p.linearStock[row]);
+}
+

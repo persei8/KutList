@@ -25,6 +25,12 @@ Kirigami.Page {
 
     header: QQC2.TabBar {
         id: tabBar
+        // Tabs keep their natural width; the bar scrolls when the panel is narrow.
+        Component.onCompleted: {
+            for (let i = 0; i < count; ++i) {
+                itemAt(i).width = Qt.binding(() => Math.max(itemAt(i).implicitWidth, tabBar.width / tabBar.count))
+            }
+        }
         QQC2.TabButton {
             text: i18nc("@title:tab", "Parts")
             icon.name: "view-list-details"
@@ -32,6 +38,14 @@ Kirigami.Page {
         QQC2.TabButton {
             text: i18nc("@title:tab", "Stock Sheets")
             icon.name: "view-grid"
+        }
+        QQC2.TabButton {
+            text: i18nc("@title:tab pieces cut from bars (1D)", "Bar Parts")
+            icon.name: "format-list-unordered"
+        }
+        QQC2.TabButton {
+            text: i18nc("@title:tab bars, battens and beams in stock (1D)", "Bar Stock")
+            icon.name: "view-list-text"
         }
         QQC2.TabButton {
             text: i18nc("@title:tab", "Edge Bands")
@@ -61,6 +75,16 @@ Kirigami.Page {
             model: ProjectController.sheets
             emptyText: i18n("No stock sheets")
             emptyExplanation: i18n("Add the raw sheets you have in stock. A quantity of ∞ means unlimited.")
+        }
+        EditableTable {
+            model: ProjectController.linearParts
+            emptyText: i18n("No bar parts")
+            emptyExplanation: i18n("Pieces to cut from bars, battens or beams (linear cutting). Only the length matters.")
+        }
+        EditableTable {
+            model: ProjectController.linearStock
+            emptyText: i18n("No bars in stock")
+            emptyExplanation: i18n("Bars, battens or beams you have in stock, with their length. A quantity of ∞ means unlimited.")
         }
         EditableTable {
             model: ProjectController.edgeBands

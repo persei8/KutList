@@ -77,6 +77,10 @@ QJsonObject toJson(const Project &p)
     pre[QStringLiteral("tolerance")] = len(p.preCut.tolerance);
     root[QStringLiteral("preCut")] = pre;
     root[QStringLiteral("currency")] = p.currency;
+    root[QStringLiteral("minOffcutLength")] = len(p.minOffcutLength);
+    root[QStringLiteral("minOffcutWidth")] = len(p.minOffcutWidth);
+    root[QStringLiteral("barTrim")] = len(p.barTrim);
+    root[QStringLiteral("minBarOffcut")] = len(p.minBarOffcut);
 
     QJsonArray materials;
     for (const auto &m : p.materials) {
@@ -161,6 +165,44 @@ QJsonObject toJson(const Project &p)
         parts.append(o);
     }
     root[QStringLiteral("parts")] = parts;
+
+    QJsonArray linearStock;
+    for (const auto &b : p.linearStock) {
+        QJsonObject o;
+        o[QStringLiteral("name")] = b.name;
+        o[QStringLiteral("length")] = len(b.length);
+        o[QStringLiteral("quantity")] = b.quantity;
+        if (!b.materialId.isEmpty()) {
+            o[QStringLiteral("material")] = b.materialId;
+        }
+        if (b.priority != 0) {
+            o[QStringLiteral("priority")] = b.priority;
+        }
+        if (b.price > 0) {
+            o[QStringLiteral("price")] = b.price;
+        }
+        if (!b.enabled) {
+            o[QStringLiteral("enabled")] = false;
+        }
+        linearStock.append(o);
+    }
+    root[QStringLiteral("linearStock")] = linearStock;
+
+    QJsonArray linearParts;
+    for (const auto &lp : p.linearParts) {
+        QJsonObject o;
+        o[QStringLiteral("name")] = lp.name;
+        o[QStringLiteral("length")] = len(lp.length);
+        o[QStringLiteral("quantity")] = lp.quantity;
+        if (!lp.materialId.isEmpty()) {
+            o[QStringLiteral("material")] = lp.materialId;
+        }
+        if (!lp.enabled) {
+            o[QStringLiteral("enabled")] = false;
+        }
+        linearParts.append(o);
+    }
+    root[QStringLiteral("linearParts")] = linearParts;
     return root;
 }
 
@@ -216,6 +258,10 @@ LoadResult fromJson(const QJsonObject &root)
         p.preCut.tolerance = readLen(pre, "tolerance", d.tolerance);
     }
     p.currency = root.value(QStringLiteral("currency")).toString(p.currency);
+    p.minOffcutLength = readLen(root, "minOffcutLength", p.minOffcutLength);
+    p.minOffcutWidth = readLen(root, "minOffcutWidth", p.minOffcutWidth);
+    p.barTrim = readLen(root, "barTrim", p.barTrim);
+    p.minBarOffcut = readLen(root, "minBarOffcut", p.minBarOffcut);
 
     for (const QJsonValue &v : root.value(QStringLiteral("materials")).toArray()) {
         const QJsonObject o = v.toObject();
@@ -276,6 +322,30 @@ LoadResult fromJson(const QJsonObject &root)
         pt.subtractEdges = o.value(QStringLiteral("subtractEdges")).toBool(true);
         pt.enabled = o.value(QStringLiteral("enabled")).toBool(true);
         p.parts.push_back(pt);
+    }
+
+    for (const QJsonValue &v : root.value(QStringLiteral("linearStock")).toArray()) {
+        const QJsonObject o = v.toObject();
+        LinearStock b;
+        b.name = o.value(QStringLiteral("name")).toString();
+        b.length = readLen(o, "length");
+        b.quantity = o.value(QStringLiteral("quantity")).toInt(0);
+        b.materialId = o.value(QStringLiteral("material")).toString();
+        b.priority = o.value(QStringLiteral("priority")).toInt(0);
+        b.price = o.value(QStringLiteral("price")).toDouble(0.0);
+        b.enabled = o.value(QStringLiteral("enabled")).toBool(true);
+        p.linearStock.push_back(b);
+    }
+
+    for (const QJsonValue &v : root.value(QStringLiteral("linearParts")).toArray()) {
+        const QJsonObject o = v.toObject();
+        LinearPart lp;
+        lp.name = o.value(QStringLiteral("name")).toString();
+        lp.length = readLen(o, "length");
+        lp.quantity = o.value(QStringLiteral("quantity")).toInt(1);
+        lp.materialId = o.value(QStringLiteral("material")).toString();
+        lp.enabled = o.value(QStringLiteral("enabled")).toBool(true);
+        p.linearParts.push_back(lp);
     }
 
     r.ok = true;

@@ -127,3 +127,46 @@ void SheetView::setHoverText(const QString &text)
     m_hoverText = text;
     Q_EMIT hoverTextChanged();
 }
+
+BarView::BarView(QQuickItem *parent)
+    : QQuickPaintedItem(parent)
+{
+    setAntialiasing(true);
+    connect(this, &BarView::styleChanged, this, [this] {
+        update();
+    });
+}
+
+void BarView::setController(ProjectController *controller)
+{
+    if (m_controller == controller) {
+        return;
+    }
+    if (m_controller) {
+        disconnect(m_controller, nullptr, this, nullptr);
+    }
+    m_controller = controller;
+    if (m_controller) {
+        connect(m_controller, &ProjectController::solutionChanged, this, [this] {
+            update();
+        });
+    }
+    Q_EMIT controllerChanged();
+    update();
+}
+
+void BarView::paint(QPainter *painter)
+{
+    if (!m_controller || !m_controller->solution()) {
+        return;
+    }
+    const Solution *s = m_controller->solution();
+    if (m_barIndex < 0 || m_barIndex >= int(s->bars.size())) {
+        return;
+    }
+    LayoutRenderer::Style style;
+    style.text = m_textColor;
+    style.highlight = m_highlightColor;
+    style.fontPixelSize = m_fontPixelSize;
+    LayoutRenderer::paintBar(painter, boundingRect().adjusted(1, 1, -1, -1), m_controller->solutionProject(), s->bars[m_barIndex], style, m_currentPiece);
+}

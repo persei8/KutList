@@ -17,6 +17,8 @@
             <li>Cutting plans with dimensions along the part edges, grain lines and statistics on waste, cuts, edge band length and cost</li>
             <li>Pre-cutting of large sheets with a hand saw when they do not fit on the table saw</li>
             <li>Optimization goals: least waste, fewest cuts or fewest fence changes</li>
+            <li>Offcut management: large offcuts are marked and can be taken into stock</li>
+            <li>Linear cutting of bars, battens and beams with kerf and end trim</li>
             <li>Workshop mode that shows one cut at a time in large type</li>
             <li>Export as PDF (plan, cut lists, labels with QR codes), CSV, SVG and PNG, and a command line tool</li>
         </ul>

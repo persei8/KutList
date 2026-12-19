@@ -9,6 +9,8 @@ add_library(kutlistcore STATIC
     projectio.cpp projectio.h
     solution.h
     optimizer.cpp optimizer.h
+    linearoptimizer.cpp linearoptimizer.h
+    stock.cpp stock.h
     csvimport.cpp csvimport.h
 )
 

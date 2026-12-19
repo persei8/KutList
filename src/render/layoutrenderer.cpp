@@ -183,6 +183,12 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
             drawEdgeDimensions(painter, r, formatLength(o.w, m_project.unit), formatLength(o.h, m_project.unit), 2);
             painter->setFont(font);
         }
+        if (isUsableOffcut(o.w, o.h, m_project)) {
+            // Worth keeping: green frame.
+            painter->setPen(QPen(style.usableOffcut, 2.0));
+            painter->setBrush(Qt::NoBrush);
+            painter->drawRect(r.adjusted(1.5, 1.5, -1.5, -1.5));
+        }
     }
 
     // Parts.
@@ -383,4 +389,85 @@ int LayoutRenderer::placementAt(const QRectF &target, const QPointF &point, cons
         }
     }
     return -1;
+}
+
+void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Project &project, const BarLayout &bar, const Style &style, int currentPiece)
+{
+    if (bar.length <= 0 || target.isEmpty()) {
+        return;
+    }
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    QFont font = painter->font();
+    font.setPixelSize(int(style.fontPixelSize));
+    painter->setFont(font);
+    const QFontMetricsF fm(font);
+    // Room below the bar for the overall length.
+    const qreal dimH = style.showSheetDimensions ? fm.height() * 1.7 : 0;
+    const QRectF barRect(target.left(), target.top(), target.width(), target.height() - dimH);
+    const qreal scale = barRect.width() / qreal(bar.length);
+    auto xAt = [&](Length x) {
+        return barRect.left() + qreal(x) * scale;
+    };
+
+    painter->fillRect(barRect, style.sheet.darker(115));
+    if (bar.start > 0) {
+        painter->fillRect(QRectF(barRect.left(), barRect.top(), xAt(bar.start) - barRect.left(), barRect.height()), style.trim);
+    }
+    // Offcut at the end.
+    if (bar.offcut > 0) {
+        const QRectF r(xAt(bar.length - bar.offcut), barRect.top(), qreal(bar.offcut) * scale, barRect.height());
+        painter->fillRect(r, style.sheet);
+        painter->fillRect(r, QBrush(style.sheet.darker(140), Qt::BDiagPattern));
+        QColor c = style.text;
+        c.setAlphaF(bar.offcut >= project.minBarOffcut ? 0.9 : 0.6);
+        painter->setPen(c);
+        const QString t = formatLength(bar.offcut, project.unit);
+        if (fm.horizontalAdvance(t) + 4 <= r.width()) {
+            painter->drawText(r, Qt::AlignCenter, t);
+        }
+    }
+    for (size_t i = 0; i < bar.pieces.size(); ++i) {
+        const BarPiece &pc = bar.pieces[i];
+        const QRectF r(xAt(pc.x), barRect.top(), qreal(pc.length) * scale, barRect.height());
+        const LinearPart *lp = pc.partIndex >= 0 && pc.partIndex < int(project.linearParts.size()) ? &project.linearParts[pc.partIndex] : nullptr;
+        QColor fill = materialColor(lp ? lp->materialId : QString(), pc.partIndex);
+        const bool current = int(i) == currentPiece;
+        if (current) {
+            fill = style.highlight.lighter(150);
+        } else if (currentPiece >= 0 && int(i) < currentPiece) {
+            fill = fill.lighter(115);
+        }
+        painter->fillRect(r, fill);
+        painter->setPen(QPen(current ? style.highlight : fill.darker(170), current ? 2.0 : 1.0));
+        painter->drawRect(r.adjusted(0.5, 0.5, -0.5, -0.5));
+        if (!style.showLabels || !lp) {
+            continue;
+        }
+        painter->setPen(style.text);
+        const QString len = formatLength(pc.length, project.unit);
+        const QString name = lp->name.isEmpty() ? QStringLiteral("#%1").arg(pc.partIndex + 1) : lp->name;
+        const QRectF inner = r.adjusted(2, 1, -2, -1);
+        if (inner.height() >= fm.height() * 2 && fm.horizontalAdvance(len) <= inner.width()) {
+            painter->drawText(QRectF(inner.left(), inner.top(), inner.width(), fm.height()), Qt::AlignHCenter | Qt::AlignTop, len);
+            QColor muted = style.text;
+            muted.setAlphaF(0.55);
+            painter->setPen(muted);
+            painter->drawText(QRectF(inner.left(), inner.top() + fm.height(), inner.width(), inner.height() - fm.height()), Qt::AlignCenter,
+                              fm.elidedText(name, Qt::ElideRight, inner.width()));
+        } else if (fm.horizontalAdvance(len + QStringLiteral("  ") + name) <= inner.width()) {
+            painter->drawText(inner, Qt::AlignCenter, len + QStringLiteral("  ") + name);
+        } else if (fm.horizontalAdvance(len) <= inner.width()) {
+            painter->drawText(inner, Qt::AlignCenter, len);
+        }
+    }
+    painter->setPen(QPen(style.text, 1));
+    painter->setBrush(Qt::NoBrush);
+    painter->drawRect(barRect.adjusted(0.5, 0.5, -0.5, -0.5));
+    if (style.showSheetDimensions) {
+        painter->setPen(QPen(style.dimension, 1));
+        const qreal y = barRect.bottom() + fm.height() * 0.4;
+        drawDimensionLine(painter, QPointF(barRect.left(), y), QPointF(barRect.right(), y), formatLength(bar.length, project.unit), false);
+    }
+    painter->restore();
 }

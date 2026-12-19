@@ -269,3 +269,71 @@ protected:
     void removeAt(KutList::Project &p, int row) const override;
     void duplicateAt(KutList::Project &p, int row) const override;
 };
+
+/// Pieces for linear (1D) cutting.
+class LinearPartsModel : public ProjectTableModel
+{
+    Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("Provided by ProjectController")
+public:
+    enum Column {
+        Enabled,
+        Name,
+        Length,
+        Quantity,
+        Material,
+        ColumnCount,
+    };
+    using ProjectTableModel::ProjectTableModel;
+    int columnCount(const QModelIndex &parent = {}) const override;
+    QString itemName() const override;
+
+protected:
+    int count(const KutList::Project &p) const override;
+    Kind kind(int column) const override;
+    QString header(int column) const override;
+    int widthHint(int column) const override;
+    QVariant display(const KutList::Project &p, int row, int column) const override;
+    bool write(KutList::Project &p, int row, int column, const QVariant &value) const override;
+    KutList::Problem problem(const KutList::Project &p, int row) const override;
+    QString warning(const KutList::Project &p, int row) const override;
+    void insertDefault(KutList::Project &p, int at) const override;
+    void removeAt(KutList::Project &p, int row) const override;
+    void duplicateAt(KutList::Project &p, int row) const override;
+};
+
+/// Bars, battens and beams in stock for linear cutting.
+class LinearStockModel : public ProjectTableModel
+{
+    Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("Provided by ProjectController")
+public:
+    enum Column {
+        Enabled,
+        Name,
+        Length,
+        Quantity,
+        Material,
+        Priority,
+        Price,
+        ColumnCount,
+    };
+    using ProjectTableModel::ProjectTableModel;
+    int columnCount(const QModelIndex &parent = {}) const override;
+    QString itemName() const override;
+
+protected:
+    int count(const KutList::Project &p) const override;
+    Kind kind(int column) const override;
+    QString header(int column) const override;
+    int widthHint(int column) const override;
+    QVariant display(const KutList::Project &p, int row, int column) const override;
+    QVariant edit(const KutList::Project &p, int row, int column) const override;
+    bool write(KutList::Project &p, int row, int column, const QVariant &value) const override;
+    KutList::Problem problem(const KutList::Project &p, int row) const override;
+    void insertDefault(KutList::Project &p, int at) const override;
+    void removeAt(KutList::Project &p, int row) const override;
+    void duplicateAt(KutList::Project &p, int row) const override;
+};

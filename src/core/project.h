@@ -87,6 +87,30 @@ struct KUTLISTCORE_EXPORT Part {
     bool operator==(const Part &) const = default;
 };
 
+/// A bar, batten or beam in stock for linear (1D) cutting.
+struct KUTLISTCORE_EXPORT LinearStock {
+    QString name;
+    Length length = 0;
+    int quantity = 0; ///< 0 means unlimited
+    QString materialId;
+    int priority = 0; ///< lower values are used first (e.g. offcuts)
+    double price = 0.0; ///< optional price per piece
+    bool enabled = true;
+
+    bool operator==(const LinearStock &) const = default;
+};
+
+/// A piece to cut from a bar (1D).
+struct KUTLISTCORE_EXPORT LinearPart {
+    QString name;
+    Length length = 0;
+    int quantity = 1;
+    QString materialId;
+    bool enabled = true;
+
+    bool operator==(const LinearPart &) const = default;
+};
+
 enum class Objective {
     MinimizeWaste, ///< fewest sheets / least waste, then large offcuts
     MinimizeCuts, ///< fewest cuts and shortest total cut length
@@ -166,6 +190,16 @@ struct KUTLISTCORE_EXPORT Project {
     Options options;
     PreCut preCut;
     QString currency = QStringLiteral("€");
+    /// Offcuts at least this large (in either orientation) are worth keeping;
+    /// they are marked in the plan and can be taken into stock.
+    Length minOffcutLength = 3000;
+    Length minOffcutWidth = 1000;
+    /// Linear cutting: waste cut off at the start of every bar (squaring the end).
+    Length barTrim = 0;
+    /// Linear offcuts at least this long are kept.
+    Length minBarOffcut = 3000;
+    std::vector<LinearStock> linearStock;
+    std::vector<LinearPart> linearParts;
     std::vector<Material> materials;
     std::vector<EdgeBand> edgeBands;
     std::vector<StockSheet> sheets;
@@ -209,5 +243,10 @@ enum class Problem {
 
 KUTLISTCORE_EXPORT Problem validatePart(const Part &part, const Project &project);
 KUTLISTCORE_EXPORT Problem validateSheet(const StockSheet &sheet, const Project &project);
+KUTLISTCORE_EXPORT Problem validateLinearPart(const LinearPart &part, const Project &project);
+KUTLISTCORE_EXPORT Problem validateLinearStock(const LinearStock &stock, const Project &project);
+
+/// True if an offcut of this size is worth keeping (see Project::minOffcutLength).
+KUTLISTCORE_EXPORT bool isUsableOffcut(Length a, Length b, const Project &project);
 
 } // namespace KutList

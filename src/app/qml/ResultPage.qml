@@ -39,6 +39,13 @@ Kirigami.ScrollablePage {
         enabled: ProjectController.hasSolution && page.zoom > 0.3
         onTriggered: page.zoom = Math.max(0.3, page.zoom / 1.25)
     }
+    readonly property Kirigami.Action stockAction: Kirigami.Action {
+        text: i18nc("@action:button", "Take Offcuts into Stock…")
+        icon.name: "archive-insert"
+        displayHint: Kirigami.DisplayHint.AlwaysHide
+        enabled: ProjectController.hasSolution && !ProjectController.solutionOutdated && !ProjectController.busy
+        onTriggered: stockDialog.open()
+    }
     readonly property Kirigami.Action cutOrderAction: Kirigami.Action {
         text: i18nc("@action:button", "Show Cut Order")
         icon.name: "format-list-ordered"
@@ -46,7 +53,22 @@ Kirigami.ScrollablePage {
         displayHint: Kirigami.DisplayHint.AlwaysHide
     }
 
-    actions: [optimizeAction, cancelAction, workshopAction, exportPdfAction, zoomInAction, zoomOutAction, cutOrderAction]
+    actions: [optimizeAction, cancelAction, workshopAction, exportPdfAction, zoomInAction, zoomOutAction, cutOrderAction, stockAction]
+
+    Kirigami.PromptDialog {
+        id: stockDialog
+        title: i18nc("@title:window", "Take Offcuts into Stock")
+        subtitle: i18np("1 offcut of this plan is large enough to keep. It is added to the stock with priority −1, so it is used first.",
+                        "%1 offcuts of this plan are large enough to keep. They are added to the stock with priority −1, so they are used first.",
+                        visible ? ProjectController.usableOffcutCount() : 0)
+        standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
+        QQC2.CheckBox {
+            id: consumeCheck
+            text: i18nc("@option:check", "Remove the used sheets and bars from the stock")
+            checked: true
+        }
+        onAccepted: ProjectController.takeIntoStock(consumeCheck.checked)
+    }
 
     header: ColumnLayout {
         spacing: 0
@@ -91,6 +113,18 @@ Kirigami.ScrollablePage {
                         ProjectController.statistics.oversized ?? 0)
         }
 
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            visible: ProjectController.unplacedLinearParts.length > 0
+            type: Kirigami.MessageType.Warning
+            text: {
+                const list = ProjectController.unplacedLinearParts
+                const names = list.map(u => u.count > 1 ? i18nc("%1 count, %2 name, %3 size", "%1 × %2 (%3)", u.count, u.name, u.size) : i18nc("%1 name, %2 size", "%1 (%2)", u.name, u.size))
+                return i18np("1 bar part could not be placed: %2. It is marked in the bar parts table.", "%1 bar parts could not be placed: %2. They are marked in the bar parts table.", ProjectController.statistics.barUnplaced ?? 0, names.join(", "))
+            }
+        }
+
         StatisticsBar {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.largeSpacing
@@ -119,6 +153,62 @@ Kirigami.ScrollablePage {
             text: ProjectController.busy ? i18n("Optimizing…") : i18n("No cutting plan yet")
             explanation: ProjectController.busy ? "" : i18n("Enter parts and stock sheets, then press Optimize.")
             helpfulAction: ProjectController.busy ? null : page.optimizeAction
+        }
+
+        footer: ColumnLayout {
+            width: list.width
+            visible: ProjectController.resultBars.length > 0
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.Heading {
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.topMargin: Kirigami.Units.largeSpacing
+                level: 3
+                text: i18nc("@title linear cutting", "Bars")
+            }
+            Repeater {
+                model: ProjectController.resultBars
+                delegate: ColumnLayout {
+                    id: barDelegate
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                    Layout.rightMargin: Kirigami.Units.largeSpacing
+                    spacing: 0
+                    RowLayout {
+                        Layout.fillWidth: true
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            text: i18nc("@title %1 number, %2 bar name", "Bar %1: %2", barDelegate.index + 1, barDelegate.modelData.name)
+                            elide: Text.ElideRight
+                        }
+                        QQC2.Label {
+                            text: {
+                                const d = barDelegate.modelData
+                                const parts = [d.length]
+                                if (d.material.length > 0) {
+                                    parts.push(d.material)
+                                }
+                                parts.push(i18np("1 piece", "%1 pieces", d.pieces))
+                                parts.push(i18nc("remaining length of a bar", "offcut %1", d.offcut))
+                                parts.push(i18nc("usage percentage", "%1 % used", (d.usage * 100).toFixed(1)))
+                                return parts.join(" · ")
+                            }
+                            color: Kirigami.Theme.disabledTextColor
+                        }
+                    }
+                    BarView {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Kirigami.Units.gridUnit * 3.5
+                        controller: ProjectController
+                        barIndex: barDelegate.index
+                        textColor: Kirigami.Theme.textColor
+                        highlightColor: Kirigami.Theme.highlightColor
+                        fontPixelSize: Math.max(8, Kirigami.Theme.smallFont.pixelSize > 0 ? Kirigami.Theme.smallFont.pixelSize : 11)
+                    }
+                }
+            }
         }
 
         delegate: ColumnLayout {

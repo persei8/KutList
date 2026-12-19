@@ -128,7 +128,7 @@ Kirigami.Page {
             }
             QQC2.Label {
                 visible: page.step && page.step.fence !== ""
-                text: i18nc("@label distance of the cut from the reference edge", "Fence")
+                text: page.step && page.step.bar >= 0 ? i18nc("@label length stop on the saw", "Stop") : i18nc("@label distance of the cut from the reference edge", "Fence")
                 color: Kirigami.Theme.disabledTextColor
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.5
             }
@@ -139,7 +139,7 @@ Kirigami.Page {
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 5
             }
             QQC2.Label {
-                text: i18nc("@label length of the cut", "Length")
+                text: page.step && page.step.bar >= 0 ? i18nc("@label name of the piece", "Part") : i18nc("@label length of the cut", "Length")
                 color: Kirigami.Theme.disabledTextColor
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.5
             }
@@ -169,10 +169,25 @@ Kirigami.Page {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            readonly property var sheet: page.step ? ProjectController.resultSheets[page.step.sheet] : null
+            readonly property bool isBar: page.step !== null && page.step.bar >= 0
+            readonly property var sheet: page.step && !isBar ? ProjectController.resultSheets[page.step.sheet] : null
             readonly property real aspect: sheet ? sheet.aspect : 1
 
+            BarView {
+                visible: viewArea.isBar
+                anchors.centerIn: parent
+                width: parent.width
+                height: Kirigami.Units.gridUnit * 6
+                controller: ProjectController
+                barIndex: page.step && viewArea.isBar ? page.step.bar : -1
+                currentPiece: page.step && viewArea.isBar ? page.step.piece : -1
+                textColor: Kirigami.Theme.textColor
+                highlightColor: Kirigami.Theme.highlightColor
+                fontPixelSize: Math.max(10, Kirigami.Theme.defaultFont.pixelSize > 0 ? Kirigami.Theme.defaultFont.pixelSize : 13)
+            }
+
             SheetView {
+                visible: !viewArea.isBar
                 anchors.centerIn: parent
                 width: Math.min(parent.width, parent.height * viewArea.aspect)
                 height: width / Math.max(0.1, viewArea.aspect)

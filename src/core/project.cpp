@@ -3,6 +3,8 @@
 
 #include "project.h"
 
+#include <algorithm>
+
 #include <QUuid>
 
 namespace KutList
@@ -167,6 +169,44 @@ Problem validateSheet(const StockSheet &sheet, const Project &project)
         return Problem::UnknownMaterial;
     }
     return Problem::None;
+}
+
+Problem validateLinearPart(const LinearPart &part, const Project &project)
+{
+    if (part.length <= 0) {
+        return Problem::NonPositiveSize;
+    }
+    if (part.quantity < 0) {
+        return Problem::InvalidQuantity;
+    }
+    if (!part.materialId.isEmpty() && !project.material(part.materialId)) {
+        return Problem::UnknownMaterial;
+    }
+    return Problem::None;
+}
+
+Problem validateLinearStock(const LinearStock &stock, const Project &project)
+{
+    if (stock.length <= 0) {
+        return Problem::NonPositiveSize;
+    }
+    if (stock.quantity < 0) {
+        return Problem::InvalidQuantity;
+    }
+    if (stock.length - project.barTrim <= 0) {
+        return Problem::TrimTooLarge;
+    }
+    if (!stock.materialId.isEmpty() && !project.material(stock.materialId)) {
+        return Problem::UnknownMaterial;
+    }
+    return Problem::None;
+}
+
+bool isUsableOffcut(Length a, Length b, const Project &project)
+{
+    const Length l = std::max(a, b);
+    const Length w = std::min(a, b);
+    return l >= project.minOffcutLength && w >= project.minOffcutWidth;
 }
 
 } // namespace KutList

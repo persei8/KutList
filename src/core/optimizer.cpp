@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 KutList contributors
 
 #include "optimizer.h"
+#include "linearoptimizer.h"
 
 #include <QHash>
 
@@ -985,6 +986,7 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
     for (const auto &[partIndex, count] : unplaced) {
         solution.unplaced.push_back(UnplacedPart{partIndex, count});
     }
+    LinearOptimizer::optimize(project, solution, cancel);
     solution.cancelled = cancel.load();
     solution.stats = computeStatistics(project, solution);
     if (control.progress && !solution.cancelled) {
@@ -1040,6 +1042,30 @@ Statistics Optimizer::computeStatistics(const Project &project, const Solution &
         }
     }
     st.kerfArea = st.sheetArea - st.partsArea - st.offcutArea - st.trimArea;
+    for (const auto &s : solution.sheets) {
+        for (const Rect &o : s.offcuts) {
+            if (isUsableOffcut(o.w, o.h, project)) {
+                ++st.usableOffcutCount;
+                st.usableOffcutArea += o.area();
+            }
+        }
+    }
+    st.barCount = int(solution.bars.size());
+    for (const auto &b : solution.bars) {
+        st.barLength += b.length;
+        st.linearPartsLength += b.used();
+        st.linearPieceCount += int(b.pieces.size());
+        if (b.offcut >= project.minBarOffcut) {
+            st.usableBarOffcutLength += b.offcut;
+        }
+        if (b.stockIndex >= 0 && b.stockIndex < int(project.linearStock.size()) && project.linearStock[b.stockIndex].price > 0) {
+            st.linearCost += project.linearStock[b.stockIndex].price;
+            st.hasCost = true;
+        }
+    }
+    for (const auto &u : solution.unplacedLinear) {
+        st.linearUnplacedCount += u.count;
+    }
     std::sort(fences.begin(), fences.end());
     st.fenceSettings = int(std::unique(fences.begin(), fences.end()) - fences.begin());
     for (const auto &[id, length] : st.edgeBandLength) {

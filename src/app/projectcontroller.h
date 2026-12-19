@@ -32,6 +32,11 @@ class ProjectController : public QObject
     Q_PROPERTY(SheetsModel *sheets READ sheets CONSTANT)
     Q_PROPERTY(EdgeBandsModel *edgeBands READ edgeBands CONSTANT)
     Q_PROPERTY(MaterialsModel *materials READ materials CONSTANT)
+    Q_PROPERTY(LinearPartsModel *linearParts READ linearParts CONSTANT)
+    Q_PROPERTY(LinearStockModel *linearStock READ linearStock CONSTANT)
+    /// Bars of the current solution: list of {index, name, material, length, pieces, offcut, usage}.
+    Q_PROPERTY(QVariantList resultBars READ resultBars NOTIFY solutionChanged)
+    Q_PROPERTY(QVariantList unplacedLinearParts READ unplacedLinearParts NOTIFY solutionChanged)
 
     /// Increases on every project change; QML bindings on options depend on it.
     Q_PROPERTY(int revision READ revision NOTIFY projectChanged)
@@ -86,6 +91,21 @@ public:
     SheetsModel *sheets() const;
     EdgeBandsModel *edgeBands() const;
     MaterialsModel *materials() const;
+    LinearPartsModel *linearParts() const
+    {
+        return m_linearParts;
+    }
+    LinearStockModel *linearStock() const
+    {
+        return m_linearStock;
+    }
+    QVariantList resultBars() const;
+    QVariantList unplacedLinearParts() const;
+    int unplacedLinearCount(int partIndex) const;
+    /// Takes usable offcuts into stock and optionally removes the used stock.
+    Q_INVOKABLE void takeIntoStock(bool consumeStock);
+    /// Number of offcuts that takeIntoStock would add.
+    Q_INVOKABLE int usableOffcutCount() const;
 
     int revision() const
     {
@@ -241,6 +261,8 @@ private:
     SheetsModel *m_sheets = nullptr;
     EdgeBandsModel *m_edgeBands = nullptr;
     MaterialsModel *m_materials = nullptr;
+    LinearPartsModel *m_linearParts = nullptr;
+    LinearStockModel *m_linearStock = nullptr;
 
     bool m_busy = false;
     bool m_restartPending = false;

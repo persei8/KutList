@@ -444,6 +444,46 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
             }
         }
     }
+    // Linear cutting: bars drawn to scale, several per page, with a piece list.
+    if (!solution.bars.empty()) {
+        newPage();
+        qreal y = pageTitle(painter,
+                            area,
+                            i18nc("@title linear cutting", "Bars"),
+                            i18n("%1 bars · %2 pieces · usage %3 % · kerf %4 %5 · end trim %6 %5",
+                                 st.barCount,
+                                 st.linearPieceCount,
+                                 QLocale().toString(st.linearUsage() * 100.0, 'f', 1),
+                                 formatLength(project.kerf, project.unit),
+                                 unit,
+                                 formatLength(project.barTrim, project.unit)));
+        LayoutRenderer::Style style = printStyle(8);
+        const qreal barH = mm(16);
+        for (size_t bi = 0; bi < solution.bars.size(); ++bi) {
+            const BarLayout &bar = solution.bars[bi];
+            const qreal blockH = barH + pt(10) * 1.6;
+            if (y + blockH > area.bottom()) {
+                newPage();
+                y = area.top();
+            }
+            const LinearStock *stock = bar.stockIndex >= 0 && bar.stockIndex < int(project.linearStock.size()) ? &project.linearStock[bar.stockIndex] : nullptr;
+            painter.setFont(pdfFont(9, true));
+            const qreal th = QFontMetricsF(painter.font()).height();
+            QStringList pieces;
+            for (const BarPiece &pc : bar.pieces) {
+                const LinearPart *lp = pc.partIndex >= 0 && pc.partIndex < int(project.linearParts.size()) ? &project.linearParts[pc.partIndex] : nullptr;
+                pieces << QStringLiteral("%1 %2").arg(formatLength(pc.length, project.unit), lp ? lp->name : QString()).trimmed();
+            }
+            painter.drawText(QRectF(area.left(), y, area.width(), th),
+                             Qt::AlignLeft | Qt::AlignVCenter,
+                             i18n("Bar %1: %2 (%3 %4) · offcut %5 %4", bi + 1, stock ? stock->name : QString(), formatLength(bar.length, project.unit), unit,
+                                  formatLength(bar.offcut, project.unit)));
+            y += th;
+            LayoutRenderer::paintBar(&painter, QRectF(area.left(), y, area.width(), barH), project, bar, style);
+            y += barH + mm(3);
+        }
+    }
+
     if (firstPage) {
         newPage();
         pageTitle(painter, area, i18n("Cutting plan"), i18n("No sheets in the plan."));
@@ -572,6 +612,48 @@ bool writeLabelsPdf(const Project &project, const Solution &solution, const QStr
             }
         }
     }
+    // Labels for pieces cut from bars.
+    for (size_t bi = 0; bi < solution.bars.size(); ++bi) {
+        for (const BarPiece &pc : solution.bars[bi].pieces) {
+            if (pc.partIndex < 0 || pc.partIndex >= int(project.linearParts.size())) {
+                continue;
+            }
+            if (slot == cols * rows) {
+                writer.newPage();
+                slot = 0;
+            }
+            const LinearPart &lp = project.linearParts[pc.partIndex];
+            const QRectF cell(QPointF((slot % cols) * labelW, top + (slot / cols) * labelH), QSizeF(labelW, labelH));
+            ++slot;
+            const QRectF inner = cell.adjusted(pad, pad, -pad, -pad);
+            painter.setPen(Qt::black);
+            painter.setFont(pdfFont(11, true));
+            QFontMetricsF fm(painter.font());
+            qreal y = inner.top();
+            painter.drawText(QRectF(inner.left(), y, inner.width(), fm.height()), Qt::AlignLeft,
+                             fm.elidedText(lp.name.isEmpty() ? i18n("Row %1", pc.partIndex + 1) : lp.name, Qt::ElideRight, inner.width()));
+            y += fm.height();
+            painter.setFont(pdfFont(10, true));
+            fm = QFontMetricsF(painter.font());
+            painter.drawText(QRectF(inner.left(), y, inner.width(), fm.height()), Qt::AlignLeft, QStringLiteral("%1 %2").arg(formatLength(lp.length, project.unit), unit));
+            y += fm.height();
+            painter.setFont(pdfFont(7.5));
+            fm = QFontMetricsF(painter.font());
+            QStringList lines;
+            const QString mat = materialName(project, lp.materialId);
+            if (!mat.isEmpty()) {
+                lines << mat;
+            }
+            lines << i18n("Bar %1 · %2 of %3", bi + 1, pc.instance + 1, lp.quantity);
+            for (const QString &l : std::as_const(lines)) {
+                if (y + fm.height() > inner.bottom()) {
+                    break;
+                }
+                painter.drawText(QRectF(inner.left(), y, inner.width(), fm.height()), Qt::AlignLeft, fm.elidedText(l, Qt::ElideRight, inner.width()));
+                y += fm.height();
+            }
+        }
+    }
     painter.end();
     return true;
 }
@@ -666,6 +748,32 @@ QString cutListCsv(const Project &project, const Solution &solution)
                               formatLength(pl.rect.y, project.unit),
                               pl.rotated ? i18n("yes") : i18n("no"),
                               edgesText(project, part)};
+            for (QString &c : cells) {
+                c = quote(c);
+            }
+            lines << cells.join(QLatin1Char(';'));
+        }
+    }
+    for (size_t bi = 0; bi < solution.bars.size(); ++bi) {
+        const BarLayout &bar = solution.bars[bi];
+        for (const BarPiece &pc : bar.pieces) {
+            if (pc.partIndex < 0 || pc.partIndex >= int(project.linearParts.size())) {
+                continue;
+            }
+            const LinearPart &lp = project.linearParts[pc.partIndex];
+            QStringList cells{i18nc("bar number in the CSV export", "Bar %1", bi + 1),
+                              QString(),
+                              lp.name.isEmpty() ? i18n("Row %1", pc.partIndex + 1) : lp.name,
+                              QString::number(pc.instance + 1),
+                              materialName(project, lp.materialId),
+                              formatLength(lp.length, project.unit),
+                              QString(),
+                              formatLength(pc.length, project.unit),
+                              QString(),
+                              formatLength(pc.x, project.unit),
+                              QString(),
+                              i18n("no"),
+                              QString()};
             for (QString &c : cells) {
                 c = quote(c);
             }

@@ -78,10 +78,27 @@ Flow {
         toolTip: i18n("Number of different fence settings for the fine cuts")
     }
     Figure {
+        visible: (root.stats.usableOffcuts ?? 0) > 0
+        label: i18nc("@label statistics, offcuts large enough to keep", "Usable offcuts")
+        value: root.stats.usableOffcuts ?? 0
+        toolTip: i18n("Area: %1. Bar offcuts to keep: %2", root.stats.usableOffcutArea ?? "", root.stats.usableBarOffcutLength ?? "")
+    }
+    Figure {
+        visible: (root.stats.bars ?? 0) > 0
+        label: i18nc("@label statistics, bars used for linear cutting", "Bars")
+        value: root.stats.bars ?? 0
+        toolTip: i18n("Total bar length: %1. Usage: %2", root.stats.barLength ?? "", root.stats.barUsage ?? "")
+    }
+    Figure {
+        visible: (root.stats.bars ?? 0) > 0
+        label: i18nc("@label statistics, share of bar length used by pieces", "Bar usage")
+        value: root.stats.barUsage ?? ""
+    }
+    Figure {
         visible: root.stats.hasCost ?? false
         label: i18nc("@label statistics", "Cost")
         value: root.stats.totalCost ?? ""
-        toolTip: i18n("Material: %1, edge banding: %2", root.stats.materialCost ?? "", root.stats.edgeBandCost ?? "")
+        toolTip: i18n("Material: %1, edge banding: %2, bars: %3", root.stats.materialCost ?? "", root.stats.edgeBandCost ?? "", root.stats.linearCost ?? "")
     }
     Repeater {
         model: root.stats.edgeBands ?? []

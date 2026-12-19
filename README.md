@@ -6,7 +6,8 @@ without limits on the number of calculations.
 
 **Status:** milestones M1 to M7 of the plan are implemented (input and result UI, PDF and label
 export, German translation, pre-cut of large sheets, genetic search, workshop mode, command line
-tool). Version 0.1.0, not yet released.
+tool), plus offcut stock management and linear (1D) cutting of bars. CI builds Linux (Arch,
+Flatpak), Windows (MSYS2) and macOS. Version 0.1.0, not yet released.
 
 ## Features
 
@@ -35,6 +36,12 @@ tool). Version 0.1.0, not yet released.
   edge bands, offcut sizes, rough cuts and panels, optional cut order
 - Statistics: sheets, usage, offcut area, number and length of cuts, rough cuts, fence settings,
   edge band length per type, cost (prices per m² for materials and per m for edge bands)
+- Offcut stock management: offcuts above a configurable minimum size (sheets: length and width,
+  bars: length) are marked green in the plan; "Take Offcuts into Stock" adds them as stock rows
+  with priority −1 (used first) and can remove the used sheets and bars from the stock
+- Linear (1D) cutting for bars, battens and beams: own parts and stock tables, saw kerf, end trim,
+  several stock lengths, materials, priorities, prices; bar diagrams in the result, PDF, CSV,
+  labels and workshop mode (length stop per piece)
 - Workshop mode (F11): full screen, one cut per step with fence setting and length in large type;
   Space for the next cut, Backspace for the previous one
 - Export: PDF cutting plan (summary with parts list, pre-cut page, sheet pages, numbered cut lists),
@@ -83,6 +90,13 @@ The core library and its tests can be built without KDE Frameworks:
 ```sh
 cmake -B build-core -DBUILD_APP=OFF && cmake --build build-core && ctest --test-dir build-core
 ```
+
+### Windows and macOS
+
+CI builds Windows with MSYS2 UCRT64 (KDE Frameworks from MSYS2 packages, deployed with
+`windeployqt6`) and macOS with Homebrew Qt; KDE Frameworks are built from source there with
+`ci/build-kf.sh <prefix>`. The packages are uploaded as workflow artifacts (`kutlist-windows`,
+`kutlist-macos` with a `.dmg`). They are not signed.
 
 ### Flatpak
 
