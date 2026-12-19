@@ -24,11 +24,14 @@ Kirigami.ApplicationWindow {
     minimumWidth: Kirigami.Units.gridUnit * 30
     minimumHeight: Kirigami.Units.gridUnit * 24
 
-    pageStack.defaultColumnWidth: Kirigami.Units.gridUnit * 36
+    // Minimum width of the result column; the input column has its own size.
+    pageStack.defaultColumnWidth: Kirigami.Units.gridUnit * 20
     pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.ToolBar
     pageStack.initialPage: [inputPage, resultPage]
 
     Component.onCompleted: {
+        // Let the user resize the input panel by dragging the separator.
+        pageStack.columnView.columnResizeMode = Qt.binding(() => pageStack.wideMode ? Kirigami.ColumnView.DynamicColumns : Kirigami.ColumnView.SingleColumn)
         if (initialFile.toString() !== "") {
             ProjectController.open(initialFile)
         }
@@ -202,6 +205,16 @@ Kirigami.ApplicationWindow {
 
     InputPage {
         id: inputPage
+
+        Kirigami.ColumnView.interactiveResizeEnabled: true
+        Kirigami.ColumnView.minimumWidth: Kirigami.Units.gridUnit * 20
+        Kirigami.ColumnView.maximumWidth: Math.max(Kirigami.Units.gridUnit * 20, root.width - root.pageStack.defaultColumnWidth)
+        Kirigami.ColumnView.preferredWidth: ProjectController.inputPanelWidth > 0 ? ProjectController.inputPanelWidth : Kirigami.Units.gridUnit * 36
+        Kirigami.ColumnView.onInteractiveResizingChanged: {
+            if (!Kirigami.ColumnView.interactiveResizing) {
+                ProjectController.inputPanelWidth = width
+            }
+        }
         undoAction: undoAction
         redoAction: redoAction
         importAction: importAction
@@ -209,6 +222,7 @@ Kirigami.ApplicationWindow {
 
     ResultPage {
         id: resultPage
+        Kirigami.ColumnView.fillWidth: true
         optimizeAction: optimizeAction
     }
 

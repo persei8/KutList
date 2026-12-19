@@ -564,6 +564,7 @@ void ProjectController::loadSettings()
 {
     const KConfigGroup general = KSharedConfig::openConfig()->group(QStringLiteral("General"));
     m_autoOptimize = general.readEntry("AutoOptimize", false);
+    m_inputPanelWidth = general.readEntry("InputPanelWidth", 0.0);
     m_recentFiles = KSharedConfig::openConfig()->group(QStringLiteral("RecentFiles")).readEntry("Files", QStringList());
 }
 
@@ -571,6 +572,7 @@ void ProjectController::saveSettings() const
 {
     auto config = KSharedConfig::openConfig();
     config->group(QStringLiteral("General")).writeEntry("AutoOptimize", m_autoOptimize);
+    config->group(QStringLiteral("General")).writeEntry("InputPanelWidth", m_inputPanelWidth);
     config->group(QStringLiteral("RecentFiles")).writeEntry("Files", m_recentFiles);
 #if KCONFIG_VERSION >= QT_VERSION_CHECK(6, 33, 0)
     config->syncNow();
@@ -590,6 +592,16 @@ void ProjectController::setAutoOptimize(bool on)
     if (on && (!m_solution || m_solutionOutdated)) {
         m_autoTimer.start();
     }
+}
+
+void ProjectController::setInputPanelWidth(double width)
+{
+    if (qFuzzyCompare(m_inputPanelWidth, width)) {
+        return;
+    }
+    m_inputPanelWidth = width;
+    saveSettings();
+    Q_EMIT inputPanelWidthChanged();
 }
 
 void ProjectController::setHighlightedPart(int part)

@@ -57,6 +57,8 @@ class ProjectController : public QObject
     Q_PROPERTY(QVariantList unplacedParts READ unplacedParts NOTIFY solutionChanged)
     Q_PROPERTY(QVariantMap statistics READ statistics NOTIFY solutionChanged)
     Q_PROPERTY(bool autoOptimize READ autoOptimize WRITE setAutoOptimize NOTIFY autoOptimizeChanged)
+    /// Width of the input panel set by the user, 0 = default. Stored in the app config.
+    Q_PROPERTY(double inputPanelWidth READ inputPanelWidth WRITE setInputPanelWidth NOTIFY inputPanelWidthChanged)
 
     /// Part index (into the project parts) that is highlighted in table and plan, or -1.
     Q_PROPERTY(int highlightedPart READ highlightedPart WRITE setHighlightedPart NOTIFY highlightedPartChanged)
@@ -136,6 +138,11 @@ public:
         return m_autoOptimize;
     }
     void setAutoOptimize(bool on);
+    double inputPanelWidth() const
+    {
+        return m_inputPanelWidth;
+    }
+    void setInputPanelWidth(double width);
 
     int highlightedPart() const
     {
@@ -191,6 +198,7 @@ Q_SIGNALS:
     void solutionChanged();
     void solutionOutdatedChanged();
     void autoOptimizeChanged();
+    void inputPanelWidthChanged();
     void highlightedPartChanged();
     /// Shown as a passive notification in the UI.
     void message(const QString &text);
@@ -231,5 +239,6 @@ private:
     KutList::Project m_solutionProject;
     bool m_solutionOutdated = false;
     bool m_autoOptimize = false;
+    double m_inputPanelWidth = 0;
     int m_highlightedPart = -1;
 };
