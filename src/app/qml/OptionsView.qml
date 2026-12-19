@@ -5,11 +5,11 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import org.kde.kirigamiaddons.formcard as FormCard
 import io.github.persei8.kutlist
 
-/// One page of the project settings (see the settings modules in Main.qml).
-FormCard.FormCardPage {
+/// One page of the project settings (see the settings modules in Main.qml),
+/// laid out like the configuration pages of other KDE applications.
+Kirigami.ScrollablePage {
     id: root
 
     /// general, saw, precut, optimization, offcuts or edges
@@ -21,229 +21,276 @@ FormCard.FormCardPage {
         return ProjectController.option(key)
     }
 
-    component LengthField: FormCard.FormTextFieldDelegate {
-        id: field
+    /// Text field for a length, with the unit after it.
+    component LengthField: RowLayout {
+        id: lengthField
         required property string key
-        text: root.opt(key)
-        trailing: QQC2.Label {
+        spacing: Kirigami.Units.smallSpacing
+        QQC2.TextField {
+            text: root.opt(lengthField.key)
+            enabled: lengthField.enabled
+            horizontalAlignment: Text.AlignRight
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 6
+            onEditingFinished: ProjectController.setOption(lengthField.key, text)
+        }
+        QQC2.Label {
             text: ProjectController.unitSuffix
-            color: Kirigami.Theme.disabledTextColor
-            rightPadding: Kirigami.Units.smallSpacing
-        }
-        onEditingFinished: ProjectController.setOption(key, text)
-    }
-
-    Item {
-        Layout.preferredHeight: Kirigami.Units.largeSpacing
-    }
-
-    FormCard.FormCard {
-        visible: root.section === "general"
-        FormCard.FormTextFieldDelegate {
-            label: i18nc("@label:textbox", "Name")
-            text: root.opt("name")
-            onEditingFinished: ProjectController.setOption("name", text)
-        }
-        FormCard.FormDelegateSeparator {}
-        FormCard.FormComboBoxDelegate {
-            text: i18nc("@label:listbox", "Unit")
-            model: [i18nc("unit", "Millimetres (mm)"), i18nc("unit", "Centimetres (cm)"), i18nc("unit", "Inches (in)")]
-            currentIndex: root.opt("unit")
-            onActivated: index => ProjectController.setOption("unit", index)
         }
     }
 
-    FormCard.FormHeader {
-        visible: root.section === "general"
-        title: i18nc("@title:group", "Costs")
-    }
-    FormCard.FormCard {
-        visible: root.section === "general"
-        FormCard.FormTextFieldDelegate {
-            label: i18nc("@label:textbox", "Currency")
-            text: root.opt("currency")
-            onEditingFinished: ProjectController.setOption("currency", text)
-        }
-        FormCard.FormTextDelegate {
-            description: i18n("Enter prices in the Stock Sheets (per sheet), Edge Bands (per m) and Bar Stock (per piece) tables. Used sheets and bars are charged in full.")
-        }
+    /// Explanation below a setting.
+    component Choice: QQC2.ComboBox {
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 14
     }
 
-    FormCard.FormCard {
-        visible: root.section === "saw"
-        LengthField {
-            key: "kerf"
-            label: i18nc("@label:textbox width of the saw cut", "Kerf (blade width)")
-        }
-        FormCard.FormDelegateSeparator {}
-        LengthField {
-            key: "trimTop"
-            label: i18nc("@label:textbox", "Trim, top edge")
-        }
-        LengthField {
-            key: "trimBottom"
-            label: i18nc("@label:textbox", "Trim, bottom edge")
-        }
-        LengthField {
-            key: "trimLeft"
-            label: i18nc("@label:textbox", "Trim, left edge")
-        }
-        LengthField {
-            key: "trimRight"
-            label: i18nc("@label:textbox", "Trim, right edge")
-        }
+    component Hint: QQC2.Label {
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 26
+        wrapMode: Text.Wrap
+        font: Kirigami.Theme.smallFont
+        color: Kirigami.Theme.disabledTextColor
     }
 
-    FormCard.FormHeader {
-        visible: root.section === "saw"
-        title: i18nc("@title:group linear cutting", "Bars")
-    }
-    FormCard.FormCard {
-        visible: root.section === "saw"
-        LengthField {
-            key: "barTrim"
-            label: i18nc("@label:textbox", "End trim of each bar")
-        }
-        FormCard.FormTextDelegate {
-            description: i18n("Cut off at the start of every bar to get a clean, square end. The saw kerf is the same as for sheets.")
-        }
-    }
+    ColumnLayout {
+        spacing: 0
 
-    FormCard.FormCard {
-        visible: root.section === "precut"
-        FormCard.FormSwitchDelegate {
-            id: preCutSwitch
-            text: i18nc("@option:check", "Pre-cut large sheets")
-            description: i18n("Pieces larger than the table saw can handle are first divided with rough cuts, for example with a circular hand saw.")
-            checked: root.opt("preCutEnabled")
-            onToggled: ProjectController.setOption("preCutEnabled", checked)
-        }
-        FormCard.FormDelegateSeparator {}
-        LengthField {
-            key: "preCutMaxLength"
-            enabled: preCutSwitch.checked
-            label: i18nc("@label:textbox", "Largest piece on the table saw, length")
-        }
-        LengthField {
-            key: "preCutMaxWidth"
-            enabled: preCutSwitch.checked
-            label: i18nc("@label:textbox", "Largest piece on the table saw, width")
-        }
-        LengthField {
-            key: "preCutKerf"
-            enabled: preCutSwitch.checked
-            label: i18nc("@label:textbox", "Kerf of the hand saw")
-        }
-        LengthField {
-            key: "preCutTolerance"
-            enabled: preCutSwitch.checked
-            label: i18nc("@label:textbox", "Inaccuracy of a rough cut")
-        }
-        FormCard.FormTextDelegate {
-            enabled: preCutSwitch.checked
-            description: i18n("Each rough cut takes %1 %2: the hand saw kerf plus the inaccuracy on both sides. The panels are then trimmed and cut on the table saw.", root.opt("preCutGap"), ProjectController.unitSuffix)
-        }
-    }
+        // General
+        Kirigami.FormLayout {
+            visible: root.section === "general"
+            Layout.fillWidth: true
 
-    FormCard.FormCard {
-        visible: root.section === "optimization"
-        FormCard.FormComboBoxDelegate {
-            text: i18nc("@label:listbox", "Goal")
-            model: [i18nc("optimization goal", "Least waste"), i18nc("optimization goal", "Fewest cuts"), i18nc("optimization goal", "Fewest fence changes")]
-            currentIndex: root.opt("objective")
-            onActivated: index => ProjectController.setOption("objective", index)
+            QQC2.TextField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Project name:")
+                text: root.opt("name")
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 16
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+                onEditingFinished: ProjectController.setOption("name", text)
+            }
+            Choice {
+                Kirigami.FormData.label: i18nc("@label:listbox", "Unit:")
+                model: [i18nc("unit", "Millimetres (mm)"), i18nc("unit", "Centimetres (cm)"), i18nc("unit", "Inches (in)")]
+                currentIndex: root.opt("unit")
+                onActivated: index => ProjectController.setOption("unit", index)
+            }
+            Item {
+                Kirigami.FormData.isSection: true
+            }
+            QQC2.TextField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Currency:")
+                text: root.opt("currency")
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 6
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 6
+                onEditingFinished: ProjectController.setOption("currency", text)
+            }
+            Hint {
+                text: i18n("Enter prices in the Stock Sheets (per sheet), Edge Bands (per m) and Bar Stock (per piece) tables. Used sheets and bars are charged in full.")
+            }
         }
-        FormCard.FormDelegateSeparator {}
-        FormCard.FormComboBoxDelegate {
-            text: i18nc("@label:listbox", "First cut")
-            model: [i18nc("first cut direction", "Automatic"), i18nc("first cut direction", "Along the sheet length (rip)"), i18nc("first cut direction", "Across the sheet (cross cut)")]
-            currentIndex: root.opt("firstCut")
-            onActivated: index => ProjectController.setOption("firstCut", index)
-        }
-        FormCard.FormDelegateSeparator {}
-        FormCard.FormSwitchDelegate {
-            text: i18nc("@option:check", "Consider material")
-            description: i18n("Place parts only on sheets of the same material.")
-            checked: root.opt("considerMaterial")
-            onToggled: ProjectController.setOption("considerMaterial", checked)
-        }
-        FormCard.FormSwitchDelegate {
-            text: i18nc("@option:check", "Consider grain direction")
-            description: i18n("Parts with grain are not rotated against the grain of the sheet.")
-            checked: root.opt("considerGrain")
-            onToggled: ProjectController.setOption("considerGrain", checked)
-        }
-        FormCard.FormSwitchDelegate {
-            text: i18nc("@option:check", "Use only one sheet size per material")
-            checked: root.opt("singleSheetSize")
-            onToggled: ProjectController.setOption("singleSheetSize", checked)
-        }
-        FormCard.FormDelegateSeparator {}
-        FormCard.FormSpinBoxDelegate {
-            label: i18nc("@label:spinbox", "Time limit (seconds)")
-            from: 1
-            to: 600
-            value: Math.round(root.opt("timeLimit"))
-            onValueModified: ProjectController.setOption("timeLimit", value)
-        }
-        FormCard.FormSpinBoxDelegate {
-            label: i18nc("@label:spinbox", "Random attempts")
-            from: 0
-            to: 100000
-            stepSize: 100
-            value: root.opt("randomRuns")
-            onValueModified: ProjectController.setOption("randomRuns", value)
-        }
-        FormCard.FormSpinBoxDelegate {
-            label: i18nc("@label:spinbox", "Improvement rounds (genetic search)")
-            from: 0
-            to: 10000
-            stepSize: 10
-            value: root.opt("generations")
-            onValueModified: ProjectController.setOption("generations", value)
-        }
-        FormCard.FormDelegateSeparator {}
-        FormCard.FormSwitchDelegate {
-            text: i18nc("@option:check", "Optimize automatically after changes")
-            checked: ProjectController.autoOptimize
-            onToggled: ProjectController.autoOptimize = checked
-        }
-    }
 
-    FormCard.FormCard {
-        visible: root.section === "offcuts"
-        LengthField {
-            key: "minOffcutLength"
-            label: i18nc("@label:textbox", "Keep sheet offcuts from length")
-        }
-        LengthField {
-            key: "minOffcutWidth"
-            label: i18nc("@label:textbox", "Keep sheet offcuts from width")
-        }
-        LengthField {
-            key: "minBarOffcut"
-            label: i18nc("@label:textbox", "Keep bar offcuts from length")
-        }
-        FormCard.FormTextDelegate {
-            description: i18n("Offcuts of at least this size are marked in the plan and can be taken into stock with “Take Offcuts into Stock”. They get priority −1, so they are used first.")
-        }
-    }
+        // Saw
+        Kirigami.FormLayout {
+            visible: root.section === "saw"
+            Layout.fillWidth: true
 
-    FormCard.FormCard {
-        visible: root.section === "edges"
-        FormCard.FormSwitchDelegate {
-            text: i18nc("@option:check", "Subtract edge band thickness")
-            description: i18n("Parts are cut smaller by the band thickness, so that the finished size is right. Can be switched off per part.")
-            checked: root.opt("subtractEdgeThickness")
-            onToggled: ProjectController.setOption("subtractEdgeThickness", checked)
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox width of the saw cut", "Kerf (blade width):")
+                key: "kerf"
+            }
+            Item {
+                Kirigami.FormData.isSection: true
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Trim, top edge:")
+                key: "trimTop"
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Trim, bottom edge:")
+                key: "trimBottom"
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Trim, left edge:")
+                key: "trimLeft"
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Trim, right edge:")
+                key: "trimRight"
+            }
+            Item {
+                Kirigami.FormData.isSection: true
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "End trim of each bar:")
+                key: "barTrim"
+            }
+            Hint {
+                text: i18n("Cut off at the start of every bar to get a clean, square end. The saw kerf is the same as for sheets.")
+            }
         }
-        FormCard.FormDelegateSeparator {}
-        LengthField {
-            key: "defaultAllowance"
-            label: i18nc("@label:textbox", "Default machining allowance for new edge bands")
+
+        // Pre-cut
+        Kirigami.FormLayout {
+            visible: root.section === "precut"
+            Layout.fillWidth: true
+
+            QQC2.CheckBox {
+                id: preCutCheck
+                Kirigami.FormData.label: i18nc("@label:checkbox", "Large sheets:")
+                text: i18nc("@option:check", "Pre-cut with the hand saw")
+                checked: root.opt("preCutEnabled")
+                onToggled: ProjectController.setOption("preCutEnabled", checked)
+            }
+            Hint {
+                text: i18n("Pieces larger than the table saw can handle are first divided with rough cuts, for example with a circular hand saw.")
+            }
+            Item {
+                Kirigami.FormData.isSection: true
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Table saw, longest piece:")
+                key: "preCutMaxLength"
+                enabled: preCutCheck.checked
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Table saw, widest piece:")
+                key: "preCutMaxWidth"
+                enabled: preCutCheck.checked
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Kerf of the hand saw:")
+                key: "preCutKerf"
+                enabled: preCutCheck.checked
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Inaccuracy of a rough cut:")
+                key: "preCutTolerance"
+                enabled: preCutCheck.checked
+            }
+            Hint {
+                enabled: preCutCheck.checked
+                text: i18n("Each rough cut takes %1 %2: the hand saw kerf plus the inaccuracy on both sides. The panels are then trimmed and cut on the table saw.", root.opt("preCutGap"), ProjectController.unitSuffix)
+            }
         }
-        FormCard.FormTextDelegate {
-            description: i18n("The allowance is added on every banded side, for example to trim the band flush. Each edge band type has its own value.")
+
+        // Optimization
+        Kirigami.FormLayout {
+            visible: root.section === "optimization"
+            Layout.fillWidth: true
+
+            Choice {
+                Kirigami.FormData.label: i18nc("@label:listbox", "Goal:")
+                model: [i18nc("optimization goal", "Least waste"), i18nc("optimization goal", "Fewest cuts"), i18nc("optimization goal", "Fewest fence changes")]
+                currentIndex: root.opt("objective")
+                onActivated: index => ProjectController.setOption("objective", index)
+            }
+            Choice {
+                Kirigami.FormData.label: i18nc("@label:listbox", "First cut:")
+                model: [i18nc("first cut direction", "Automatic"), i18nc("first cut direction", "Along the sheet length (rip)"), i18nc("first cut direction", "Across the sheet (cross cut)")]
+                currentIndex: root.opt("firstCut")
+                onActivated: index => ProjectController.setOption("firstCut", index)
+            }
+            Item {
+                Kirigami.FormData.isSection: true
+            }
+            QQC2.CheckBox {
+                Kirigami.FormData.label: i18nc("@label:checkbox", "Consider:")
+                text: i18nc("@option:check", "Material (parts only on sheets of the same material)")
+                checked: root.opt("considerMaterial")
+                onToggled: ProjectController.setOption("considerMaterial", checked)
+            }
+            QQC2.CheckBox {
+                text: i18nc("@option:check", "Grain direction (parts with grain are not rotated against the sheet)")
+                checked: root.opt("considerGrain")
+                onToggled: ProjectController.setOption("considerGrain", checked)
+            }
+            QQC2.CheckBox {
+                text: i18nc("@option:check", "Use only one sheet size per material")
+                checked: root.opt("singleSheetSize")
+                onToggled: ProjectController.setOption("singleSheetSize", checked)
+            }
+            Item {
+                Kirigami.FormData.isSection: true
+            }
+            QQC2.SpinBox {
+                Kirigami.FormData.label: i18nc("@label:spinbox", "Time limit (seconds):")
+                from: 1
+                to: 600
+                editable: true
+                value: Math.round(root.opt("timeLimit"))
+                onValueModified: ProjectController.setOption("timeLimit", value)
+            }
+            QQC2.SpinBox {
+                Kirigami.FormData.label: i18nc("@label:spinbox", "Random attempts:")
+                from: 0
+                to: 100000
+                stepSize: 100
+                editable: true
+                value: root.opt("randomRuns")
+                onValueModified: ProjectController.setOption("randomRuns", value)
+            }
+            QQC2.SpinBox {
+                Kirigami.FormData.label: i18nc("@label:spinbox", "Improvement rounds (genetic search):")
+                from: 0
+                to: 10000
+                stepSize: 10
+                editable: true
+                value: root.opt("generations")
+                onValueModified: ProjectController.setOption("generations", value)
+            }
+            Item {
+                Kirigami.FormData.isSection: true
+            }
+            QQC2.CheckBox {
+                text: i18nc("@option:check", "Optimize automatically after changes")
+                checked: ProjectController.autoOptimize
+                onToggled: ProjectController.autoOptimize = checked
+            }
+        }
+
+        // Offcuts
+        Kirigami.FormLayout {
+            visible: root.section === "offcuts"
+            Layout.fillWidth: true
+
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Keep sheet offcuts from length:")
+                key: "minOffcutLength"
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Keep sheet offcuts from width:")
+                key: "minOffcutWidth"
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Keep bar offcuts from length:")
+                key: "minBarOffcut"
+            }
+            Hint {
+                text: i18n("Offcuts of at least this size are marked in the plan and can be taken into stock with “Take Offcuts into Stock”. They get priority −1, so they are used first.")
+            }
+        }
+
+        // Edge banding
+        Kirigami.FormLayout {
+            visible: root.section === "edges"
+            Layout.fillWidth: true
+
+            QQC2.CheckBox {
+                Kirigami.FormData.label: i18nc("@label:checkbox", "Edge band thickness:")
+                text: i18nc("@option:check", "Subtract from the part size")
+                checked: root.opt("subtractEdgeThickness")
+                onToggled: ProjectController.setOption("subtractEdgeThickness", checked)
+            }
+            Hint {
+                text: i18n("Parts are cut smaller by the band thickness, so that the finished size is right. Can be switched off per part.")
+            }
+            Item {
+                Kirigami.FormData.isSection: true
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Default machining allowance:")
+                key: "defaultAllowance"
+            }
+            Hint {
+                text: i18n("Used for new edge bands. The allowance is added on every banded side, for example to trim the band flush. Each edge band type has its own value.")
+            }
         }
     }
 }

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kutlist\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 12:22+0000\n"
+"POT-Creation-Date: 2026-12-19 16:56+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1389,49 +1389,43 @@ msgid "The project has unsaved changes. Do you want to save them?"
 msgstr ""
 "Das Projekt hat ungespeicherte Änderungen. Sollen sie gespeichert werden?"
 
-#: src/app/qml/OptionsView.qml:43
+#: src/app/qml/OptionsView.qml:62
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Name"
-msgstr "Name"
+msgid "Project name:"
+msgstr "Projektname:"
 
-#: src/app/qml/OptionsView.qml:49
+#: src/app/qml/OptionsView.qml:69
 #, kde-format
 msgctxt "@label:listbox"
-msgid "Unit"
-msgstr "Einheit"
+msgid "Unit:"
+msgstr "Einheit:"
 
-#: src/app/qml/OptionsView.qml:50
+#: src/app/qml/OptionsView.qml:70
 #, kde-format
 msgctxt "unit"
 msgid "Millimetres (mm)"
 msgstr "Millimeter (mm)"
 
-#: src/app/qml/OptionsView.qml:50
+#: src/app/qml/OptionsView.qml:70
 #, kde-format
 msgctxt "unit"
 msgid "Centimetres (cm)"
 msgstr "Zentimeter (cm)"
 
-#: src/app/qml/OptionsView.qml:50
+#: src/app/qml/OptionsView.qml:70
 #, kde-format
 msgctxt "unit"
 msgid "Inches (in)"
 msgstr "Zoll (in)"
 
-#: src/app/qml/OptionsView.qml:58
-#, kde-format
-msgctxt "@title:group"
-msgid "Costs"
-msgstr "Kosten"
-
-#: src/app/qml/OptionsView.qml:63
+#: src/app/qml/OptionsView.qml:78
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Currency"
-msgstr "Währung"
+msgid "Currency:"
+msgstr "Währung:"
 
-#: src/app/qml/OptionsView.qml:68
+#: src/app/qml/OptionsView.qml:85
 #, kde-format
 msgid ""
 "Enter prices in the Stock Sheets (per sheet), Edge Bands (per m) and Bar "
@@ -1440,49 +1434,43 @@ msgstr ""
 "Preise in den Tabellen Platten (pro Platte), Kanten (pro m) und Stablager "
 "(pro Stück) eintragen. Angebrochene Platten und Stäbe werden voll berechnet."
 
-#: src/app/qml/OptionsView.qml:76
+#: src/app/qml/OptionsView.qml:95
 #, kde-format
 msgctxt "@label:textbox width of the saw cut"
-msgid "Kerf (blade width)"
-msgstr "Schnittbreite (Sägeblatt)"
+msgid "Kerf (blade width):"
+msgstr "Schnittbreite (Sägeblatt):"
 
-#: src/app/qml/OptionsView.qml:81
+#: src/app/qml/OptionsView.qml:102
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Trim, top edge"
-msgstr "Besäumen, obere Kante"
+msgid "Trim, top edge:"
+msgstr "Besäumen, obere Kante:"
 
-#: src/app/qml/OptionsView.qml:85
+#: src/app/qml/OptionsView.qml:106
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Trim, bottom edge"
-msgstr "Besäumen, untere Kante"
+msgid "Trim, bottom edge:"
+msgstr "Besäumen, untere Kante:"
 
-#: src/app/qml/OptionsView.qml:89
+#: src/app/qml/OptionsView.qml:110
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Trim, left edge"
-msgstr "Besäumen, linke Kante"
+msgid "Trim, left edge:"
+msgstr "Besäumen, linke Kante:"
 
-#: src/app/qml/OptionsView.qml:93
+#: src/app/qml/OptionsView.qml:114
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Trim, right edge"
-msgstr "Besäumen, rechte Kante"
+msgid "Trim, right edge:"
+msgstr "Besäumen, rechte Kante:"
 
-#: src/app/qml/OptionsView.qml:99
-#, kde-format
-msgctxt "@title:group linear cutting"
-msgid "Bars"
-msgstr "Stäbe"
-
-#: src/app/qml/OptionsView.qml:105
+#: src/app/qml/OptionsView.qml:121
 #, kde-format
 msgctxt "@label:textbox"
-msgid "End trim of each bar"
-msgstr "Besäumen am Stabanfang"
+msgid "End trim of each bar:"
+msgstr "Besäumen am Stabanfang:"
 
-#: src/app/qml/OptionsView.qml:108
+#: src/app/qml/OptionsView.qml:125
 #, kde-format
 msgid ""
 "Cut off at the start of every bar to get a clean, square end. The saw kerf "
@@ -1491,13 +1479,19 @@ msgstr ""
 "Wird am Anfang jedes Stabs abgeschnitten, um ein sauberes, rechtwinkliges "
 "Ende zu erhalten. Die Schnittbreite ist dieselbe wie bei Platten."
 
-#: src/app/qml/OptionsView.qml:116
+#: src/app/qml/OptionsView.qml:136
+#, kde-format
+msgctxt "@label:checkbox"
+msgid "Large sheets:"
+msgstr "Große Platten:"
+
+#: src/app/qml/OptionsView.qml:137
 #, kde-format
 msgctxt "@option:check"
-msgid "Pre-cut large sheets"
-msgstr "Große Platten vorschneiden"
+msgid "Pre-cut with the hand saw"
+msgstr "Mit der Handkreissäge vorschneiden"
 
-#: src/app/qml/OptionsView.qml:117
+#: src/app/qml/OptionsView.qml:142
 #, kde-format
 msgid ""
 "Pieces larger than the table saw can handle are first divided with rough "
@@ -1506,31 +1500,31 @@ msgstr ""
 "Stücke, die größer sind als die Tischkreissäge verarbeiten kann, werden "
 "zuerst mit Grobschnitten geteilt, z. B. mit der Handkreissäge."
 
-#: src/app/qml/OptionsView.qml:125
+#: src/app/qml/OptionsView.qml:148
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Largest piece on the table saw, length"
-msgstr "Größtes Stück auf der Tischkreissäge, Länge"
+msgid "Table saw, longest piece:"
+msgstr "Tischkreissäge, max. Länge:"
 
-#: src/app/qml/OptionsView.qml:130
+#: src/app/qml/OptionsView.qml:153
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Largest piece on the table saw, width"
-msgstr "Größtes Stück auf der Tischkreissäge, Breite"
+msgid "Table saw, widest piece:"
+msgstr "Tischkreissäge, max. Breite:"
 
-#: src/app/qml/OptionsView.qml:135
+#: src/app/qml/OptionsView.qml:158
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Kerf of the hand saw"
-msgstr "Schnittbreite der Handkreissäge"
+msgid "Kerf of the hand saw:"
+msgstr "Schnittbreite der Handkreissäge:"
 
-#: src/app/qml/OptionsView.qml:140
+#: src/app/qml/OptionsView.qml:163
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Inaccuracy of a rough cut"
-msgstr "Ungenauigkeit eines Grobschnitts"
+msgid "Inaccuracy of a rough cut:"
+msgstr "Ungenauigkeit eines Grobschnitts:"
 
-#: src/app/qml/OptionsView.qml:144
+#: src/app/qml/OptionsView.qml:169
 #, kde-format
 msgid ""
 "Each rough cut takes %1 %2: the hand saw kerf plus the inaccuracy on both "
@@ -1540,126 +1534,121 @@ msgstr ""
 "Ungenauigkeit auf beiden Seiten. Die Teilplatten werden danach auf der "
 "Tischkreissäge besäumt und zugeschnitten."
 
-#: src/app/qml/OptionsView.qml:151
+#: src/app/qml/OptionsView.qml:179
 #, kde-format
 msgctxt "@label:listbox"
-msgid "Goal"
-msgstr "Ziel"
+msgid "Goal:"
+msgstr "Ziel:"
 
-#: src/app/qml/OptionsView.qml:152 src/app/qml/ResultPage.qml:27
+#: src/app/qml/OptionsView.qml:180 src/app/qml/ResultPage.qml:27
 #, kde-format
 msgctxt "optimization goal"
 msgid "Least waste"
 msgstr "Wenig Verschnitt"
 
-#: src/app/qml/OptionsView.qml:152 src/app/qml/ResultPage.qml:27
+#: src/app/qml/OptionsView.qml:180 src/app/qml/ResultPage.qml:27
 #, kde-format
 msgctxt "optimization goal"
 msgid "Fewest cuts"
 msgstr "Wenig Schnitte"
 
-#: src/app/qml/OptionsView.qml:152 src/app/qml/ResultPage.qml:27
+#: src/app/qml/OptionsView.qml:180 src/app/qml/ResultPage.qml:27
 #, kde-format
 msgctxt "optimization goal"
 msgid "Fewest fence changes"
 msgstr "Wenig Anschlagwechsel"
 
-#: src/app/qml/OptionsView.qml:158
+#: src/app/qml/OptionsView.qml:185
 #, kde-format
 msgctxt "@label:listbox"
-msgid "First cut"
-msgstr "Erster Schnitt"
+msgid "First cut:"
+msgstr "Erster Schnitt:"
 
-#: src/app/qml/OptionsView.qml:159 src/app/qml/ResultPage.qml:28
+#: src/app/qml/OptionsView.qml:186 src/app/qml/ResultPage.qml:28
 #, kde-format
 msgctxt "first cut direction"
 msgid "Automatic"
 msgstr "Automatisch"
 
-#: src/app/qml/OptionsView.qml:159 src/app/qml/ResultPage.qml:28
+#: src/app/qml/OptionsView.qml:186 src/app/qml/ResultPage.qml:28
 #, kde-format
 msgctxt "first cut direction"
 msgid "Along the sheet length (rip)"
 msgstr "Entlang der Plattenlänge (längs)"
 
-#: src/app/qml/OptionsView.qml:159 src/app/qml/ResultPage.qml:28
+#: src/app/qml/OptionsView.qml:186 src/app/qml/ResultPage.qml:28
 #, kde-format
 msgctxt "first cut direction"
 msgid "Across the sheet (cross cut)"
 msgstr "Quer zur Platte"
 
-#: src/app/qml/OptionsView.qml:165
+#: src/app/qml/OptionsView.qml:194
+#, kde-format
+msgctxt "@label:checkbox"
+msgid "Consider:"
+msgstr "Beachten:"
+
+#: src/app/qml/OptionsView.qml:195
 #, kde-format
 msgctxt "@option:check"
-msgid "Consider material"
-msgstr "Material beachten"
+msgid "Material (parts only on sheets of the same material)"
+msgstr "Material (Teile nur auf Platten aus demselben Material)"
 
-#: src/app/qml/OptionsView.qml:166
-#, kde-format
-msgid "Place parts only on sheets of the same material."
-msgstr "Teile nur auf Platten aus demselben Material legen."
-
-#: src/app/qml/OptionsView.qml:171
+#: src/app/qml/OptionsView.qml:200
 #, kde-format
 msgctxt "@option:check"
-msgid "Consider grain direction"
-msgstr "Maserung beachten"
+msgid "Grain direction (parts with grain are not rotated against the sheet)"
+msgstr "Maserung (Teile mit Maserung werden nicht gegen die Platte gedreht)"
 
-#: src/app/qml/OptionsView.qml:172
-#, kde-format
-msgid "Parts with grain are not rotated against the grain of the sheet."
-msgstr ""
-"Teile mit Maserung werden nicht gegen die Maserung der Platte gedreht."
-
-#: src/app/qml/OptionsView.qml:177
+#: src/app/qml/OptionsView.qml:205
 #, kde-format
 msgctxt "@option:check"
 msgid "Use only one sheet size per material"
 msgstr "Nur eine Plattengröße pro Material verwenden"
 
-#: src/app/qml/OptionsView.qml:183
+#: src/app/qml/OptionsView.qml:213
 #, kde-format
 msgctxt "@label:spinbox"
-msgid "Time limit (seconds)"
-msgstr "Zeitlimit (Sekunden)"
+msgid "Time limit (seconds):"
+msgstr "Zeitlimit (Sekunden):"
 
-#: src/app/qml/OptionsView.qml:190
+#: src/app/qml/OptionsView.qml:221
 #, kde-format
 msgctxt "@label:spinbox"
-msgid "Random attempts"
-msgstr "Zufallsversuche"
+msgid "Random attempts:"
+msgstr "Zufallsversuche:"
 
-#: src/app/qml/OptionsView.qml:198
+#: src/app/qml/OptionsView.qml:230
 #, kde-format
 msgctxt "@label:spinbox"
-msgid "Improvement rounds (genetic search)"
-msgstr "Verbesserungsrunden (genetische Suche)"
+msgid "Improvement rounds (genetic search):"
+msgstr "Verbesserungsrunden (genetische Suche):"
 
-#: src/app/qml/OptionsView.qml:207
+#: src/app/qml/OptionsView.qml:242
 #, kde-format
 msgctxt "@option:check"
 msgid "Optimize automatically after changes"
 msgstr "Nach Änderungen automatisch optimieren"
 
-#: src/app/qml/OptionsView.qml:217
+#: src/app/qml/OptionsView.qml:254
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Keep sheet offcuts from length"
-msgstr "Plattenreste aufheben ab Länge"
+msgid "Keep sheet offcuts from length:"
+msgstr "Plattenreste aufheben ab Länge:"
 
-#: src/app/qml/OptionsView.qml:221
+#: src/app/qml/OptionsView.qml:258
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Keep sheet offcuts from width"
-msgstr "Plattenreste aufheben ab Breite"
+msgid "Keep sheet offcuts from width:"
+msgstr "Plattenreste aufheben ab Breite:"
 
-#: src/app/qml/OptionsView.qml:225
+#: src/app/qml/OptionsView.qml:262
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Keep bar offcuts from length"
-msgstr "Stabreste aufheben ab Länge"
+msgid "Keep bar offcuts from length:"
+msgstr "Stabreste aufheben ab Länge:"
 
-#: src/app/qml/OptionsView.qml:228
+#: src/app/qml/OptionsView.qml:266
 #, kde-format
 msgid ""
 "Offcuts of at least this size are marked in the plan and can be taken into "
@@ -1670,13 +1659,19 @@ msgstr ""
 "„Reststücke ins Lager übernehmen“ ins Lager übernommen werden. Sie erhalten "
 "Priorität −1 und werden zuerst verwendet."
 
-#: src/app/qml/OptionsView.qml:235
+#: src/app/qml/OptionsView.qml:276
+#, kde-format
+msgctxt "@label:checkbox"
+msgid "Edge band thickness:"
+msgstr "Kantenstärke:"
+
+#: src/app/qml/OptionsView.qml:277
 #, kde-format
 msgctxt "@option:check"
-msgid "Subtract edge band thickness"
-msgstr "Kantenstärke abziehen"
+msgid "Subtract from the part size"
+msgstr "Vom Teilemaß abziehen"
 
-#: src/app/qml/OptionsView.qml:236
+#: src/app/qml/OptionsView.qml:282
 #, kde-format
 msgid ""
 "Parts are cut smaller by the band thickness, so that the finished size is "
@@ -1685,20 +1680,20 @@ msgstr ""
 "Teile werden um die Kantenstärke kleiner zugeschnitten, damit das Fertigmaß "
 "stimmt. Pro Teil abschaltbar."
 
-#: src/app/qml/OptionsView.qml:243
+#: src/app/qml/OptionsView.qml:288
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Default machining allowance for new edge bands"
-msgstr "Standard-Bearbeitungszugabe für neue Kanten"
+msgid "Default machining allowance:"
+msgstr "Standard-Bearbeitungszugabe:"
 
-#: src/app/qml/OptionsView.qml:246
+#: src/app/qml/OptionsView.qml:292
 #, kde-format
 msgid ""
-"The allowance is added on every banded side, for example to trim the band "
-"flush. Each edge band type has its own value."
+"Used for new edge bands. The allowance is added on every banded side, for "
+"example to trim the band flush. Each edge band type has its own value."
 msgstr ""
-"Die Zugabe kommt auf jede bekantete Seite, z. B. zum bündig Fräsen. Jeder "
-"Kantentyp hat einen eigenen Wert."
+"Gilt für neue Kanten. Die Zugabe kommt auf jede bekantete Seite, z. B. zum "
+"bündig Fräsen. Jeder Kantentyp hat einen eigenen Wert."
 
 #: src/app/qml/ResultPage.qml:20
 #, kde-format
@@ -2371,6 +2366,36 @@ msgid "QR codes are not available in this build."
 msgstr "QR-Codes sind in dieser Version nicht verfügbar."
 
 #, kde-format
+#~ msgctxt "@label:textbox"
+#~ msgid "Largest piece on the table saw, length:"
+#~ msgstr "Größtes Stück auf der Tischkreissäge, Länge:"
+
+#, kde-format
+#~ msgctxt "@label:textbox"
+#~ msgid "Largest piece on the table saw, width:"
+#~ msgstr "Größtes Stück auf der Tischkreissäge, Breite:"
+
+#, kde-format
+#~ msgctxt "@label:textbox"
+#~ msgid "Name"
+#~ msgstr "Name"
+
+#, kde-format
+#~ msgctxt "@title:group"
+#~ msgid "Costs"
+#~ msgstr "Kosten"
+
+#, kde-format
+#~ msgctxt "@title:group linear cutting"
+#~ msgid "Bars"
+#~ msgstr "Stäbe"
+
+#, kde-format
+#~ msgctxt "@option:check"
+#~ msgid "Consider grain direction"
+#~ msgstr "Maserung beachten"
+
+#, kde-format
 #~ msgctxt "@item table row"
 #~ msgid "material"
 #~ msgstr "Material"
@@ -2416,11 +2441,6 @@ msgstr "QR-Codes sind in dieser Version nicht verfügbar."
 #, kde-format
 #~ msgid "Parts are only placed on sheets of the same material."
 #~ msgstr "Teile werden nur auf Platten aus demselben Material gelegt."
-
-#, kde-format
-#~ msgctxt "@title:group"
-#~ msgid "Project"
-#~ msgstr "Projekt"
 
 #, kde-format
 #~ msgctxt "@title:group"
