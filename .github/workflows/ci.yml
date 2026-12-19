@@ -170,6 +170,7 @@ jobs:
       - uses: jurplel/install-qt-action@v4
         with:
           version: '6.11.*'
+          modules: 'qtshadertools'
           cache: true
       - uses: actions/cache@v6
         id: kf-cache
