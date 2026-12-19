@@ -162,6 +162,12 @@ ProjectController::ProjectController(QObject *parent)
     connect(&m_autoTimer, &QTimer::timeout, this, &ProjectController::optimize);
 
     connect(&m_watcher, &QFutureWatcher<Solution>::finished, this, &ProjectController::onOptimizationFinished);
+    // Row warnings in the parts table depend on the solution.
+    auto refreshParts = [this] {
+        m_parts->projectReplaced(m_project, m_project);
+    };
+    connect(this, &ProjectController::solutionChanged, this, refreshParts);
+    connect(this, &ProjectController::solutionOutdatedChanged, this, refreshParts);
 
     loadSettings();
 }
@@ -1035,4 +1041,17 @@ QVariantList ProjectController::workshopSteps() const
         }
     }
     return list;
+}
+
+int ProjectController::unplacedCount(int partIndex) const
+{
+    if (!m_solution || m_solutionOutdated) {
+        return 0;
+    }
+    for (const auto &u : m_solution->unplaced) {
+        if (u.partIndex == partIndex) {
+            return u.count;
+        }
+    }
+    return 0;
 }

@@ -180,6 +180,11 @@ KutList::Problem ProjectTableModel::problem(const Project &, int) const
     return Problem::None;
 }
 
+QString ProjectTableModel::warning(const Project &, int) const
+{
+    return {};
+}
+
 QVariant ProjectTableModel::data(const QModelIndex &index, int role) const
 {
     const Project &p = m_controller->project();
@@ -194,6 +199,8 @@ QVariant ProjectTableModel::data(const QModelIndex &index, int role) const
     case Qt::ToolTipRole:
     case ProblemRole:
         return ProjectController::problemText(problem(p, index.row()));
+    case WarningRole:
+        return warning(p, index.row());
     case KindRole:
         return kindName(kind(index.column()));
     case OptionsRole:
@@ -246,6 +253,7 @@ QHash<int, QByteArray> ProjectTableModel::roleNames() const
     QHash<int, QByteArray> roles = QAbstractTableModel::roleNames();
     roles[KindRole] = "kind";
     roles[ProblemRole] = "problem";
+    roles[WarningRole] = "warning";
     roles[OptionsRole] = "options";
     roles[PartIndexRole] = "partIndex";
     roles[ColumnWidthRole] = "columnWidth";
@@ -603,6 +611,26 @@ bool PartsModel::write(Project &p, int row, int column, const QVariant &value) c
 KutList::Problem PartsModel::problem(const Project &p, int row) const
 {
     return validatePart(p.parts[row], p);
+}
+
+QString PartsModel::warning(const Project &p, int row) const
+{
+    const Part &part = p.parts[row];
+    if (!part.enabled || validatePart(part, p) != Problem::None) {
+        return {};
+    }
+    QStringList out;
+    if (m_controller->unplacedCount(row) > 0) {
+        out << i18np("1 piece could not be placed.", "%1 pieces could not be placed.", m_controller->unplacedCount(row));
+    }
+    const KutList::CutSize cs = cutSize(part, p);
+    if (p.preCut.enabled && !p.preCut.fits(cs.length, cs.width)) {
+        out << i18n("Larger than the table saw limit (%1 × %2 %3): has to be cut with the hand saw.",
+                    m_controller->formatLength(p.preCut.maxLength),
+                    m_controller->formatLength(p.preCut.maxWidth),
+                    unitToString(p.unit));
+    }
+    return out.join(QLatin1Char('\n'));
 }
 
 void PartsModel::insertDefault(Project &p, int at) const

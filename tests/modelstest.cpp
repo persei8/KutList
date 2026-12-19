@@ -49,6 +49,21 @@ private Q_SLOTS:
         QCOMPARE(parts->rowCount(), 1);
     }
 
+    void preCutWarning()
+    {
+        ProjectController c;
+        PartsModel *parts = c.parts();
+        parts->addRow();
+        QVERIFY(parts->setData(parts->index(0, PartsModel::Length), QStringLiteral("1800")));
+        QVERIFY(parts->setData(parts->index(0, PartsModel::Width), QStringLiteral("600")));
+        const QModelIndex idx = parts->index(0, PartsModel::Name);
+        QVERIFY(parts->data(idx, ProjectTableModel::WarningRole).toString().isEmpty());
+        c.setOption(QStringLiteral("preCutEnabled"), true);
+        QVERIFY(!parts->data(idx, ProjectTableModel::WarningRole).toString().isEmpty());
+        c.setOption(QStringLiteral("preCutMaxLength"), QStringLiteral("2000"));
+        QVERIFY(parts->data(idx, ProjectTableModel::WarningRole).toString().isEmpty());
+    }
+
     void edgeBandsAndCutSize()
     {
         ProjectController c;

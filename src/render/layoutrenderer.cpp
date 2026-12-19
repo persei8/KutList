@@ -204,6 +204,11 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
         }
         painter->setPen(QPen(highlighted ? style.highlight : fill.darker(170), highlighted ? 2.0 : 1.0));
         painter->drawRect(r.adjusted(0.5, 0.5, -0.5, -0.5));
+        if (m_project.preCut.enabled && !m_project.preCut.fits(pl.rect.w, pl.rect.h)) {
+            // Too large for the table saw: marked in the pre-cut colour.
+            painter->setPen(QPen(style.rough, 3.0, Qt::DotLine));
+            painter->drawRect(r.adjusted(2, 2, -2, -2));
+        }
 
         // Edge banding as thick lines on the banded sides. Without rotation the
         // part length runs along x: L1 = bottom, L2 = top, W1 = left, W2 = right.

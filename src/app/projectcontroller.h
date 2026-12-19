@@ -164,6 +164,8 @@ public:
     }
 
     QString formatLength(KutList::Length l) const;
+    /// Number of unplaced copies of a part in the current (not outdated) solution.
+    int unplacedCount(int partIndex) const;
     std::optional<KutList::Length> parseLength(const QString &text) const;
     static QString problemText(KutList::Problem problem);
 

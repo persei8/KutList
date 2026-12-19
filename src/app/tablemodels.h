@@ -46,6 +46,7 @@ public:
         OptionsRole, ///< list of choices for combo box columns
         PartIndexRole, ///< part index for highlighting, -1 for other tables
         ColumnWidthRole, ///< preferred column width in "M" characters
+        WarningRole, ///< translated warning of the row (row is valid but needs attention), or empty
     };
 
     explicit ProjectTableModel(ProjectController *controller);
@@ -101,6 +102,7 @@ protected:
     /// Writes a value; returns false if the value is not valid.
     virtual bool write(KutList::Project &p, int row, int column, const QVariant &value) const = 0;
     virtual KutList::Problem problem(const KutList::Project &p, int row) const;
+    virtual QString warning(const KutList::Project &p, int row) const;
     virtual void insertDefault(KutList::Project &p, int at) const = 0;
     virtual void removeAt(KutList::Project &p, int row) const = 0;
     virtual void duplicateAt(KutList::Project &p, int row) const = 0;
@@ -158,6 +160,7 @@ protected:
     QVariant display(const KutList::Project &p, int row, int column) const override;
     bool write(KutList::Project &p, int row, int column, const QVariant &value) const override;
     KutList::Problem problem(const KutList::Project &p, int row) const override;
+    QString warning(const KutList::Project &p, int row) const override;
     void insertDefault(KutList::Project &p, int at) const override;
     void removeAt(KutList::Project &p, int row) const override;
     void duplicateAt(KutList::Project &p, int row) const override;

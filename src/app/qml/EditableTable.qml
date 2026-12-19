@@ -290,10 +290,12 @@ ColumnLayout {
             required property var display
             required property string kind
             required property string problem
+            required property var warning
             required property var options
             required property int partIndex
 
             readonly property bool rowHighlighted: root.highlightParts && partIndex >= 0 && partIndex === ProjectController.highlightedPart
+            readonly property bool hasWarning: typeof warning === "string" && warning.length > 0
             readonly property bool numeric: kind === "length" || kind === "integer" || kind === "number"
 
             implicitWidth: Kirigami.Units.gridUnit * 4
@@ -308,6 +310,9 @@ ColumnLayout {
                 }
                 if (problem.length > 0 && column !== 0) {
                     return Kirigami.Theme.negativeBackgroundColor
+                }
+                if (hasWarning && column !== 0) {
+                    return Kirigami.Theme.neutralBackgroundColor
                 }
                 if (kind === "readonly") {
                     return Kirigami.Theme.alternateBackgroundColor
@@ -383,8 +388,8 @@ ColumnLayout {
                 }
             }
 
-            QQC2.ToolTip.visible: hover.hovered && problem.length > 0
-            QQC2.ToolTip.text: problem
+            QQC2.ToolTip.visible: hover.hovered && (problem.length > 0 || hasWarning)
+            QQC2.ToolTip.text: problem.length > 0 ? problem : (hasWarning ? warning : "")
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
             TableView.editDelegate: FocusScope {
