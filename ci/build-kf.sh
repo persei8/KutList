@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: CC0-1.0
 # SPDX-FileCopyrightText: 2026 KutList contributors
 # Builds the KDE Frameworks KutList needs from the KDE GitHub mirrors into a
-# prefix. Used by the macOS CI job, where no KF6 packages exist.
+# prefix. Used by the macOS and AppImage CI jobs, where no fitting KF6 packages exist.
 # Usage: ci/build-kf.sh <prefix>
 set -euo pipefail
 PREFIX=$1
@@ -36,4 +36,8 @@ for fw in extra-cmake-modules kcoreaddons ki18n kconfig kguiaddons kcolorscheme 
           kwidgetsaddons kwindowsystem kcrash kiconthemes kirigami prison; do
     build "$fw" "v$KF_VERSION"
 done
+if [ "$(uname -s)" = Linux ]; then
+    # Kirigami Addons needs global shortcuts on Linux (AppImage job).
+    build kglobalaccel "v$KF_VERSION"
+fi
 build kirigami-addons "v$ADDONS_VERSION"
