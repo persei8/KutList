@@ -30,6 +30,11 @@ class SheetView : public QQuickPaintedItem
     Q_PROPERTY(bool interactive MEMBER m_interactive NOTIFY styleChanged)
     /// Description of the part under the mouse, for a tooltip.
     Q_PROPERTY(QString hoverText READ hoverText NOTIFY hoverTextChanged)
+    /// Mouse position of the last hover, for placing the tooltip.
+    Q_PROPERTY(QPointF hoverPosition READ hoverPosition NOTIFY hoverTextChanged)
+    /// Ignores hovering while the plan scrolls, so that parts passing under
+    /// the mouse are not highlighted (each highlight repaints).
+    Q_PROPERTY(bool hoverSuspended READ hoverSuspended WRITE setHoverSuspended NOTIFY hoverSuspendedChanged)
 
 public:
     explicit SheetView(QQuickItem *parent = nullptr);
@@ -50,12 +55,22 @@ public:
     {
         return m_hoverText;
     }
+    QPointF hoverPosition() const
+    {
+        return m_hoverPosition;
+    }
+    bool hoverSuspended() const
+    {
+        return m_hoverSuspended;
+    }
+    void setHoverSuspended(bool suspended);
 
 Q_SIGNALS:
     void controllerChanged();
     void sheetIndexChanged();
     void styleChanged();
     void hoverTextChanged();
+    void hoverSuspendedChanged();
 
 protected:
     void hoverMoveEvent(QHoverEvent *event) override;
@@ -65,6 +80,8 @@ private:
     int m_currentCut = -1;
     bool m_interactive = true;
     void setHoverText(const QString &text);
+    void clearHover();
+    bool containsPart(int partIndex) const;
 
     QPointer<ProjectController> m_controller;
     int m_sheetIndex = -1;
@@ -75,7 +92,11 @@ private:
     bool m_showLabels = true;
     bool m_showCutOrder = false;
     QString m_hoverText;
+    QPointF m_hoverPosition;
     int m_hoveredPart = -1;
+    bool m_hoverSuspended = false;
+    /// Highlighted part drawn by the last paint, -1 = none on this sheet.
+    int m_paintedHighlight = -1;
 };
 
 /// Draws one bar of the linear cutting plan.

@@ -2,6 +2,13 @@
 // SPDX-FileCopyrightText: 2026 KutList contributors
 
 #include "projectcontroller.h"
+
+#include <QRegularExpression>
+#ifdef HAVE_QTDBUS
+#include <QDBusArgument>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#endif
 #include "tablemodels.h"
 
 #include "csvimport.h"
@@ -601,10 +608,61 @@ void ProjectController::setFileUrl(const QUrl &url)
     Q_EMIT fileUrlChanged();
 }
 
+QString ProjectController::displayPathForUrl(const QUrl &url) const
+{
+    if (!url.isLocalFile()) {
+        return url.toDisplayString();
+    }
+    const QString path = url.toLocalFile();
+#ifdef HAVE_QTDBUS
+    // Inside Flatpak, files opened with the file dialog come through the
+    // document portal as /run/flatpak/doc/<id>/<name> (or /run/user/<uid>/doc/...).
+    // Ask the portal for the path on the host.
+    static const QRegularExpression docPath(QStringLiteral("^/run/(?:flatpak|user/\\d+)/doc/([^/]+)/"));
+    const QRegularExpressionMatch m = docPath.match(path);
+    if (m.hasMatch()) {
+        auto cached = m_hostPaths.constFind(m.captured(1));
+        if (cached != m_hostPaths.constEnd()) {
+            return cached.value().isEmpty() ? path : cached.value();
+        }
+        QString host;
+        QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.portal.Documents"),
+                                                           QStringLiteral("/org/freedesktop/portal/documents"),
+                                                           QStringLiteral("org.freedesktop.portal.Documents"),
+                                                           QStringLiteral("GetHostPaths"));
+        call << QStringList{m.captured(1)};
+        const QDBusMessage reply = QDBusConnection::sessionBus().call(call, QDBus::Block, 2000);
+        if (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty()) {
+            // a{say}: document id → host path as a null-terminated byte string.
+            const QDBusArgument arg = reply.arguments().constFirst().value<QDBusArgument>();
+            arg.beginMap();
+            while (!arg.atEnd()) {
+                QString id;
+                QByteArray bytes;
+                arg.beginMapEntry();
+                arg >> id >> bytes;
+                arg.endMapEntry();
+                if (id == m.captured(1)) {
+                    host = QString::fromLocal8Bit(bytes.constData());
+                }
+            }
+            arg.endMap();
+        }
+        m_hostPaths.insert(m.captured(1), host);
+        return host.isEmpty() ? path : host;
+    }
+#endif
+    return path;
+}
+
 void ProjectController::addRecentFile(const QUrl &url)
 {
     const QString s = url.toString();
-    m_recentFiles.removeAll(s);
+    // The same file can come back under another portal path; keep one entry.
+    const QString display = displayPathForUrl(url);
+    m_recentFiles.removeIf([&](const QString &entry) {
+        return entry == s || displayPathForUrl(QUrl(entry)) == display;
+    });
     m_recentFiles.prepend(s);
     while (m_recentFiles.size() > kMaxRecentFiles) {
         m_recentFiles.removeLast();

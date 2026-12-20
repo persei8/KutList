@@ -7,6 +7,7 @@
 #include "solution.h"
 
 #include <QFutureWatcher>
+#include <QHash>
 #include <QObject>
 #include <QQmlEngine>
 #include <QTimer>
@@ -196,6 +197,8 @@ public:
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
     Q_INVOKABLE void clearRecentFiles();
+    /// Path to show for a file: the real path on the host for files from the Flatpak document portal.
+    Q_INVOKABLE QString displayPathForUrl(const QUrl &url) const;
 
     Q_INVOKABLE void optimize();
     Q_INVOKABLE void cancel();
@@ -252,6 +255,7 @@ private:
     QUndoStack m_undoStack;
     QUrl m_fileUrl;
     QStringList m_recentFiles;
+    mutable QHash<QString, QString> m_hostPaths; ///< document portal id → host path
 
     std::vector<ProjectTableModel *> m_models;
     PartsModel *m_parts = nullptr;

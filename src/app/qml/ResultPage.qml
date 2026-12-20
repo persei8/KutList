@@ -16,6 +16,11 @@ Kirigami.ScrollablePage {
     required property Kirigami.Action settingsAction
     required property Kirigami.Action mainMenuAction
     property real zoom: 1.0
+    // Labels in the plans: a bit larger than the default font, the theme's
+    // small font is too small to read on the sheets.
+    readonly property real planFontSize: Math.round(1.15 * (Kirigami.Theme.defaultFont.pixelSize > 0
+                                                             ? Kirigami.Theme.defaultFont.pixelSize
+                                                             : Kirigami.Theme.defaultFont.pointSize * 4 / 3))
 
     title: i18nc("@title:window result side of the main window", "Cutting Plan")
 
@@ -303,7 +308,7 @@ Kirigami.ScrollablePage {
                         barIndex: barDelegate.index
                         textColor: Kirigami.Theme.textColor
                         highlightColor: Kirigami.Theme.highlightColor
-                        fontPixelSize: 11 // fixed: theme fonts differ a lot between platforms
+                        fontPixelSize: page.planFontSize
                     }
                 }
             }
@@ -360,10 +365,19 @@ Kirigami.ScrollablePage {
                 contentWidth: sheetView.width
                 contentHeight: sheetView.height
                 clip: true
-                interactive: contentWidth > width + 1 || contentHeight > height + 1
+                readonly property bool scrollsX: contentWidth > width + 1
+                readonly property bool scrollsY: contentHeight > height + 1
+                // Only take the mouse wheel when the zoomed sheet really
+                // scrolls in that direction; otherwise the page scrolls.
+                interactive: scrollsX || scrollsY
+                flickableDirection: scrollsX && scrollsY ? Flickable.HorizontalAndVerticalFlick : (scrollsX ? Flickable.HorizontalFlick : Flickable.VerticalFlick)
                 boundsBehavior: Flickable.StopAtBounds
-                QQC2.ScrollBar.horizontal: QQC2.ScrollBar {}
-                QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+                QQC2.ScrollBar.horizontal: QQC2.ScrollBar {
+                    policy: flick.scrollsX ? QQC2.ScrollBar.AsNeeded : QQC2.ScrollBar.AlwaysOff
+                }
+                QQC2.ScrollBar.vertical: QQC2.ScrollBar {
+                    policy: flick.scrollsY ? QQC2.ScrollBar.AsNeeded : QQC2.ScrollBar.AlwaysOff
+                }
 
                 SheetView {
                     id: sheetView
@@ -374,12 +388,20 @@ Kirigami.ScrollablePage {
                     textColor: Kirigami.Theme.textColor
                     highlightColor: Kirigami.Theme.highlightColor
                     backgroundColor: Kirigami.Theme.backgroundColor
-                    fontPixelSize: 11 // fixed: theme fonts differ a lot between platforms
+                    fontPixelSize: page.planFontSize
                     showCutOrder: cutOrderAction.checked
+                    hoverSuspended: list.moving || flick.moving
 
-                    QQC2.ToolTip.visible: hoverText.length > 0
-                    QQC2.ToolTip.text: hoverText
-                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    // Own tooltip per sheet at the mouse: the attached
+                    // ToolTip is shared by all sheets and lost its text.
+                    QQC2.ToolTip {
+                        parent: sheetView
+                        visible: sheetView.hoverText.length > 0
+                        text: sheetView.hoverText
+                        delay: Kirigami.Units.toolTipDelay
+                        x: Math.min(sheetView.hoverPosition.x + Kirigami.Units.gridUnit, sheetView.width - width)
+                        y: sheetView.hoverPosition.y + Kirigami.Units.gridUnit
+                    }
                 }
             }
         }

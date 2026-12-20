@@ -35,7 +35,10 @@ void SheetView::setController(ProjectController *controller)
             update();
         });
         connect(m_controller, &ProjectController::highlightedPartChanged, this, [this] {
-            update();
+            // Repaint only the sheets that show the old or the new highlight.
+            if (m_paintedHighlight >= 0 || (m_interactive && containsPart(m_controller->highlightedPart()))) {
+                update();
+            }
         });
     }
     Q_EMIT controllerChanged();
@@ -74,15 +77,55 @@ void SheetView::paint(QPainter *painter)
     style.showLabels = m_showLabels;
     style.showCutNumbers = m_showCutOrder;
     style.highlightedPart = m_interactive ? m_controller->highlightedPart() : -1;
+    m_paintedHighlight = containsPart(style.highlightedPart) ? style.highlightedPart : -1;
     style.currentCut = m_currentCut;
     renderer.paint(painter, boundingRect().adjusted(1, 1, -1, -1), style);
 }
 
-void SheetView::hoverMoveEvent(QHoverEvent *event)
+bool SheetView::containsPart(int partIndex) const
 {
-    if (!m_interactive || !m_controller || !m_controller->solution()) {
+    if (partIndex < 0 || !m_controller || !m_controller->solution()) {
+        return false;
+    }
+    const Solution *s = m_controller->solution();
+    if (m_sheetIndex < 0 || m_sheetIndex >= int(s->sheets.size())) {
+        return false;
+    }
+    for (const Placement &pl : s->sheets[m_sheetIndex].placements) {
+        if (pl.partIndex == partIndex) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void SheetView::setHoverSuspended(bool suspended)
+{
+    if (m_hoverSuspended == suspended) {
         return;
     }
+    m_hoverSuspended = suspended;
+    if (suspended) {
+        clearHover();
+    }
+    Q_EMIT hoverSuspendedChanged();
+}
+
+void SheetView::clearHover()
+{
+    if (m_hoveredPart >= 0 && m_controller && m_controller->highlightedPart() == m_hoveredPart) {
+        m_controller->setHighlightedPart(-1);
+    }
+    m_hoveredPart = -1;
+    setHoverText({});
+}
+
+void SheetView::hoverMoveEvent(QHoverEvent *event)
+{
+    if (!m_interactive || m_hoverSuspended || !m_controller || !m_controller->solution()) {
+        return;
+    }
+    m_hoverPosition = event->position();
     const Solution *s = m_controller->solution();
     if (m_sheetIndex < 0 || m_sheetIndex >= int(s->sheets.size())) {
         return;
@@ -116,11 +159,7 @@ void SheetView::hoverMoveEvent(QHoverEvent *event)
 
 void SheetView::hoverLeaveEvent(QHoverEvent *)
 {
-    m_hoveredPart = -1;
-    if (m_controller) {
-        m_controller->setHighlightedPart(-1);
-    }
-    setHoverText({});
+    clearHover();
 }
 
 void SheetView::setHoverText(const QString &text)

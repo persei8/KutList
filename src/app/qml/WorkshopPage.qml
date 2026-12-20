@@ -195,7 +195,7 @@ Kirigami.Page {
                 currentPiece: page.step && viewArea.isBar ? page.step.piece : -1
                 textColor: Kirigami.Theme.textColor
                 highlightColor: Kirigami.Theme.highlightColor
-                fontPixelSize: 13 // fixed: theme fonts differ a lot between platforms
+                fontPixelSize: Math.round(1.4 * (Kirigami.Theme.defaultFont.pixelSize > 0 ? Kirigami.Theme.defaultFont.pixelSize : Kirigami.Theme.defaultFont.pointSize * 4 / 3))
             }
 
             SheetView {
@@ -210,7 +210,7 @@ Kirigami.Page {
                 textColor: Kirigami.Theme.textColor
                 highlightColor: Kirigami.Theme.highlightColor
                 backgroundColor: Kirigami.Theme.backgroundColor
-                fontPixelSize: 13 // fixed: theme fonts differ a lot between platforms
+                fontPixelSize: Math.round(1.4 * (Kirigami.Theme.defaultFont.pixelSize > 0 ? Kirigami.Theme.defaultFont.pixelSize : Kirigami.Theme.defaultFont.pointSize * 4 / 3))
             }
         }
     }

@@ -314,7 +314,7 @@ Kirigami.ApplicationWindow {
         delegate: Kirigami.Action {
             required property string modelData
             text: ProjectController.fileNameForUrl(modelData)
-            tooltip: modelData
+            tooltip: ProjectController.displayPathForUrl(modelData)
             onTriggered: root.askToSave(() => ProjectController.open(modelData))
         }
         onObjectAdded: (index, object) => actions.push(object)
