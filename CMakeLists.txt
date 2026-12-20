@@ -5,6 +5,8 @@ cmake_minimum_required(VERSION 3.22)
 
 project(kutlist VERSION 0.1.0 LANGUAGES CXX)
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 set(QT_MIN_VERSION "6.7.0")
 set(KF_MIN_VERSION "6.16.0")
 
