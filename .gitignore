@@ -3,3 +3,4 @@
 *.user
 compile_commands.json
 .flatpak-builder/
+/.zed/

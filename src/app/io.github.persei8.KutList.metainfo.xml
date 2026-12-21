@@ -68,6 +68,18 @@
         <mediatype>application/x-kutlist</mediatype>
     </provides>
     <releases>
+        <release version="0.1.1" date="2026-12-21" type="development">
+            <description>
+                <p>Bug fixes and improvements:</p>
+                <ul>
+                    <li>The AppImage starts on Wayland and shows all icons</li>
+                    <li>Smoother cutting plans with tooltips at the mouse position and larger labels</li>
+                    <li>Separate material suggestions for sheets and bars</li>
+                    <li>Maximized window is restored after workshop full-screen</li>
+                    <li>About window sized to its content</li>
+                </ul>
+            </description>
+        </release>
         <release version="0.1.0" date="2026-12-19" type="development">
             <description>
                 <p>First release: tables, guillotine optimizer, pre-cut, edge banding, offcut stock, linear cutting of bars, PDF and label export, workshop mode, German translation.</p>

@@ -6,6 +6,27 @@ All notable changes to KutList are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-21
+
+### Changed
+
+- Separate material suggestions for the sheet and the bar tables
+- Edge Bands tab next to the sheet tabs; Enter no longer adds a new row automatically
+- New example data in a new project
+- Cutting plans: smoother scrolling, tooltips at the mouse position, larger labels that follow
+  the default font; inner scroll bars only when a zoomed sheet really scrolls
+- About window sized to its content
+
+### Fixed
+
+- AppImage aborted on Wayland ("Failed to load client buffer integration: wayland-egl")
+- Missing icons in the AppImage and on macOS (Breeze icons are bundled now); plan labels with
+  the wrong font size in the AppImage
+- Maximized window state was not restored after leaving workshop full-screen on Wayland
+- Placeholder of empty tables was positioned incorrectly
+- Recent files: real path of files opened through the Flatpak document portal, no duplicates
+- Error messages in the log when the About window was closed
+
 ## [0.1.0] - 2026-12-19
 
 First public version.
@@ -31,5 +52,6 @@ First public version.
 - German translation
 - Builds for Linux (Flatpak, AppImage), Windows and macOS in CI
 
-[Unreleased]: https://github.com/persei8/KutList/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/persei8/KutList/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/persei8/KutList/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/persei8/KutList/releases/tag/v0.1.0

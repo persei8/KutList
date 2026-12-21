@@ -73,6 +73,106 @@ Kirigami.ApplicationWindow {
         pendingAction = null
     }
 
+    // The About page gets its own window instead of pushDialogLayer(): Kirigami
+    // gives that window a fixed 50×30 grid-unit size and destroys it on close,
+    // which makes the page's bindings throw TypeErrors while it is torn down.
+    // This window is sized to the content and only hidden on close, then reused.
+    property Kirigami.ApplicationWindow aboutWindow: null
+
+    function showAboutPage() {
+        if (Kirigami.Settings.isMobile) {
+            pageStack.pushDialogLayer(Qt.createComponent("org.kde.kirigamiaddons.formcard", "AboutPage"))
+            return
+        }
+        if (!aboutWindow) {
+            // Shown by the window itself once its content is laid out.
+            aboutWindow = aboutWindowComponent.createObject(root)
+            return
+        }
+        aboutWindow.present()
+    }
+
+    Component {
+        id: aboutWindowComponent
+
+        Kirigami.ApplicationWindow {
+            id: aboutWindow
+
+            transientParent: root
+            // A window-modal dialog becomes a sheet without title bar on macOS.
+            modality: Qt.platform.os === "osx" ? Qt.ApplicationModal : Qt.WindowModal
+            flags: Qt.Dialog | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint
+            title: aboutPage.title
+            // The cards are at most 30 grid units wide.
+            width: Kirigami.Units.gridUnit * 32
+            height: Kirigami.Units.gridUnit * 30
+            minimumWidth: Kirigami.Units.gridUnit * 24
+            minimumHeight: Kirigami.Units.gridUnit * 15
+
+            pageStack.initialPage: FormCard.AboutPage {
+                id: aboutPage
+            }
+
+            function present() {
+                show()
+                raise()
+                requestActivate()
+            }
+
+            // The window is visible from creation (Kirigami's default): a hidden
+            // window does not finish its layout, so text wrapping and thus the
+            // content height are only known once it is shown. On Wayland,
+            // several resizes in quick succession race with the compositor's
+            // configure events and an older size can win, so the height is set
+            // exactly once, after the layout has settled.
+            function fitHeight() {
+                const flickable = aboutPage.flickable
+                if (!flickable || flickable.contentHeight <= 0) {
+                    return
+                }
+                // Space used by the toolbar around the scroll view.
+                const chrome = height - flickable.height
+                // The page's padding is applied as flickable margins, which
+                // scroll together with the content.
+                const content = flickable.contentHeight + flickable.topMargin + flickable.bottomMargin
+                const maxHeight = Screen.desktopAvailableHeight * 0.85
+                height = Math.min(Math.ceil(content + chrome), maxHeight)
+            }
+
+            property bool settled: false
+            Timer {
+                id: settleTimer
+                interval: 100
+                running: true
+                onTriggered: {
+                    if (aboutWindow.settled) {
+                        return
+                    }
+                    aboutWindow.settled = true
+                    aboutWindow.fitHeight()
+                    aboutWindow.present()
+                }
+            }
+            Connections {
+                target: aboutPage.flickable
+                enabled: !aboutWindow.settled
+                function onContentHeightChanged() { settleTimer.restart() }
+                function onHeightChanged() { settleTimer.restart() }
+            }
+            // Show the window anyway if the layout keeps changing.
+            Timer {
+                interval: 1000
+                running: true
+                onTriggered: settleTimer.triggered()
+            }
+
+            Shortcut {
+                sequences: [StandardKey.Cancel]
+                onActivated: aboutWindow.close()
+            }
+        }
+    }
+
     function save(then) {
         if (ProjectController.fileUrl.toString() === "") {
             saveDialog.then = then ?? null
@@ -298,7 +398,7 @@ Kirigami.ApplicationWindow {
         id: aboutAction
         text: i18nc("@action:inmenu", "About KutList")
         icon.name: "help-about"
-        onTriggered: root.pageStack.pushDialogLayer(Qt.createComponent("org.kde.kirigamiaddons.formcard", "AboutPage"))
+        onTriggered: root.showAboutPage()
     }
     Kirigami.Action {
         id: quitAction

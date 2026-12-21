@@ -33,7 +33,7 @@ and translate it with any PO editor (e.g. Lokalize).
 
 1. Update `CHANGELOG.md`, the version in `CMakeLists.txt` and the `<release>` entry in
    `src/app/io.github.persei8.KutList.metainfo.xml`.
-2. Tag the commit: `git tag -a v0.1.0 -m "KutList 0.1.0" && git push origin v0.1.0`.
+2. Tag the commit: `git tag -a vX.Y.Z -m "KutList X.Y.Z" && git push origin vX.Y.Z`.
 3. The release job of the CI workflow builds the Flatpak bundle, the Windows zip and the macOS
    dmg and attaches them to a GitHub release.
 

@@ -16,7 +16,7 @@ a hand saw, offcut stock and a workshop mode that guides you cut by cut.
 
 ![Cutting plan](docs/screenshots/main.png)
 
-**Status:** version 0.1.0 is a development release. The user interface is in English and German.
+**Status:** version 0.1.1 is a development release. The user interface is in English and German.
 
 ## Installing
 

@@ -98,6 +98,7 @@ Project defaultProject()
     b.length = fromMillimetres(2000);
     b.quantity = 0;
     b.material = i18nc("default bar stock", "Example bar material");
+    b.price = 1;
     p.linearStock.push_back(b);
 
     return p;
