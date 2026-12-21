@@ -566,17 +566,45 @@ bool ProjectController::open(const QUrl &url)
         Q_EMIT errorOccurred(i18n("Could not open %1: %2", url.fileName(), result.error));
         return false;
     }
+    replaceProject(result.project, url);
+    addRecentFile(url);
+    return true;
+}
+
+bool ProjectController::openExample()
+{
+    // Embedded from docs/examples, see src/app/CMakeLists.txt.
+    const auto result = ProjectIO::load(QStringLiteral(":/examples/base-cabinet.kutlist"));
+    if (!result.ok) {
+        Q_EMIT errorOccurred(i18n("Could not open the example project: %1", result.error));
+        return false;
+    }
+    // Untitled, so that saving asks for a file name.
+    replaceProject(result.project, {});
+    return true;
+}
+
+void ProjectController::replaceProject(const Project &project, const QUrl &url)
+{
     cancel();
     m_undoStack.clear();
-    setProjectInternal(result.project);
+    setProjectInternal(project);
     m_solution.reset();
     setSolutionOutdated(false);
     Q_EMIT solutionChanged();
     setFileUrl(url);
-    addRecentFile(url);
     m_undoStack.setClean();
     Q_EMIT modifiedChanged();
-    return true;
+}
+
+void ProjectController::finishFirstStart()
+{
+    if (!m_firstStart) {
+        return;
+    }
+    m_firstStart = false;
+    saveSettings();
+    Q_EMIT firstStartChanged();
 }
 
 bool ProjectController::save()
@@ -705,6 +733,9 @@ QString ProjectController::fileNameForUrl(const QUrl &url) const
 void ProjectController::loadSettings()
 {
     const KConfigGroup general = KSharedConfig::openConfig()->group(QStringLiteral("General"));
+    // Checked by key: the General group itself also exists in kdeglobals.
+    // Earlier versions already wrote AutoOptimize, so existing users are not asked.
+    m_firstStart = !general.hasKey("FirstStartDone") && !general.hasKey("AutoOptimize");
     m_autoOptimize = general.readEntry("AutoOptimize", false);
     m_inputPanelWidth = general.readEntry("InputPanelWidth", 0.0);
     m_recentFiles = KSharedConfig::openConfig()->group(QStringLiteral("RecentFiles")).readEntry("Files", QStringList());
@@ -715,6 +746,9 @@ void ProjectController::saveSettings() const
     auto config = KSharedConfig::openConfig();
     config->group(QStringLiteral("General")).writeEntry("AutoOptimize", m_autoOptimize);
     config->group(QStringLiteral("General")).writeEntry("InputPanelWidth", m_inputPanelWidth);
+    if (!m_firstStart) {
+        config->group(QStringLiteral("General")).writeEntry("FirstStartDone", true);
+    }
     config->group(QStringLiteral("RecentFiles")).writeEntry("Files", m_recentFiles);
 #if KCONFIG_VERSION >= QT_VERSION_CHECK(6, 33, 0)
     config->syncNow();

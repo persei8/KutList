@@ -6,6 +6,15 @@ All notable changes to KutList are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- On the very first start KutList asks whether to start with an empty project or with the
+  example project (base cabinet)
+
+### Fixed
+
+- Self-compiled builds that are not installed showed a generic icon instead of the KutList logo
+
 ## [0.1.1] - 2026-12-21
 
 ### Changed

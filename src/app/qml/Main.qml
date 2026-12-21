@@ -46,6 +46,9 @@ Kirigami.ApplicationWindow {
         pageStack.columnView.columnResizeMode = Qt.binding(() => pageStack.wideMode ? Kirigami.ColumnView.DynamicColumns : Kirigami.ColumnView.SingleColumn)
         if (initialFile.toString() !== "") {
             ProjectController.open(initialFile)
+            ProjectController.finishFirstStart()
+        } else if (ProjectController.firstStart) {
+            Qt.callLater(firstStartDialog.open)
         }
     }
 
@@ -569,6 +572,30 @@ Kirigami.ApplicationWindow {
                 break
             }
         }
+    }
+
+    Kirigami.PromptDialog {
+        id: firstStartDialog
+        title: i18nc("@title:window", "Welcome to KutList")
+        subtitle: i18n("Do you want to start with an empty project or look at an example project first?")
+        standardButtons: Kirigami.Dialog.NoButton
+        customFooterActions: [
+            Kirigami.Action {
+                text: i18nc("@action:button", "Open Example")
+                icon.name: "document-open"
+                onTriggered: {
+                    ProjectController.openExample()
+                    firstStartDialog.close()
+                }
+            },
+            Kirigami.Action {
+                text: i18nc("@action:button", "New Project")
+                icon.name: "document-new"
+                onTriggered: firstStartDialog.close()
+            }
+        ]
+        // Closing the dialog in any way keeps the new, empty project.
+        onClosed: ProjectController.finishFirstStart()
     }
 
     Kirigami.PromptDialog {

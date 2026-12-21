@@ -52,6 +52,8 @@ class ProjectController : public QObject
     Q_PROPERTY(QString undoText READ undoText NOTIFY undoStateChanged)
     Q_PROPERTY(QString redoText READ redoText NOTIFY undoStateChanged)
     Q_PROPERTY(QStringList recentFiles READ recentFiles NOTIFY recentFilesChanged)
+    /// True on the very first start, when there are no settings yet.
+    Q_PROPERTY(bool firstStart READ isFirstStart NOTIFY firstStartChanged)
 
     Q_PROPERTY(bool busy READ isBusy NOTIFY busyChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
@@ -194,6 +196,14 @@ public:
 
     Q_INVOKABLE void newProject();
     Q_INVOKABLE bool open(const QUrl &url);
+    /// Loads the built-in example project as an untitled project.
+    Q_INVOKABLE bool openExample();
+    /// Records that the first-start question has been answered.
+    Q_INVOKABLE void finishFirstStart();
+    bool isFirstStart() const
+    {
+        return m_firstStart;
+    }
     Q_INVOKABLE bool save();
     Q_INVOKABLE bool saveAs(const QUrl &url);
     Q_INVOKABLE void undo();
@@ -238,6 +248,7 @@ Q_SIGNALS:
     void solutionOutdatedChanged();
     void autoOptimizeChanged();
     void inputPanelWidthChanged();
+    void firstStartChanged();
     void highlightedPartChanged();
     /// Shown as a passive notification in the UI.
     void message(const QString &text);
@@ -245,6 +256,7 @@ Q_SIGNALS:
 
 private:
     void setFileUrl(const QUrl &url);
+    void replaceProject(const KutList::Project &project, const QUrl &url);
     void addRecentFile(const QUrl &url);
     void loadSettings();
     void saveSettings() const;
@@ -281,5 +293,6 @@ private:
     bool m_solutionOutdated = false;
     bool m_autoOptimize = false;
     double m_inputPanelWidth = 0;
+    bool m_firstStart = false;
     int m_highlightedPart = -1;
 };

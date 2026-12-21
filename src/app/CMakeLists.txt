@@ -38,6 +38,13 @@ qt_add_resources(kutlist "appicon"
     FILES io.github.persei8.KutList.svg
 )
 
+# Example project offered on the first start.
+qt_add_resources(kutlist "examples"
+    PREFIX "/"
+    BASE ${CMAKE_SOURCE_DIR}/docs
+    FILES ${CMAKE_SOURCE_DIR}/docs/examples/base-cabinet.kutlist
+)
+
 target_include_directories(kutlist PRIVATE ${CMAKE_BINARY_DIR}/src)
 
 target_link_libraries(kutlist PRIVATE
