@@ -33,7 +33,12 @@ Kirigami.Page {
     }
     function restoreWindow() {
         if (window && window.visibility === Window.FullScreen) {
-            window.visibility = previousVisibility
+            if (previousVisibility === Window.Maximized) {
+                window.maximizeAfterFullScreen = true
+                window.showNormal()
+            } else {
+                window.visibility = previousVisibility
+            }
         }
     }
     function close() {

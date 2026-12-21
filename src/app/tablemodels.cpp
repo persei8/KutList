@@ -141,7 +141,7 @@ QVariant ProjectTableModel::optionsFor(int column) const
 {
     switch (kind(column)) {
     case Kind::Material:
-        return m_controller->materialOptions();
+        return m_controller->materialOptions(isLinear());
     case Kind::EdgeBand:
         return m_controller->edgeBandOptions();
     case Kind::Grain:

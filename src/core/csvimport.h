@@ -15,7 +15,7 @@ namespace KutList
 {
 
 /// Import of parts and stock sheets from CSV files or tab separated clipboard
-/// text (e.g. copied from LibreOffice Calc or exported from cutlistoptimizer.com).
+/// text (e.g. copied from LibreOffice Calc or exported from other cut list programs).
 namespace CsvImport
 {
 

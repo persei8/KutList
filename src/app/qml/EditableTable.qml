@@ -74,12 +74,8 @@ ColumnLayout {
             }
             return
         }
-        // Enter: next row, or a new row at the end of the list.
-        if (row + 1 >= table.rows) {
-            root.model.addRow()
-            table.forceLayout()
-        }
-        root.setCurrent(row + 1, column)
+        // Enter: next row. New rows are only added with the Add action.
+        root.setCurrent(Math.min(row + 1, table.rows - 1), column)
     }
 
     // Moves down after Enter, unless the user already moved elsewhere (e.g. by clicking).
@@ -159,16 +155,6 @@ ColumnLayout {
         onTriggered: root.model.swapDimensions(root.selectedRows())
     }
     Kirigami.Action {
-        id: bulkAction
-        text: i18nc("@action:button", "Change Selected…")
-        icon.name: "document-edit"
-        enabled: table.rows > 0
-        onTriggered: {
-            bulkDialog.rows = root.selectedRows()
-            bulkDialog.open()
-        }
-    }
-    Kirigami.Action {
         id: copyAction
         text: i18nc("@action:button", "Copy")
         icon.name: "edit-copy"
@@ -194,7 +180,7 @@ ColumnLayout {
     Kirigami.ActionToolBar {
         Layout.fillWidth: true
         Layout.margins: Kirigami.Units.smallSpacing
-        actions: [addAction, duplicateAction, swapAction, bulkAction, deleteAction, copyAction, pasteAction]
+        actions: [addAction, duplicateAction, swapAction, deleteAction, copyAction, pasteAction]
     }
 
     Kirigami.Separator {
@@ -452,11 +438,9 @@ ColumnLayout {
                         border.color: colorButton.hovered ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
                         border.width: 1
                     }
-                    QQC2.Label {
+                    // Only the swatch is shown, no text.
+                    Item {
                         Layout.fillWidth: true
-                        text: cell.kind === "color" ? ((cell.display ?? "").length > 0 ? cell.display : i18nc("no color chosen yet", "Choose…")) : ""
-                        color: (cell.display ?? "").length > 0 ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
-                        elide: Text.ElideRight
                     }
                 }
                 QQC2.ToolTip.visible: hovered
@@ -640,6 +624,9 @@ ColumnLayout {
         }
 
         Kirigami.PlaceholderMessage {
+            // Parent to the view itself, not to its contentItem: the content
+            // of an empty table has no width, so the message would vanish.
+            parent: table
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: table.rows === 0
@@ -662,9 +649,6 @@ ColumnLayout {
             visible: root.model.canSwapDimensions
             height: visible ? implicitHeight : 0
         }
-        QQC2.MenuItem {
-            action: bulkAction
-        }
         QQC2.MenuSeparator {}
         QQC2.MenuItem {
             action: copyAction
@@ -676,11 +660,6 @@ ColumnLayout {
         QQC2.MenuItem {
             action: deleteAction
         }
-    }
-
-    BulkEditDialog {
-        id: bulkDialog
-        model: root.model
     }
 
     EdgeDialog {

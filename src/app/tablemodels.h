@@ -120,6 +120,11 @@ protected:
     {
         return -1;
     }
+    /// Bar (1D) tables; their material suggestions are separate from the sheet tables.
+    virtual bool isLinear() const
+    {
+        return false;
+    }
 
     /// Helpers for the subclasses.
     bool writeLength(KutList::Length &target, const QVariant &value, bool allowZero = false) const;
@@ -289,6 +294,10 @@ public:
     QString itemName() const override;
 
 protected:
+    bool isLinear() const override
+    {
+        return true;
+    }
     int count(const KutList::Project &p) const override;
     Kind kind(int column) const override;
     QString header(int column) const override;
@@ -324,6 +333,10 @@ public:
     QString itemName() const override;
 
 protected:
+    bool isLinear() const override
+    {
+        return true;
+    }
     int count(const KutList::Project &p) const override;
     Kind kind(int column) const override;
     QString header(int column) const override;

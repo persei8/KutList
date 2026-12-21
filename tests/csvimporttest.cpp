@@ -64,8 +64,8 @@ private Q_SLOTS:
         QCOMPARE(r.parts[0].edges[EdgeL1], r.newEdgeBands[0].id);
     }
 
-    // Stock sheet export of cutlistoptimizer.com (UTF-8 with byte order mark).
-    void importSheetsFromCutlistOptimizer()
+    // Stock sheet export of another cut list program (UTF-8 with byte order mark).
+    void importSheetsWithByteOrderMark()
     {
         Project project;
         const QString text = QString(QChar(0xFEFF))

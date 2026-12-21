@@ -85,7 +85,7 @@ QList<QStringList> parse(const QString &text, QChar delimiter)
         row << cell;
         rows << row;
     }
-    // A UTF-8 byte order mark (e.g. from Excel or cutlistoptimizer.com) is not part of the first cell.
+    // A UTF-8 byte order mark (e.g. from Excel) is not part of the first cell.
     if (!rows.isEmpty() && !rows.first().isEmpty() && rows.first().first().startsWith(QChar(0xFEFF))) {
         rows.first().first().remove(0, 1);
     }
@@ -134,7 +134,7 @@ Field guessField(const QString &header)
     if (any({"grain", "grain direction", "maserung", "faserrichtung"})) {
         return Field::Grain;
     }
-    // cutlistoptimizer.com draws the length vertically, so left and right
+    // Some cut list programs draw the length vertically, so left and right
     // are the long sides (left = L1, right = L2), top and bottom the short ones.
     if (any({"l1", "edge l1", "kante l1", "left band"})) {
         return Field::EdgeL1;
@@ -348,7 +348,7 @@ Result toSheets(const QList<QStringList> &rows, const QList<Field> &mapping, boo
             ++res.skippedRows;
             continue;
         }
-        // Sheets from cutlistoptimizer.com have no name; use the material and size.
+        // Sheets exported by other programs may have no name; use the material and size.
         if (s.name.isEmpty()) {
             s.name = s.material;
         }

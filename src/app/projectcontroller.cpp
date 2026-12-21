@@ -2,6 +2,9 @@
 // SPDX-FileCopyrightText: 2026 KutList contributors
 
 #include "projectcontroller.h"
+#include "project.h"
+#include "solution.h"
+#include "units.h"
 
 #include <QRegularExpression>
 #ifdef HAVE_QTDBUS
@@ -72,19 +75,31 @@ Project defaultProject()
 
     EdgeBand e;
     e.id = Project::newId();
-    e.name = i18nc("default edge band", "ABS 2 mm");
-    e.thickness = fromMillimetres(2);
+    e.name = i18nc("Example edge band", "ABS 0.5 mm");
+    e.thickness = fromMillimetres(0.5);
+    e.height = fromMillimetres(22);
     e.allowance = p.defaultAllowance;
+    e.pricePerMetre = 1;
     p.edgeBands.push_back(e);
 
     StockSheet s;
-    s.name = i18nc("default stock sheet", "Full sheet");
+    s.name = i18nc("Example stock sheet", "Full sheet");
     s.length = fromMillimetres(2800);
     s.width = fromMillimetres(2070);
     s.quantity = 0;
-    s.material = i18nc("default material", "Chipboard");
+    s.material = i18nc("default material", "Example stock material");
     s.thickness = fromMillimetres(19);
+    s.grain = Grain::Length;
+    s.price = 10;
     p.sheets.push_back(s);
+
+    LinearStock b;
+    b.name = i18nc("Example bar stock", "Full sheet");
+    b.length = fromMillimetres(2000);
+    b.quantity = 0;
+    b.material = i18nc("default bar stock", "Example bar material");
+    p.linearStock.push_back(b);
+
     return p;
 }
 
@@ -241,7 +256,7 @@ QString ProjectController::unitSuffix() const
     return unitToString(m_project.unit);
 }
 
-QStringList ProjectController::materialOptions() const
+QStringList ProjectController::materialOptions(bool linear) const
 {
     // Names already used in the project, as suggestions for the material cells.
     QStringList l;
@@ -253,17 +268,20 @@ QStringList ProjectController::materialOptions() const
             l << n;
         }
     };
-    for (const auto &s : m_project.sheets) {
-        add(s.material);
-    }
-    for (const auto &pt : m_project.parts) {
-        add(pt.material);
-    }
-    for (const auto &b : m_project.linearStock) {
-        add(b.material);
-    }
-    for (const auto &lp : m_project.linearParts) {
-        add(lp.material);
+    if (linear) {
+        for (const auto &b : m_project.linearStock) {
+            add(b.material);
+        }
+        for (const auto &lp : m_project.linearParts) {
+            add(lp.material);
+        }
+    } else {
+        for (const auto &s : m_project.sheets) {
+            add(s.material);
+        }
+        for (const auto &pt : m_project.parts) {
+            add(pt.material);
+        }
     }
     l.sort(Qt::CaseInsensitive);
     return l;

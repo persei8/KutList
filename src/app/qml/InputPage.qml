@@ -38,16 +38,16 @@ Kirigami.Page {
             icon.name: "view-grid"
         }
         QQC2.TabButton {
+            text: i18nc("@title:tab", "Edge Bands")
+            icon.name: "format-border-set-external"
+        }
+        QQC2.TabButton {
             text: i18nc("@title:tab pieces cut from bars (1D)", "Bar Parts")
             icon.name: "format-list-unordered"
         }
         QQC2.TabButton {
             text: i18nc("@title:tab bars, battens and beams in stock (1D)", "Bar Stock")
             icon.name: "view-list-text"
-        }
-        QQC2.TabButton {
-            text: i18nc("@title:tab", "Edge Bands")
-            icon.name: "format-border-set-external"
         }
     }
 
@@ -67,6 +67,11 @@ Kirigami.Page {
             emptyExplanation: i18n("Add the raw sheets you have in stock. A quantity of ∞ means unlimited.")
         }
         EditableTable {
+            model: ProjectController.edgeBands
+            emptyText: i18n("No edge bands")
+            emptyExplanation: i18n("Edge band types with thickness and machining allowance. Parts reference them per side.")
+        }
+        EditableTable {
             model: ProjectController.linearParts
             emptyText: i18n("No bar parts")
             emptyExplanation: i18n("Pieces to cut from bars, battens or beams (linear cutting). Only the length matters.")
@@ -75,11 +80,6 @@ Kirigami.Page {
             model: ProjectController.linearStock
             emptyText: i18n("No bars in stock")
             emptyExplanation: i18n("Bars, battens or beams you have in stock, with their length. A quantity of ∞ means unlimited.")
-        }
-        EditableTable {
-            model: ProjectController.edgeBands
-            emptyText: i18n("No edge bands")
-            emptyExplanation: i18n("Edge band types with thickness and machining allowance. Parts reference them per side.")
         }
     }
 }

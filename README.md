@@ -63,7 +63,7 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
   - duplicate, swap length and width, delete, and change a column for all selected rows
   - full undo and redo
 - CSV import of parts and stock sheets with column assignment (headers in English and German and
-  the CSV export of cutlistoptimizer.com are recognized)
+  common CSV exports of other cut list programs are recognized)
 - Guillotine cutting (every cut runs through the whole piece) with
   - saw kerf and edge trim per sheet side
   - grain direction of parts and sheets

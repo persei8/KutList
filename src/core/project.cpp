@@ -26,7 +26,7 @@ QString grainToString(Grain g)
 Grain grainFromString(const QString &s)
 {
     const QString l = s.trimmed().toLower();
-    // cutlistoptimizer.com draws the length vertically: "v" is along the
+    // Some cut list programs draw the length vertically: "v" is along the
     // length, "h" along the width.
     if (l == QLatin1String("length") || l == QLatin1String("v")) {
         return Grain::Length;

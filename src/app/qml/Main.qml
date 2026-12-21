@@ -30,6 +30,17 @@ Kirigami.ApplicationWindow {
     pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.ToolBar
     pageStack.initialPage: [inputPage, resultPage]
 
+    // Set when leaving full screen to a maximized window. Going straight from
+    // full screen to maximized ends up as a normal window on Wayland (KWin),
+    // so leave full screen first and maximize once the window is normal.
+    property bool maximizeAfterFullScreen: false
+    onVisibilityChanged: {
+        if (maximizeAfterFullScreen && visibility === Window.Windowed) {
+            maximizeAfterFullScreen = false
+            showMaximized()
+        }
+    }
+
     Component.onCompleted: {
         // Let the user resize the input panel by dragging the separator.
         pageStack.columnView.columnResizeMode = Qt.binding(() => pageStack.wideMode ? Kirigami.ColumnView.DynamicColumns : Kirigami.ColumnView.SingleColumn)

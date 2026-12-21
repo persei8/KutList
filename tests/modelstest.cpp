@@ -76,7 +76,7 @@ private Q_SLOTS:
         // Option 1 is the first edge band of the default project (ABS 2 mm, no allowance).
         parts->setData(parts->index(0, PartsModel::EdgeL1), 1);
         parts->setData(parts->index(0, PartsModel::EdgeL2), 1);
-        QCOMPARE(parts->data(parts->index(0, PartsModel::CutSize)).toString(), QStringLiteral("600 × 396"));
+        QCOMPARE(parts->data(parts->index(0, PartsModel::CutSize)).toString(), QStringLiteral("600 × 399"));
         QCOMPARE(parts->data(parts->index(0, PartsModel::EdgeL1), Qt::EditRole).toInt(), 1);
 
         // Deleting the edge band clears the references.

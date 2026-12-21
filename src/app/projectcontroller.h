@@ -41,7 +41,6 @@ class ProjectController : public QObject
     /// Increases on every project change; QML bindings on options depend on it.
     Q_PROPERTY(int revision READ revision NOTIFY projectChanged)
     Q_PROPERTY(QString unitSuffix READ unitSuffix NOTIFY projectChanged)
-    Q_PROPERTY(QStringList materialOptions READ materialOptions NOTIFY projectChanged)
     Q_PROPERTY(QStringList edgeBandOptions READ edgeBandOptions NOTIFY projectChanged)
     Q_PROPERTY(QStringList grainOptions READ grainOptions CONSTANT)
 
@@ -111,7 +110,10 @@ public:
         return m_revision;
     }
     QString unitSuffix() const;
-    QStringList materialOptions() const;
+    /// Material names used in the project, as suggestions. Sheet materials
+    /// (parts, stock sheets) and bar materials (linear parts, bar stock) are
+    /// kept apart.
+    QStringList materialOptions(bool linear) const;
     QStringList edgeBandOptions() const;
     QStringList grainOptions() const;
 
