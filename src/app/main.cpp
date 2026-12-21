@@ -42,7 +42,9 @@ int main(int argc, char *argv[])
     about.setBugAddress("https://github.com/persei8/KutList/issues");
     about.setDesktopFileName(QStringLiteral("io.github.persei8.KutList"));
     KAboutData::setApplicationData(about);
-    QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("io.github.persei8.KutList"), QIcon::fromTheme(QStringLiteral("transform-crop"))));
+    // The theme icon is only found when KutList is installed; otherwise use the built-in copy.
+    QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("io.github.persei8.KutList"),
+                                                 QIcon(QStringLiteral(":/icons/io.github.persei8.KutList.svg"))));
 
 #ifdef HAVE_KCRASH
     KCrash::initialize();

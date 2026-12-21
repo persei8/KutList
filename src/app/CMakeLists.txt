@@ -31,6 +31,13 @@ ecm_target_qml_sources(kutlist SOURCES
     qml/EdgeDialog.qml
 )
 
+# Built-in copy of the application icon, used when the icon theme does not
+# have it (e.g. when running a self-compiled build that is not installed).
+qt_add_resources(kutlist "appicon"
+    PREFIX "/icons"
+    FILES io.github.persei8.KutList.svg
+)
+
 target_include_directories(kutlist PRIVATE ${CMAKE_BINARY_DIR}/src)
 
 target_link_libraries(kutlist PRIVATE
