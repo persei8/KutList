@@ -38,7 +38,7 @@ int main(int argc, char *argv[])
                      i18n("Cut list optimizer for sheet goods"),
                      KAboutLicense::GPL_V3,
                      i18n("© 2026 KutList contributors"));
-    about.setHomepage(QStringLiteral("https://github.com/persei8/KutList"));
+    about.setHomepage(QStringLiteral("https://persei8.github.io/KutList/"));
     about.setBugAddress("https://github.com/persei8/KutList/issues");
     about.setDesktopFileName(QStringLiteral("io.github.persei8.KutList"));
     KAboutData::setApplicationData(about);
