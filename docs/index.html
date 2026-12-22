@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KutList – cut list optimizer for sheet goods and bars</title>
+<meta name="description" content="KutList is a free cut list optimizer for sheet material and bars. It creates cutting plans with little waste, runs offline and works on Linux, Windows and macOS.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #fbf8f3;
+    --fg: #2a2520;
+    --muted: #6b6258;
+    --card: #ffffff;
+    --border: #e6ddd0;
+    --accent: #b0641c;
+    --accent-fg: #ffffff;
+    --wood: #e8dcc4;
+    --code: #f2ece2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1d1a17;
+      --fg: #ece6dd;
+      --muted: #a89e92;
+      --card: #26221e;
+      --border: #3a342d;
+      --accent: #e08a3c;
+      --accent-fg: #1d1a17;
+      --wood: #5c4a2e;
+      --code: #2f2a24;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans", Roboto, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--fg);
+    background: var(--bg);
+  }
+  a { color: var(--accent); }
+  img { max-width: 100%; height: auto; display: block; }
+  code, kbd {
+    font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 0.88em;
+    background: var(--code);
+    border-radius: 4px;
+    padding: 0.1em 0.35em;
+  }
+  kbd { border: 1px solid var(--border); border-bottom-width: 2px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  nav {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  nav .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
+  nav .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--fg); text-decoration: none; font-size: 1.1em; }
+  nav .brand img { width: 28px; height: 28px; }
+  nav .links { margin-left: auto; display: flex; gap: 20px; }
+  nav .links a { color: var(--muted); text-decoration: none; font-size: 0.95em; }
+  nav .links a:hover { color: var(--fg); }
+  @media (max-width: 640px) { nav .links a.optional { display: none; } }
+
+  header.hero { padding: 64px 0 32px; text-align: center; }
+  .hero img.logo { width: 96px; height: 96px; margin: 0 auto 16px; }
+  .hero h1 { font-size: 2.6em; margin: 0; line-height: 1.15; }
+  .hero p.tagline { font-size: 1.25em; color: var(--muted); max-width: 680px; margin: 12px auto 28px; }
+  .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .btn {
+    display: inline-block; padding: 10px 22px; border-radius: 8px;
+    font-weight: 600; text-decoration: none; border: 1px solid var(--accent);
+  }
+  .btn.primary { background: var(--accent); color: var(--accent-fg); }
+  .btn.secondary { color: var(--accent); }
+  .hero .note { font-size: 0.9em; color: var(--muted); margin-top: 16px; }
+  .shot {
+    margin: 40px auto 0; border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--border); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+  }
+
+  section { padding: 56px 0; border-top: 1px solid var(--border); }
+  section h2 { font-size: 1.9em; margin: 0 0 8px; }
+  section p.lead { color: var(--muted); margin: 0 0 32px; max-width: 760px; }
+
+  .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px 22px;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 1.1em; }
+  .card p { margin: 0; color: var(--muted); font-size: 0.96em; }
+  .card .icon { font-size: 1.5em; line-height: 1; margin-bottom: 10px; }
+
+  .gallery { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); margin-top: 32px; }
+  .gallery figure { margin: 0; }
+  .gallery img { border-radius: 8px; border: 1px solid var(--border); }
+  .gallery figcaption { color: var(--muted); font-size: 0.9em; margin-top: 8px; text-align: center; }
+
+  .downloads { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .downloads ol, .downloads ul { margin: 8px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 0.95em; }
+
+  ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; }
+  ol.steps > li {
+    counter-increment: step; position: relative;
+    padding: 0 0 28px 64px; min-height: 48px;
+  }
+  ol.steps > li::before {
+    content: counter(step); position: absolute; left: 0; top: 0;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--wood); color: var(--fg); font-weight: 700; font-size: 1.2em;
+    display: flex; align-items: center; justify-content: center;
+  }
+  ol.steps h3 { margin: 0 0 4px; font-size: 1.15em; padding-top: 8px; }
+  ol.steps p { margin: 6px 0; }
+  ol.steps ul { margin: 6px 0; padding-left: 1.2em; }
+
+  .tip {
+    background: var(--card); border-left: 4px solid var(--accent);
+    border-radius: 6px; padding: 12px 16px; margin: 12px 0; font-size: 0.95em;
+  }
+
+  table { border-collapse: collapse; width: 100%; max-width: 640px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 0.9em; }
+
+  .warning {
+    max-width: 760px; margin: 28px auto 0; font-size: 0.92em; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; background: var(--card);
+  }
+
+  footer { border-top: 1px solid var(--border); padding: 32px 0 48px; color: var(--muted); font-size: 0.9em; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="icon.svg" alt="">KutList</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="#guide">Guide</a>
+      <a class="optional" href="https://github.com/persei8/KutList">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <img class="logo" src="icon.svg" alt="KutList logo">
+    <h1>KutList</h1>
+    <p class="tagline">Cutting plans for sheet goods and bars with little waste. Enter your parts,
+      press Optimize, and take the plan to the saw.</p>
+    <div class="buttons">
+      <a class="btn primary" href="#download">Download</a>
+      <a class="btn secondary" href="#guide">How to use it</a>
+    </div>
+    <p class="note">Free and open source (GPL-3.0) · Linux, Windows and macOS · works offline · English and German</p>
+    <div class="shot">
+      <img src="screenshots/main.png" width="1440" height="864"
+           alt="KutList main window with the parts table on the left and a cutting plan on the right">
+    </div>
+    <p class="warning"><strong>Early version:</strong> KutList 0.1 is a development release. Please check the
+      cutting plans before you cut expensive material, and report problems in the
+      <a href="https://github.com/persei8/KutList/issues">issue tracker</a>.</p>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Features</h2>
+    <p class="lead">KutList is made for furniture building, cabinets and other workshop projects
+      with panels, battens and beams.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="icon">▦</div>
+        <h3>Sheet cutting</h3>
+        <p>Places parts on panels with guillotine cuts, the kind a table saw or panel saw can make.
+          Saw kerf, edge trim, grain direction, material and thickness are taken into account.
+          Optimize for the least waste, the fewest cuts or the fewest fence changes.</p>
+      </div>
+      <div class="card">
+        <div class="icon">▬</div>
+        <h3>Bars and battens</h3>
+        <p>Linear cutting for bars, battens and beams with several stock lengths, kerf and end trim.</p>
+      </div>
+      <div class="card">
+        <div class="icon">▤</div>
+        <h3>Easy data entry</h3>
+        <p>Spreadsheet-like tables with copy and paste to and from LibreOffice or Excel, CSV import and
+          full undo and redo.</p>
+      </div>
+      <div class="card">
+        <div class="icon">▭</div>
+        <h3>Edge banding</h3>
+        <p>Choose a band for each side of a part. KutList can subtract the band thickness from the cut size
+          and calculates the band length you need.</p>
+      </div>
+      <div class="card">
+        <div class="icon">✂</div>
+        <h3>Pre-cutting</h3>
+        <p>Full-size sheets that do not fit on your table saw are first divided into smaller panels with a hand
+          or track saw.</p>
+      </div>
+      <div class="card">
+        <div class="icon">⌗</div>
+        <h3>Clear plans and costs</h3>
+        <p>Dimensioned cutting plans with grain lines, usable offcuts, the number of cuts, usage and the total cost of
+          material and edge bands.</p>
+      </div>
+      <div class="card">
+        <div class="icon">⛭</div>
+        <h3>Workshop mode</h3>
+        <p>A full-screen view for the saw: one cut at a time with the fence setting in large type.</p>
+      </div>
+      <div class="card">
+        <div class="icon">⎙</div>
+        <h3>Export and print</h3>
+        <p>PDF cutting plans with cut lists, part labels with QR codes, CSV parts lists, SVG and PNG images.</p>
+      </div>
+      <div class="card">
+        <div class="icon">♻</div>
+        <h3>Offcut stock</h3>
+        <p>Large offcuts are marked in the plan and can be added to your stock with one click. Give them a
+          lower priority to use them up first.</p>
+      </div>
+    </div>
+
+    <div class="gallery">
+      <figure>
+        <img src="screenshots/bars.png" width="1440" height="864" loading="lazy"
+             alt="Cutting plan with a sheet of HDF and four bars below it">
+        <figcaption>Sheets and bars in the same project</figcaption>
+      </figure>
+      <figure>
+        <img src="screenshots/work.png" width="1440" height="864" loading="lazy"
+             alt="Workshop mode showing cut 3 of 39 in large type next to the sheet">
+        <figcaption>Workshop mode at the saw</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Download</h2>
+    <p class="lead">Get the latest version from the
+      <a href="https://github.com/persei8/KutList/releases/latest">releases page</a>.</p>
+    <div class="downloads">
+      <div class="card">
+        <h3>Linux</h3>
+        <p><strong>AppImage:</strong> download the <code>.AppImage</code> file, make it executable and start it:</p>
+        <p><code>chmod +x KutList-*.AppImage</code></p>
+        <p style="margin-top:10px"><strong>Flatpak:</strong> download the <code>.flatpak</code> file and install it with
+          <code>flatpak install --user kutlist.flatpak</code>. It needs the KDE runtime from Flathub.</p>
+      </div>
+      <div class="card">
+        <h3>Windows</h3>
+        <p>Download the <code>.zip</code> file, unpack it and start <code>bin\kutlist.exe</code>.</p>
+      </div>
+      <div class="card">
+        <h3>macOS (Apple Silicon)</h3>
+        <p>Download the <code>.dmg</code> file and drag KutList to your Applications. The app is not signed:
+          the first time, open it with right-click → <em>Open</em>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="guide">
+  <div class="wrap">
+    <h2>How to use KutList</h2>
+    <p class="lead">From a parts list to the finished cutting plan in five steps. When you start KutList
+      for the first time, it offers to open an example project: a good way to look around. You can also
+      <a href="examples/base-cabinet.kutlist" download>download the example</a> and open it from the menu.</p>
+
+    <ol class="steps">
+      <li>
+        <h3>Enter your parts</h3>
+        <p>On the <strong>Parts</strong> tab, add one row for each part with its name, length, width, quantity and
+          material. The window has two halves: input on the left, cutting plan on the right.</p>
+        <ul>
+          <li>Just start typing to edit a cell. <kbd>Enter</kbd> moves down and adds a new row at the end,
+            <kbd>Tab</kbd> moves right.</li>
+          <li>Paste a whole list from a spreadsheet with <kbd>Ctrl</kbd>+<kbd>V</kbd>, or use
+            <em>Import Parts from CSV…</em> in the menu (☰).</li>
+          <li><strong>Grain:</strong> click the grain symbol to switch between no grain, along the length and along
+            the width. Parts with grain are only rotated so that the grain matches the sheet.</li>
+          <li><strong>Edges:</strong> click the edge symbol to choose an edge band for each side. Define the band
+            types with thickness and allowance on the <strong>Edge Bands</strong> tab.</li>
+          <li>Uncheck <strong>Use</strong> to leave a part out without deleting it.</li>
+        </ul>
+      </li>
+      <li>
+        <h3>Enter your stock</h3>
+        <p>On <strong>Stock Sheets</strong>, enter the panels you have or can buy: size, material, thickness and
+          grain. The material name must match the parts, for example “Melamine white 19 mm”.</p>
+        <ul>
+          <li>Leave the <strong>quantity</strong> empty (∞) if you can buy as many as you need.</li>
+          <li>Enter a <strong>price</strong> to see the cost of the project.</li>
+          <li>A lower <strong>priority</strong> is used first. Give offcuts a priority of −1 to use them up.</li>
+        </ul>
+        <p>For battens and beams, use the <strong>Bar Parts</strong> and <strong>Bar Stock</strong> tabs in the same way.
+          Only the length matters there.</p>
+      </li>
+      <li>
+        <h3>Check the settings</h3>
+        <p>Open <strong>Project Settings…</strong> (<kbd>Ctrl</kbd>+<kbd>,</kbd>) to set up your saw:</p>
+        <ul>
+          <li><strong>Saw:</strong> blade thickness (kerf) and how much to trim from each sheet edge.</li>
+          <li><strong>Pre-cut:</strong> the largest piece your table saw can handle, if full sheets must be divided with a hand saw first.</li>
+          <li><strong>Optimization:</strong> least waste, fewest cuts or fewest fence changes.</li>
+          <li><strong>Offcuts:</strong> the smallest offcut that is still worth keeping.</li>
+        </ul>
+        <p>The goal can also be changed quickly with the arrow next to the Optimize button.</p>
+      </li>
+      <li>
+        <h3>Optimize</h3>
+        <p>Press <strong>Optimize</strong> (<kbd>F5</kbd>). After a few seconds the cutting plan appears on the right,
+          with a summary of sheets, usage, cuts and cost at the top.</p>
+        <ul>
+          <li>The numbers on the parts are their cut sizes. Green outlines mark usable offcuts.</li>
+          <li>Letters (A, B, …) mark the panels of the pre-cut.</li>
+          <li>Use the zoom buttons or <em>Show Cut Order</em> to see in which order to cut.</li>
+          <li>If a part does not fit on any sheet, a message lists it above the plan.</li>
+        </ul>
+        <div class="tip">If you change the input later, KutList shows that the plan is out of date. Press Optimize again.</div>
+      </li>
+      <li>
+        <h3>Take it to the saw</h3>
+        <ul>
+          <li><strong>Cutting Plan as PDF…</strong> (<kbd>Ctrl</kbd>+<kbd>P</kbd>) prints the plan with a parts list and numbered cut lists.</li>
+          <li>Under <em>Export</em> in the menu you find part labels (with QR codes), CSV, SVG and PNG.</li>
+          <li><strong>Workshop Mode</strong> (<kbd>F11</kbd>) shows one cut at a time on a full screen.
+            <kbd>Space</kbd> goes to the next cut, <kbd>Backspace</kbd> back, <kbd>Esc</kbd> closes it.</li>
+          <li>After cutting, <em>Take Offcuts into Stock…</em> adds the large offcuts to your stock sheets.</li>
+        </ul>
+        <p>Save the project with <kbd>Ctrl</kbd>+<kbd>S</kbd> as a <code>.kutlist</code> file.</p>
+      </li>
+    </ol>
+
+    <h3 style="margin-top:24px">Keyboard shortcuts</h3>
+    <table>
+      <tr><th>Key</th><th>Action</th></tr>
+      <tr><td><kbd>F5</kbd></td><td>Optimize</td></tr>
+      <tr><td><kbd>F11</kbd></td><td>Workshop mode</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>Project settings</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Cutting plan as PDF</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy / paste cells</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate selected rows</td></tr>
+      <tr><td><kbd>Delete</kbd></td><td>Delete selected rows</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo / redo</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="help">
+  <div class="wrap">
+    <h2>Help and feedback</h2>
+    <p class="lead" style="margin-bottom:0">Found a bug or missing a feature? Please open an issue on
+      <a href="https://github.com/persei8/KutList/issues">GitHub</a>. Technical details, building from source
+      and the command line tool are described in the
+      <a href="https://github.com/persei8/KutList#readme">README</a>.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>KutList · GPL-3.0-or-later · © 2026 KutList contributors</span>
+    <span><a href="https://github.com/persei8/KutList">Source code</a> ·
+      <a href="https://github.com/persei8/KutList/releases">Releases</a> ·
+      <a href="https://github.com/persei8/KutList/blob/main/CHANGELOG.md">Changelog</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
