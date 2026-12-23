@@ -251,7 +251,7 @@ private Q_SLOTS:
     {
         Project p = baseProject(28000, 20700);
         p.kerf = 32;
-        p.trim = Trim{100, 100, 100, 100};
+        p.sheets[0].trim = 100;
         p.options.firstCut = FirstCut::AlongLength;
         p.parts.push_back(makePart(7000, 5000, 6));
         p.parts.push_back(makePart(3000, 2000, 10));
@@ -401,7 +401,7 @@ private Q_SLOTS:
     {
         Project p = baseProject(28000, 20700);
         p.kerf = 32;
-        p.trim = Trim{100, 100, 100, 100};
+        p.sheets[0].trim = 100;
         p.preCut.enabled = true;
         for (int i = 0; i < 14; ++i) {
             p.parts.push_back(makePart(2500 + 611 * i % 9000, 1500 + 433 * i % 4500, 1 + i % 3));
@@ -473,7 +473,7 @@ private Q_SLOTS:
         // One part of 1000 x 500 mm: the hand saw has to leave 3 mm more on the
         // two rough edges, which the trim cuts then take off.
         Project p = baseProject(28000, 20700);
-        p.trim = Trim{100, 100, 100, 100};
+        p.sheets[0].trim = 100;
         p.preCut.enabled = true;
         p.parts.push_back(makePart(10000, 5000));
         const Solution s = Optimizer::optimize(p);
@@ -503,10 +503,9 @@ private Q_SLOTS:
     void fenceLimitFarSide()
     {
         // 920 is too wide for an 800 mm fence, so it is cut with
-        // the remaining 765 at the fence; its width has to be measured.
-        Project p = baseProject(16882, 5000);
+        // the remaining 780.2 at the fence; the width has to be measured.
+        Project p = baseProject(17034, 5000);
         p.kerf = 32;
-        p.trim.right = 30;
         p.fence.enabled = true;
         p.parts = {makePart(9200, 5000), makePart(7620, 5000)};
         p.options.considerGrain = true;
@@ -517,14 +516,43 @@ private Q_SLOTS:
         QCOMPARE(s.stats.guideRailCuts, 0);
         QCOMPARE(cuts.size(), size_t(2));
         QCOMPARE(cuts[0].method, CutMethod::FarSide);
-        QCOMPARE(cuts[0].measure, Length(16882));
+        QCOMPARE(cuts[0].measure, Length(17034));
         QCOMPARE(cuts[0].deduct, Length(9232));
-        QCOMPARE(cuts[0].fence, Length(7650));
-        // The rough edge is trimmed on the smaller piece.
-        QVERIFY(cuts[1].trim);
+        QCOMPARE(cuts[0].fence, Length(7802));
+        // The deviation ends up in the waste beside the second part.
         QCOMPARE(cuts[1].method, CutMethod::Fence);
         QCOMPARE(cuts[1].fence, Length(7620));
-        QCOMPARE(cuts[1].offset, Length(30));
+    }
+
+    void fenceLimitTrim()
+    {
+        // The same parts on a sheet with 3 mm trim on all edges.
+        Project p = baseProject(16912, 5060);
+        p.kerf = 32;
+        p.sheets[0].trim = 30;
+        p.fence.enabled = true;
+        p.parts = {makePart(9200, 5000), makePart(7620, 5000)};
+        const Solution s = Optimizer::optimize(p);
+        QVERIFY(s.unplaced.empty());
+        QCOMPARE(s.sheets.size(), size_t(1));
+        const auto &cuts = s.sheets[0].cuts;
+        QCOMPARE(cuts.size(), size_t(5));
+        // The long edges first, the sheet is narrow enough for the fence.
+        QVERIFY(cuts[0].trim && !cuts[0].vertical);
+        QVERIFY(cuts[1].trim && !cuts[1].vertical);
+        // Cut apart with the rough edge of the narrower piece at the fence.
+        QVERIFY(!cuts[2].trim);
+        QCOMPARE(cuts[2].method, CutMethod::FarSide);
+        QCOMPARE(cuts[2].fence, Length(7650));
+        // The rough edges are trimmed on the smaller pieces.
+        QVERIFY(cuts[3].trim);
+        QCOMPARE(cuts[3].method, CutMethod::Fence);
+        QCOMPARE(cuts[3].fence, Length(7620));
+        QCOMPARE(cuts[3].offset, Length(30));
+        // 920 stays too wide for the fence.
+        QVERIFY(cuts[4].trim);
+        QCOMPARE(cuts[4].method, CutMethod::GuideRail);
+        QCOMPARE(cuts[4].fence, Length(9200));
     }
 
     void fenceLimitGuideRail()
@@ -550,7 +578,7 @@ private Q_SLOTS:
             // Grouping the fence settings must keep the cuts possible.
             p.options.objective = variant & 2 ? Objective::MinimizeFenceChanges : Objective::MinimizeWaste;
             p.kerf = 32;
-            p.trim = Trim{100, 100, 100, 100};
+            p.sheets[0].trim = 100;
             p.preCut.enabled = preCut;
             p.fence.enabled = true;
             for (int i = 0; i < 14; ++i) {
@@ -636,7 +664,7 @@ private Q_SLOTS:
         // must not move back and forth for every strip.
         Project p = baseProject(10419, 11364);
         p.kerf = 32;
-        p.trim = Trim{100, 100, 100, 100};
+        p.sheets[0].trim = 100;
         p.fence.enabled = true;
         p.sheets[0].grain = Grain::Width;
         p.parts = {makePart(3700, 3385, 9, Grain::Length)};

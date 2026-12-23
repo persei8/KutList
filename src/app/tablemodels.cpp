@@ -45,6 +45,11 @@ QString shortThickness()
     return i18nc("@title:column abbreviation of Thickness, as short as possible", "Thick.");
 }
 
+QString shortTrim()
+{
+    return i18nc("@title:column short for trim per edge or at the start of a bar", "Trim");
+}
+
 QString shortPriority()
 {
     return i18nc("@title:column abbreviation of Priority, as short as possible", "Prio.");
@@ -832,6 +837,7 @@ ProjectTableModel::Kind SheetsModel::kind(int column) const
     case Length:
     case Width:
     case Thickness:
+    case Trim:
         return Kind::Length;
     case Quantity:
     case Priority:
@@ -865,6 +871,8 @@ QString SheetsModel::header(int column) const
         return i18nc("@title:column", "Thickness");
     case Grain:
         return i18nc("@title:column", "Grain");
+    case Trim:
+        return i18nc("@title:column cut off at each edge of a sheet", "Trim per edge");
     case Priority:
         return i18nc("@title:column lower is used first", "Priority");
     case Price:
@@ -878,6 +886,8 @@ QString SheetsModel::shortHeader(int column) const
     switch (column) {
     case Thickness:
         return shortThickness();
+    case Trim:
+        return shortTrim();
     case Priority:
         return shortPriority();
     default:
@@ -907,6 +917,8 @@ QVariant SheetsModel::display(const Project &p, int row, int column) const
     }
     case Grain:
         return m_controller->grainOptions().value(int(s.grain));
+    case Trim:
+        return m_controller->formatLength(s.trim);
     case Priority:
         return QString::number(s.priority);
     case Price:
@@ -953,6 +965,12 @@ bool SheetsModel::write(Project &p, int row, int column, const QVariant &value) 
     case Grain:
         s.grain = KutList::Grain(std::clamp(value.toInt(), 0, 2));
         return true;
+    case Trim:
+        if (value.toString().trimmed().isEmpty()) {
+            s.trim = 0;
+            return true;
+        }
+        return writeLength(s.trim, value, true);
     case Priority: {
         bool ok = false;
         const int v = value.toString().trimmed().toInt(&ok);
@@ -969,7 +987,7 @@ bool SheetsModel::write(Project &p, int row, int column, const QVariant &value) 
 
 KutList::Problem SheetsModel::problem(const Project &p, int row) const
 {
-    return validateSheet(p.sheets[row], p);
+    return validateSheet(p.sheets[row]);
 }
 
 void SheetsModel::insertDefault(Project &p, int at) const
@@ -1306,6 +1324,7 @@ ProjectTableModel::Kind LinearStockModel::kind(int column) const
     case Name:
         return Kind::Text;
     case Length:
+    case Trim:
         return Kind::Length;
     case Quantity:
     case Priority:
@@ -1331,6 +1350,8 @@ QString LinearStockModel::header(int column) const
         return i18nc("@title:column", "Qty");
     case Material:
         return i18nc("@title:column", "Material");
+    case Trim:
+        return i18nc("@title:column cut off at the start of a bar", "Trim at the start");
     case Priority:
         return i18nc("@title:column lower is used first", "Priority");
     case Price:
@@ -1341,7 +1362,14 @@ QString LinearStockModel::header(int column) const
 
 QString LinearStockModel::shortHeader(int column) const
 {
-    return column == Priority ? shortPriority() : header(column);
+    switch (column) {
+    case Trim:
+        return shortTrim();
+    case Priority:
+        return shortPriority();
+    default:
+        return header(column);
+    }
 }
 
 QVariant LinearStockModel::display(const Project &p, int row, int column) const
@@ -1358,6 +1386,8 @@ QVariant LinearStockModel::display(const Project &p, int row, int column) const
         return b.quantity == 0 ? QStringLiteral("∞") : QString::number(b.quantity);
     case Material:
         return b.material;
+    case Trim:
+        return m_controller->formatLength(b.trim);
     case Priority:
         return QString::number(b.priority);
     case Price:
@@ -1397,6 +1427,12 @@ bool LinearStockModel::write(Project &p, int row, int column, const QVariant &va
     case Material:
         b.material = value.toString().trimmed();
         return true;
+    case Trim:
+        if (value.toString().trimmed().isEmpty()) {
+            b.trim = 0;
+            return true;
+        }
+        return writeLength(b.trim, value, true);
     case Priority: {
         bool ok = false;
         const int v = value.toString().trimmed().toInt(&ok);
@@ -1413,7 +1449,7 @@ bool LinearStockModel::write(Project &p, int row, int column, const QVariant &va
 
 KutList::Problem LinearStockModel::problem(const Project &p, int row) const
 {
-    return validateLinearStock(p.linearStock[row], p);
+    return validateLinearStock(p.linearStock[row]);
 }
 
 void LinearStockModel::insertDefault(Project &p, int at) const

@@ -20,7 +20,7 @@ private Q_SLOTS:
         const Project &p = r.project;
         QCOMPARE(p.name, QStringLiteral("Base cabinet 600"));
         QCOMPARE(p.kerf, Length(32));
-        QCOMPARE(p.trim.left, Length(100));
+        QCOMPARE(p.sheets[0].trim, Length(100));
         QCOMPARE(p.defaultAllowance, Length(10));
         // Version 1 file: the material list is converted to names on the items.
         QCOMPARE(p.sheets[0].material, QStringLiteral("Melamine white 19 mm"));
@@ -57,6 +57,27 @@ private Q_SLOTS:
         QCOMPARE(r.project.linearParts[0].material, QStringLiteral("Birch plywood"));
         // Written back without the material list.
         QVERIFY(!ProjectIO::toJson(r.project).contains(QStringLiteral("materials")));
+    }
+
+    void oldTrimIsConverted()
+    {
+        // Up to version 3 the trim was a project setting.
+        const auto r = ProjectIO::deserialize(R"({
+            "format": "kutlist", "version": 3, "barTrim": 5,
+            "trim": { "top": 10, "bottom": 0, "left": 12, "right": 10 },
+            "sheets": [ { "name": "S", "length": 2500, "width": 1250 } ],
+            "linearStock": [ { "name": "B", "length": 2400 } ]
+        })");
+        QVERIFY2(r.ok, qPrintable(r.error));
+        QCOMPARE(r.project.sheets[0].trim, Length(120));
+        QCOMPARE(r.project.linearStock[0].trim, Length(50));
+        const QJsonObject json = ProjectIO::toJson(r.project);
+        QVERIFY(!json.contains(QStringLiteral("trim")));
+        QVERIFY(!json.contains(QStringLiteral("barTrim")));
+        QVERIFY(ProjectIO::fromJson(json).project == r.project);
+        // Without a value there is no trim.
+        const auto none = ProjectIO::deserialize(R"({ "format": "kutlist", "version": 4, "sheets": [ { "length": 2500, "width": 1250 } ] })");
+        QCOMPARE(none.project.sheets[0].trim, Length(0));
     }
 
     void roundTrip()

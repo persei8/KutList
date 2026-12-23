@@ -121,47 +121,6 @@ Kirigami.ScrollablePage {
             }
         }
 
-        // Trim
-        Kirigami.FormLayout {
-            visible: root.section === "trim"
-            Layout.fillWidth: true
-
-            Item {
-                Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18nc("@title:group trim settings", "Sheets")
-            }
-            LengthField {
-                Kirigami.FormData.label: i18nc("@label:textbox trim of a sheet", "Top edge:")
-                key: "trimTop"
-            }
-            LengthField {
-                Kirigami.FormData.label: i18nc("@label:textbox trim of a sheet", "Bottom edge:")
-                key: "trimBottom"
-            }
-            LengthField {
-                Kirigami.FormData.label: i18nc("@label:textbox trim of a sheet", "Left edge:")
-                key: "trimLeft"
-            }
-            LengthField {
-                Kirigami.FormData.label: i18nc("@label:textbox trim of a sheet", "Right edge:")
-                key: "trimRight"
-            }
-            Hint {
-                text: i18n("Cut off at the edges of every sheet to get clean, straight edges.")
-            }
-            Item {
-                Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18nc("@title:group trim settings", "Bars")
-            }
-            LengthField {
-                Kirigami.FormData.label: i18nc("@label:textbox trim of a bar", "Start of each bar:")
-                key: "barTrim"
-            }
-            Hint {
-                text: i18n("Cut off at the start of every bar to get a clean, square end. The saw kerf is the same as for sheets.")
-            }
-        }
-
         // Pre-cut
         Kirigami.FormLayout {
             visible: root.section === "precut"

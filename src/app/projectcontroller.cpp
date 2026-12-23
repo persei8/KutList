@@ -394,18 +394,6 @@ QVariant ProjectController::option(const QString &key) const
     if (key == QLatin1String("kerf")) {
         return formatLength(p.kerf);
     }
-    if (key == QLatin1String("trimTop")) {
-        return formatLength(p.trim.top);
-    }
-    if (key == QLatin1String("trimBottom")) {
-        return formatLength(p.trim.bottom);
-    }
-    if (key == QLatin1String("trimLeft")) {
-        return formatLength(p.trim.left);
-    }
-    if (key == QLatin1String("trimRight")) {
-        return formatLength(p.trim.right);
-    }
     if (key == QLatin1String("subtractEdgeThickness")) {
         return p.subtractEdgeThickness;
     }
@@ -478,9 +466,6 @@ QVariant ProjectController::option(const QString &key) const
     if (key == QLatin1String("minBarOffcut")) {
         return formatLength(p.minBarOffcut);
     }
-    if (key == QLatin1String("barTrim")) {
-        return formatLength(p.barTrim);
-    }
     qWarning() << "Unknown option" << key;
     return {};
 }
@@ -500,14 +485,6 @@ void ProjectController::setOption(const QString &key, const QVariant &value)
             p.unit = Unit(std::clamp(value.toInt(), 0, 2));
         } else if (key == QLatin1String("kerf")) {
             setLength(p.kerf);
-        } else if (key == QLatin1String("trimTop")) {
-            setLength(p.trim.top);
-        } else if (key == QLatin1String("trimBottom")) {
-            setLength(p.trim.bottom);
-        } else if (key == QLatin1String("trimLeft")) {
-            setLength(p.trim.left);
-        } else if (key == QLatin1String("trimRight")) {
-            setLength(p.trim.right);
         } else if (key == QLatin1String("subtractEdgeThickness")) {
             p.subtractEdgeThickness = value.toBool();
         } else if (key == QLatin1String("defaultAllowance")) {
@@ -554,8 +531,6 @@ void ProjectController::setOption(const QString &key, const QVariant &value)
             setLength(p.minOffcutWidth);
         } else if (key == QLatin1String("minBarOffcut")) {
             setLength(p.minBarOffcut);
-        } else if (key == QLatin1String("barTrim")) {
-            setLength(p.barTrim);
         } else {
             qWarning() << "Unknown option" << key;
         }

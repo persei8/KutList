@@ -64,7 +64,8 @@ public:
 
     Length usable(int stockPos) const
     {
-        return m_p.linearStock[m_g.stock[stockPos]].length - m_p.barTrim;
+        const LinearStock &s = m_p.linearStock[m_g.stock[stockPos]];
+        return s.length - s.trim;
     }
 
     /// Length a set of pieces needs on a bar, without the end trim.
@@ -113,7 +114,7 @@ public:
                 --remaining[s];
                 OpenBar bar;
                 bar.stockPos = s;
-                bar.pos = m_p.barTrim;
+                bar.pos = m_p.linearStock[m_g.stock[s]].trim;
                 bar.end = m_p.linearStock[m_g.stock[s]].length;
                 res.bars.push_back(bar);
                 best = int(res.bars.size()) - 1;
@@ -189,7 +190,7 @@ private:
         Length largestOffcut = 0;
         for (const OpenBar &bar : res.bars) {
             total += bar.end;
-            largestOffcut = std::max(largestOffcut, bar.end - m_p.barTrim - needed(bar.items));
+            largestOffcut = std::max(largestOffcut, usable(bar.stockPos) - needed(bar.items));
         }
         return {qint64(res.unplaced.size()), unplacedLength, total, qint64(res.bars.size()), -largestOffcut};
     }
@@ -227,7 +228,7 @@ void LinearOptimizer::optimize(const Project &project, Solution &solution, const
     }
     for (size_t i = 0; i < project.linearStock.size(); ++i) {
         const LinearStock &s = project.linearStock[i];
-        if (!s.enabled || validateLinearStock(s, project) != Problem::None) {
+        if (!s.enabled || validateLinearStock(s) != Problem::None) {
             continue;
         }
         const QString key = project.options.considerMaterial ? materialKey(s.material) : QString();
@@ -299,7 +300,7 @@ void LinearOptimizer::optimize(const Project &project, Solution &solution, const
             BarLayout layout;
             layout.stockIndex = g.stock[bar.stockPos];
             layout.length = bar.end;
-            layout.start = project.barTrim;
+            layout.start = project.linearStock[layout.stockIndex].trim;
             Length pos = layout.start;
             // Longest pieces first on the bar.
             std::vector<int> items = bar.items;

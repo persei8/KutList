@@ -12,6 +12,24 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
+#: src/app/tablemodels.cpp:50
+#, kde-format
+msgctxt "@title:column short for trim per edge or at the start of a bar"
+msgid "Trim"
+msgstr "Besäumen"
+
+#: src/app/tablemodels.cpp:875
+#, kde-format
+msgctxt "@title:column cut off at each edge of a sheet"
+msgid "Trim per edge"
+msgstr "Besäumen je Kante"
+
+#: src/app/tablemodels.cpp:1354
+#, kde-format
+msgctxt "@title:column cut off at the start of a bar"
+msgid "Trim at the start"
+msgstr "Besäumen am Anfang"
+
 #: src/render/exporters.cpp:248
 #, kde-format
 msgctxt "fence setting: measured width of the piece minus %1"
@@ -50,29 +68,6 @@ msgstr "Der Anschlag lässt sich nicht auf dieses Maß einstellen. Führungsschi
 msgctxt "%1 planned width, %2 unit"
 msgid "Far from the planned width of %1 %2. Is this the right piece?"
 msgstr "Weicht stark von der geplanten Breite %1 %2 ab. Ist das das richtige Stück?"
-
-#: src/app/qml/Main.qml
-#, kde-format
-msgctxt "@title:tab settings page"
-msgid "Trim"
-msgstr "Besäumen"
-
-#: src/app/qml/OptionsView.qml
-#, kde-format
-msgctxt "@title:group trim settings"
-msgid "Sheets"
-msgstr "Platten"
-
-#: src/app/qml/OptionsView.qml
-#, kde-format
-msgctxt "@title:group trim settings"
-msgid "Bars"
-msgstr "Stäbe"
-
-#: src/app/qml/OptionsView.qml
-#, kde-format
-msgid "Cut off at the edges of every sheet to get clean, straight edges."
-msgstr "Wird an den Kanten jeder Platte abgeschnitten, um saubere, gerade Kanten zu erhalten."
 
 #: src/app/qml/OptionsView.qml:103
 #, kde-format
@@ -439,9 +434,8 @@ msgstr "Stäbe"
 
 #: src/render/exporters.cpp:452
 #, kde-format
-msgid "%1 bars · %2 pieces · usage %3 % · kerf %4 %5 · end trim %6 %5"
-msgstr ""
-"%1 Stäbe · %2 Teile · Ausnutzung %3 % · Schnittbreite %4 %5 · Besäumen %6 %5"
+msgid "%1 bars · %2 pieces · usage %3 % · kerf %4 %5"
+msgstr "%1 Stäbe · %2 Teile · Ausnutzung %3 % · Schnittbreite %4 %5"
 
 #: src/render/exporters.cpp:478
 #, kde-format
@@ -1599,45 +1593,6 @@ msgstr ""
 msgctxt "@label:textbox width of the saw cut"
 msgid "Kerf (blade width):"
 msgstr "Schnittbreite (Sägeblatt):"
-
-#: src/app/qml/OptionsView.qml:102
-#, kde-format
-msgctxt "@label:textbox trim of a sheet"
-msgid "Top edge:"
-msgstr "Obere Kante:"
-
-#: src/app/qml/OptionsView.qml:106
-#, kde-format
-msgctxt "@label:textbox trim of a sheet"
-msgid "Bottom edge:"
-msgstr "Untere Kante:"
-
-#: src/app/qml/OptionsView.qml:110
-#, kde-format
-msgctxt "@label:textbox trim of a sheet"
-msgid "Left edge:"
-msgstr "Linke Kante:"
-
-#: src/app/qml/OptionsView.qml:114
-#, kde-format
-msgctxt "@label:textbox trim of a sheet"
-msgid "Right edge:"
-msgstr "Rechte Kante:"
-
-#: src/app/qml/OptionsView.qml:121
-#, kde-format
-msgctxt "@label:textbox trim of a bar"
-msgid "Start of each bar:"
-msgstr "Anfang jedes Stabs:"
-
-#: src/app/qml/OptionsView.qml:125
-#, kde-format
-msgid ""
-"Cut off at the start of every bar to get a clean, square end. The saw kerf "
-"is the same as for sheets."
-msgstr ""
-"Wird am Anfang jedes Stabs abgeschnitten, um ein sauberes, rechtwinkliges "
-"Ende zu erhalten. Die Schnittbreite ist dieselbe wie bei Platten."
 
 #: src/app/qml/OptionsView.qml:136
 #, kde-format

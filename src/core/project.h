@@ -61,6 +61,7 @@ struct KUTLISTCORE_EXPORT StockSheet {
     Length thickness = 0; ///< 0 = not specified
     Grain grain = Grain::None;
     int priority = 0; ///< lower values are used first (e.g. offcuts)
+    Length trim = 0; ///< cut off at each of the four edges to get clean edges
     double price = 0.0; ///< optional price per sheet
     bool enabled = true;
 
@@ -90,6 +91,7 @@ struct KUTLISTCORE_EXPORT LinearStock {
     int quantity = 0; ///< 0 means unlimited
     QString material; ///< material name
     int priority = 0; ///< lower values are used first (e.g. offcuts)
+    Length trim = 0; ///< cut off at the start of the bar (squaring the end)
     double price = 0.0; ///< optional price per piece
     bool enabled = true;
 
@@ -182,23 +184,12 @@ struct KUTLISTCORE_EXPORT FenceLimit {
     bool operator==(const FenceLimit &) const = default;
 };
 
-/// Trim (edge clean-up cut) per sheet edge.
-struct KUTLISTCORE_EXPORT Trim {
-    Length top = 0;
-    Length bottom = 0;
-    Length left = 0;
-    Length right = 0;
-
-    bool operator==(const Trim &) const = default;
-};
-
 struct KUTLISTCORE_EXPORT Project {
-    static constexpr int FormatVersion = 3;
+    static constexpr int FormatVersion = 4;
 
     QString name;
     Unit unit = Unit::Millimetre;
     Length kerf = 32; ///< saw blade width, 3.2 mm
-    Trim trim;
     bool subtractEdgeThickness = true; ///< project-wide default, can be switched off per part
     Length defaultAllowance = 0; ///< default pre-milling allowance for new edge band types
     /// The band must be at least this much higher than the part is thick
@@ -212,8 +203,6 @@ struct KUTLISTCORE_EXPORT Project {
     /// they are marked in the plan and can be taken into stock.
     Length minOffcutLength = 3000;
     Length minOffcutWidth = 1000;
-    /// Linear cutting: waste cut off at the start of every bar (squaring the end).
-    Length barTrim = 0;
     /// Linear offcuts at least this long are kept.
     Length minBarOffcut = 3000;
     std::vector<LinearStock> linearStock;
@@ -266,9 +255,9 @@ enum class Problem {
 };
 
 KUTLISTCORE_EXPORT Problem validatePart(const Part &part, const Project &project);
-KUTLISTCORE_EXPORT Problem validateSheet(const StockSheet &sheet, const Project &project);
+KUTLISTCORE_EXPORT Problem validateSheet(const StockSheet &sheet);
 KUTLISTCORE_EXPORT Problem validateLinearPart(const LinearPart &part, const Project &project);
-KUTLISTCORE_EXPORT Problem validateLinearStock(const LinearStock &stock, const Project &project);
+KUTLISTCORE_EXPORT Problem validateLinearStock(const LinearStock &stock);
 
 /// Edge bands on the part that are too low for its thickness: band height
 /// < part thickness + Project::minEdgeOverhang. Bands without a height and

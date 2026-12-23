@@ -423,8 +423,7 @@ public:
     Rect usable(int stockIndex) const
     {
         const StockSheet &s = m_project.sheets[stockIndex];
-        const Trim &t = m_project.trim;
-        return Rect{t.left, t.bottom, s.length - t.left - t.right, s.width - t.bottom - t.top};
+        return Rect{s.trim, s.trim, s.length - 2 * s.trim, s.width - 2 * s.trim};
     }
 
     static Area itemArea(const Item &it)
@@ -1569,32 +1568,26 @@ void groupFenceSettings(std::vector<Cut> &cuts, size_t begin, const Rect &whole,
 void buildCuts(const Project &project, const StockSheet &st, const PackedSheet &s, SheetLayout &layout)
 {
     std::vector<Cut> &cuts = layout.cuts;
-    const Trim &t = project.trim;
+    const Length t = st.trim;
     const Rect &u = layout.usable;
     // With a fence limit the sheet edges are trimmed later, on the smaller
     // pieces, because the fence does not open as wide as the sheet.
     const bool limited = project.fence.enabled;
     const bool groupFences = project.options.objective == Objective::MinimizeFenceChanges;
     if (limited && !s.nodes[0].rough) {
-        FenceSequencer(project, s, -1, cuts).process(0, {{{t.left, t.right}, {t.bottom, t.top}}});
+        FenceSequencer(project, s, -1, cuts).process(0, {{{t, t}, {t, t}}});
         if (groupFences) {
             groupFenceSettings(cuts, 0, Rect{0, 0, st.length, st.width}, project.kerf);
         }
         return;
     }
     // Trim cuts first: the two long edges, then the short edges.
-    if (!limited && t.bottom > 0) {
-        cuts.push_back(Cut{0, t.bottom, st.length, false, 0, true, false, t.bottom, -1});
-    }
-    if (!limited && t.top > 0) {
-        cuts.push_back(Cut{0, st.width - t.top, st.length, false, 0, true, false, t.top, -1});
-    }
-    const Length innerH = st.width - t.bottom - t.top;
-    if (!limited && t.left > 0) {
-        cuts.push_back(Cut{t.left, t.bottom, innerH, true, 0, true, false, t.left, -1});
-    }
-    if (!limited && t.right > 0) {
-        cuts.push_back(Cut{st.length - t.right, t.bottom, innerH, true, 0, true, false, t.right, -1});
+    if (!limited && t > 0) {
+        const Length innerH = st.width - 2 * t;
+        cuts.push_back(Cut{0, t, st.length, false, 0, true, false, t, -1});
+        cuts.push_back(Cut{0, st.width - t, st.length, false, 0, true, false, t, -1});
+        cuts.push_back(Cut{t, t, innerH, true, 0, true, false, t, -1});
+        cuts.push_back(Cut{st.length - t, t, innerH, true, 0, true, false, t, -1});
     }
 
     if (!s.nodes[0].rough) {
@@ -1796,7 +1789,7 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
     }
     for (size_t si = 0; si < project.sheets.size(); ++si) {
         const StockSheet &s = project.sheets[si];
-        if (!s.enabled || validateSheet(s, project) != Problem::None) {
+        if (!s.enabled || validateSheet(s) != Problem::None) {
             continue;
         }
         const QString key = keyFor(s.material, effectiveThickness(s, project));

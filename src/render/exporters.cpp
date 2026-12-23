@@ -474,13 +474,12 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
         qreal y = pageTitle(painter,
                             area,
                             i18nc("@title linear cutting", "Bars"),
-                            i18n("%1 bars · %2 pieces · usage %3 % · kerf %4 %5 · end trim %6 %5",
+                            i18n("%1 bars · %2 pieces · usage %3 % · kerf %4 %5",
                                  st.barCount,
                                  st.linearPieceCount,
                                  QLocale().toString(st.linearUsage() * 100.0, 'f', 1),
                                  formatLength(project.kerf, project.unit),
-                                 unit,
-                                 formatLength(project.barTrim, project.unit)));
+                                 unit));
         LayoutRenderer::Style style = printStyle(8);
         const qreal barH = mm(16);
         for (size_t bi = 0; bi < solution.bars.size(); ++bi) {

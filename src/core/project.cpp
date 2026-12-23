@@ -171,7 +171,7 @@ Problem validatePart(const Part &part, const Project &project)
     return Problem::None;
 }
 
-Problem validateSheet(const StockSheet &sheet, const Project &project)
+Problem validateSheet(const StockSheet &sheet)
 {
     if (sheet.length <= 0 || sheet.width <= 0) {
         return Problem::NonPositiveSize;
@@ -179,7 +179,7 @@ Problem validateSheet(const StockSheet &sheet, const Project &project)
     if (sheet.quantity < 0) {
         return Problem::InvalidQuantity;
     }
-    if (sheet.length - project.trim.left - project.trim.right <= 0 || sheet.width - project.trim.top - project.trim.bottom <= 0) {
+    if (std::min(sheet.length, sheet.width) - 2 * sheet.trim <= 0) {
         return Problem::TrimTooLarge;
     }
     return Problem::None;
@@ -196,7 +196,7 @@ Problem validateLinearPart(const LinearPart &part, const Project &)
     return Problem::None;
 }
 
-Problem validateLinearStock(const LinearStock &stock, const Project &project)
+Problem validateLinearStock(const LinearStock &stock)
 {
     if (stock.length <= 0) {
         return Problem::NonPositiveSize;
@@ -204,7 +204,7 @@ Problem validateLinearStock(const LinearStock &stock, const Project &project)
     if (stock.quantity < 0) {
         return Problem::InvalidQuantity;
     }
-    if (stock.length - project.barTrim <= 0) {
+    if (stock.length - stock.trim <= 0) {
         return Problem::TrimTooLarge;
     }
     return Problem::None;

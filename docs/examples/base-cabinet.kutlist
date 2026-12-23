@@ -1,5 +1,4 @@
 {
-    "barTrim": 5,
     "currency": "€",
     "defaultAllowance": 0,
     "edgeBands": [
@@ -46,14 +45,16 @@
             "material": "Pine 44 × 44 mm",
             "name": "Pine 44 × 44",
             "price": 6.9,
-            "quantity": 0
+            "quantity": 0,
+            "trim": 5
         },
         {
             "length": 1200,
             "material": "Pine 44 × 44 mm",
             "name": "Pine 44 × 44 short",
             "price": 3.9,
-            "quantity": 2
+            "quantity": 2,
+            "trim": 5
         }
     ],
     "minBarOffcut": 300,
@@ -171,6 +172,7 @@
             "price": 72.45,
             "quantity": 0,
             "thickness": 19,
+            "trim": 10,
             "width": 2070
         },
         {
@@ -181,16 +183,11 @@
             "price": 72.45,
             "quantity": 2,
             "thickness": 3,
+            "trim": 10,
             "width": 2070
         }
     ],
     "subtractEdgeThickness": true,
-    "trim": {
-        "bottom": 10,
-        "left": 10,
-        "right": 10,
-        "top": 10
-    },
     "unit": "mm",
-    "version": 3
+    "version": 4
 }

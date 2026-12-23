@@ -227,6 +227,7 @@ private Q_SLOTS:
     void unplacedReasonInTable()
     {
         ProjectController c;
+        c.sheets()->setData(c.sheets()->index(0, SheetsModel::Trim), QStringLiteral("10"));
         // Longer than the default 2800 mm sheet.
         c.parts()->pasteText(0, PartsModel::Name, QStringLiteral("Too long\t3000\t500\t\t1\n"));
         c.setOption(QStringLiteral("timeLimit"), 1);
@@ -237,8 +238,9 @@ private Q_SLOTS:
         const QString warning = c.parts()->data(c.parts()->index(0, PartsModel::Name), ProjectTableModel::WarningRole).toString();
         // The reason names the usable size of the sheet (trim subtracted).
         const Project &p = c.project();
-        const QString usable = c.formatLength(p.sheets[0].length - p.trim.left - p.trim.right) + QStringLiteral(" × ")
-            + c.formatLength(p.sheets[0].width - p.trim.top - p.trim.bottom);
+        QCOMPARE(p.sheets[0].trim, fromMillimetres(10));
+        const QString usable = c.formatLength(p.sheets[0].length - 2 * p.sheets[0].trim) + QStringLiteral(" × ")
+            + c.formatLength(p.sheets[0].width - 2 * p.sheets[0].trim);
         QVERIFY2(warning.contains(usable), qPrintable(warning));
     }
 };

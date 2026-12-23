@@ -9,6 +9,7 @@
 #include <QJsonDocument>
 #include <QSaveFile>
 
+#include <algorithm>
 #include <cmath>
 
 namespace KutList::ProjectIO
@@ -38,14 +39,6 @@ Length readLen(const QJsonObject &o, const char *key, Length fallback = 0)
     return fromMillimetres(v.toDouble());
 }
 
-QJsonObject trimToJson(const Trim &t)
-{
-    return {{QStringLiteral("top"), len(t.top)},
-            {QStringLiteral("bottom"), len(t.bottom)},
-            {QStringLiteral("left"), len(t.left)},
-            {QStringLiteral("right"), len(t.right)}};
-}
-
 } // namespace
 
 QJsonObject toJson(const Project &p)
@@ -56,7 +49,6 @@ QJsonObject toJson(const Project &p)
     root[QStringLiteral("name")] = p.name;
     root[QStringLiteral("unit")] = unitToString(p.unit);
     root[QStringLiteral("kerf")] = len(p.kerf);
-    root[QStringLiteral("trim")] = trimToJson(p.trim);
     root[QStringLiteral("subtractEdgeThickness")] = p.subtractEdgeThickness;
     root[QStringLiteral("defaultAllowance")] = len(p.defaultAllowance);
     root[QStringLiteral("minEdgeOverhang")] = len(p.minEdgeOverhang);
@@ -89,7 +81,6 @@ QJsonObject toJson(const Project &p)
     root[QStringLiteral("currency")] = p.currency;
     root[QStringLiteral("minOffcutLength")] = len(p.minOffcutLength);
     root[QStringLiteral("minOffcutWidth")] = len(p.minOffcutWidth);
-    root[QStringLiteral("barTrim")] = len(p.barTrim);
     root[QStringLiteral("minBarOffcut")] = len(p.minBarOffcut);
 
     QJsonArray bands;
@@ -124,6 +115,9 @@ QJsonObject toJson(const Project &p)
         }
         if (s.thickness > 0) {
             o[QStringLiteral("thickness")] = len(s.thickness);
+        }
+        if (s.trim > 0) {
+            o[QStringLiteral("trim")] = len(s.trim);
         }
         if (s.price > 0) {
             o[QStringLiteral("price")] = s.price;
@@ -184,6 +178,9 @@ QJsonObject toJson(const Project &p)
         if (b.priority != 0) {
             o[QStringLiteral("priority")] = b.priority;
         }
+        if (b.trim > 0) {
+            o[QStringLiteral("trim")] = len(b.trim);
+        }
         if (b.price > 0) {
             o[QStringLiteral("price")] = b.price;
         }
@@ -230,16 +227,17 @@ LoadResult fromJson(const QJsonObject &root)
     }
     // Version 1 files have no pre-cut settings; the defaults (disabled) apply.
     // Version 2 files have a list of materials (converted below).
+    // Up to version 3 the trim was a project setting, per sheet edge and for
+    // all bars. It now belongs to the stock item; a sheet has one value for all
+    // edges, so the largest one is taken.
 
     Project &p = r.project;
     p.name = root.value(QStringLiteral("name")).toString();
     p.unit = unitFromString(root.value(QStringLiteral("unit")).toString());
     p.kerf = readLen(root, "kerf", p.kerf);
     const QJsonObject trim = root.value(QStringLiteral("trim")).toObject();
-    p.trim.top = readLen(trim, "top");
-    p.trim.bottom = readLen(trim, "bottom");
-    p.trim.left = readLen(trim, "left");
-    p.trim.right = readLen(trim, "right");
+    const Length oldSheetTrim = std::max({readLen(trim, "top"), readLen(trim, "bottom"), readLen(trim, "left"), readLen(trim, "right")});
+    const Length oldBarTrim = readLen(root, "barTrim");
     p.subtractEdgeThickness = root.value(QStringLiteral("subtractEdgeThickness")).toBool(true);
     p.defaultAllowance = readLen(root, "defaultAllowance", p.defaultAllowance);
     p.minEdgeOverhang = readLen(root, "minEdgeOverhang", p.minEdgeOverhang);
@@ -275,7 +273,6 @@ LoadResult fromJson(const QJsonObject &root)
     p.currency = root.value(QStringLiteral("currency")).toString(p.currency);
     p.minOffcutLength = readLen(root, "minOffcutLength", p.minOffcutLength);
     p.minOffcutWidth = readLen(root, "minOffcutWidth", p.minOffcutWidth);
-    p.barTrim = readLen(root, "barTrim", p.barTrim);
     p.minBarOffcut = readLen(root, "minBarOffcut", p.minBarOffcut);
 
     // Files before 0.1 had a separate list of materials, referenced by id.
@@ -327,6 +324,7 @@ LoadResult fromJson(const QJsonObject &root)
         s.width = readLen(o, "width");
         s.quantity = o.value(QStringLiteral("quantity")).toInt(1);
         s.thickness = readLen(o, "thickness");
+        s.trim = readLen(o, "trim", oldSheetTrim);
         s.price = o.value(QStringLiteral("price")).toDouble(0.0);
         if (const auto it = oldMaterials.constFind(o.value(QStringLiteral("material")).toString()); it != oldMaterials.constEnd() && s.price <= 0
             && it->pricePerSquareMetre > 0) {
@@ -366,6 +364,7 @@ LoadResult fromJson(const QJsonObject &root)
         b.quantity = o.value(QStringLiteral("quantity")).toInt(0);
         b.material = readMaterial(o, nullptr);
         b.priority = o.value(QStringLiteral("priority")).toInt(0);
+        b.trim = readLen(o, "trim", oldBarTrim);
         b.price = o.value(QStringLiteral("price")).toDouble(0.0);
         b.enabled = o.value(QStringLiteral("enabled")).toBool(true);
         p.linearStock.push_back(b);

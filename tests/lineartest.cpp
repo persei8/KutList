@@ -112,7 +112,7 @@ private Q_SLOTS:
     void endTrimAndLimitedStock()
     {
         Project p = barProject();
-        p.barTrim = 100;
+        p.linearStock[0].trim = 100;
         p.linearStock[0].quantity = 1;
         p.linearParts.push_back(piece(11950, 2)); // 2 x 1195 + 3 mm kerf + 10 mm trim = 2403 > 2400
         const Solution s = Optimizer::optimize(p);
@@ -140,7 +140,7 @@ private Q_SLOTS:
     void roundTrip()
     {
         Project p = barProject();
-        p.barTrim = 50;
+        p.linearStock[0].trim = 50;
         p.minBarOffcut = 2500;
         p.minOffcutLength = 4000;
         p.linearStock[0].price = 4.5;

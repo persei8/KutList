@@ -16,7 +16,6 @@ Project sheetProject(int quantity = 0)
 {
     Project p;
     p.kerf = 0;
-    p.trim = Trim{};
     p.options.timeLimitMs = 0;
     p.options.randomRuns = 5;
     p.options.generations = 0;
@@ -106,7 +105,7 @@ private Q_SLOTS:
     void tooLarge()
     {
         Project p = sheetProject();
-        p.trim = Trim{fromMillimetres(10), fromMillimetres(10), fromMillimetres(10), fromMillimetres(10)};
+        p.sheets[0].trim = fromMillimetres(10);
         Part pt = oakPart(990, 300); // 980 mm usable
         p.parts.push_back(pt);
         QCOMPARE(unplacedOf(Optimizer::optimize(p), 0), 1);
@@ -163,9 +162,9 @@ private Q_SLOTS:
     {
         Project p;
         p.kerf = 0;
-        p.barTrim = fromMillimetres(5);
         LinearStock b;
         b.length = fromMillimetres(2400);
+        b.trim = fromMillimetres(5);
         b.quantity = 1;
         b.material = QStringLiteral("Pine");
         p.linearStock.push_back(b);

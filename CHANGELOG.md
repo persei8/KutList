@@ -21,7 +21,7 @@ All notable changes to KutList are listed here. The format follows
 
 ### Changed
 
-- Project settings: the trims of sheets and bars have their own “Trim” category
+- The trim is now set per stock sheet (one value for all four edges) and per bar in stock, in the tables, instead of in the project settings; the default is 0. Older projects are converted: every sheet gets the largest of the four former values. Projects saved now can not be opened with 0.1.1
 - Goal “Fewest fence changes”: cuts with the same fence setting follow each other within a panel, also across strips; the statistics show how often the fence is moved
 - Table columns are only as wide as their header and contents; “Thickness” and “Priority” are
   abbreviated in the header, with the full title as tooltip

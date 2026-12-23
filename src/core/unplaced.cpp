@@ -36,7 +36,7 @@ UnplacedDiagnosis diagnoseUnplaced(const Part &part, const Project &project)
     std::vector<const StockSheet *> matching;
     std::vector<Length> materialThicknesses;
     for (const StockSheet &s : project.sheets) {
-        if (!s.enabled || validateSheet(s, project) != Problem::None) {
+        if (!s.enabled || validateSheet(s) != Problem::None) {
             continue;
         }
         if (considerMaterial) {
@@ -66,15 +66,14 @@ UnplacedDiagnosis diagnoseUnplaced(const Part &part, const Project &project)
         return d;
     }
 
-    const Trim &t = project.trim;
     bool fits = false;
     bool fitsRotated = false;
     Area bestArea = -1;
     int stockCount = 0;
     bool unlimited = false;
     for (const StockSheet *s : matching) {
-        const Length ul = s->length - t.left - t.right;
-        const Length uw = s->width - t.bottom - t.top;
+        const Length ul = s->length - 2 * s->trim;
+        const Length uw = s->width - 2 * s->trim;
         if (Area(ul) * Area(uw) > bestArea) {
             bestArea = Area(ul) * Area(uw);
             d.maxLength = ul;
@@ -112,14 +111,14 @@ UnplacedDiagnosis diagnoseUnplaced(const LinearPart &part, const Project &projec
     bool unlimited = false;
     int stockCount = 0;
     for (const LinearStock &s : project.linearStock) {
-        if (!s.enabled || validateLinearStock(s, project) != Problem::None) {
+        if (!s.enabled || validateLinearStock(s) != Problem::None) {
             continue;
         }
         if (project.options.considerMaterial && materialKey(s.material) != material) {
             continue;
         }
         any = true;
-        const Length usable = s.length - project.barTrim;
+        const Length usable = s.length - s.trim;
         d.maxLength = std::max(d.maxLength, usable);
         fits = fits || part.length <= usable;
         unlimited = unlimited || s.quantity == 0;

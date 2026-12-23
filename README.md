@@ -39,9 +39,9 @@ To build from source, see [Building](#building).
 
 1. Enter your parts on the **Parts** tab (or paste them from a spreadsheet, or import a CSV file
    from the menu).
-2. Enter the sheets you have on **Stock Sheets**, and bars or battens on **Bar Parts** and
-   **Bar Stock**.
-3. Set the saw kerf, edge trim and goal in **Project Settings** (menu, Ctrl+,), then
+2. Enter the sheets you have on **Stock Sheets** (with the edge trim, if needed), and bars or
+   battens on **Bar Parts** and **Bar Stock**.
+3. Set the saw kerf and goal in **Project Settings** (menu, Ctrl+,), then
    press **Optimize** (F5).
 4. Export the plan as PDF (Ctrl+P), print labels, or take the plan to the saw in workshop mode
    (F11).
@@ -67,7 +67,7 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
 - CSV import of parts and stock sheets with column assignment (headers in English and German and
   common CSV exports of other cut list programs are recognized)
 - Guillotine cutting (every cut runs through the whole piece) with
-  - saw kerf and edge trim per sheet side
+  - saw kerf and edge trim per stock sheet (the same on all four edges)
   - grain direction of parts and sheets
   - materials by name (parts go only on sheets of the same material)
   - stock quantities, unlimited stock and sheet priorities (use offcuts first)
@@ -95,7 +95,7 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
 - Offcut stock management: offcuts above a configurable minimum size (sheets: length and width,
   bars: length) are marked green in the plan; "Take Offcuts into Stock" adds them as stock rows
   with priority −1 (used first) and can remove the used sheets and bars from the stock
-- Linear (1D) cutting for bars, battens and beams: own parts and stock tables, saw kerf, end trim,
+- Linear (1D) cutting for bars, battens and beams: own parts and stock tables, saw kerf, end trim per bar,
   several stock lengths, materials, priorities, prices; bar diagrams in the result, PDF, CSV,
   labels and workshop mode (length stop per piece)
 - Workshop mode (F11): full screen, one cut per step with fence setting and length in large type;
