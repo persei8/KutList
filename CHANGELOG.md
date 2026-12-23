@@ -8,6 +8,7 @@ All notable changes to KutList are listed here. The format follows
 
 ### Added
 
+- Workshop mode: the piece to be cut is outlined with its size, the rest of the sheet is faded
 - Workshop mode: jump to the next or previous panel, sheet or bar (buttons, or Down and Up)
 - Limited rip fence (Project Settings, saw section): wide pieces are cut with the remaining piece against the fence, edges are trimmed once the piece is narrow enough, other cuts are marked for the guide rail; the workshop mode asks for the measured width where a part depends on it
 - On the very first start KutList asks whether to start with an empty project or with the example project (base cabinet)
@@ -20,6 +21,8 @@ All notable changes to KutList are listed here. The format follows
 
 ### Changed
 
+- Project settings: the trims of sheets and bars have their own “Trim” category
+- Goal “Fewest fence changes”: cuts with the same fence setting follow each other within a panel, also across strips; the statistics show how often the fence is moved
 - Table columns are only as wide as their header and contents; “Thickness” and “Priority” are
   abbreviated in the header, with the full title as tooltip
 - Parts table and edge banding dialog: the grain and edge symbols show the part upright (width

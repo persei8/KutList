@@ -116,6 +116,7 @@ struct RunResult {
 };
 
 void buildCuts(const Project &project, const StockSheet &st, const PackedSheet &s, SheetLayout &layout);
+int countFenceChanges(const std::vector<Cut> &cuts);
 
 class Packer
 {
@@ -816,6 +817,7 @@ private:
         Length cutLength = 0;
         qint64 roughCount = 0;
         Length roughLength = 0;
+        qint64 fenceChanges = 0;
         std::vector<Length> fences;
         const bool countFences = m_project.options.objective == Objective::MinimizeFenceChanges;
         for (const auto &s : res.sheets) {
@@ -842,7 +844,6 @@ private:
         const qint64 unplaced = qint64(res.unplaced.size());
         if (m_project.fence.enabled) {
             // Cuts that do not work with the fence need the hand saw as well.
-            fences.clear();
             for (const auto &s : res.sheets) {
                 const int stockIndex = m_group.stock[s.stockPos];
                 SheetLayout layout;
@@ -852,10 +853,9 @@ private:
                     if (c.method == CutMethod::GuideRail) {
                         ++roughCount;
                         roughLength += c.length;
-                    } else if (!c.rough) {
-                        fences.push_back(c.fence);
                     }
                 }
+                fenceChanges += countFences ? countFenceChanges(layout.cuts) : 0;
             }
         }
         const qint64 sheets = qint64(res.sheets.size());
@@ -864,7 +864,9 @@ private:
             return {unplaced, unplacedArea, sheets, roughCount, cutCount + roughCount, cutLength + roughLength, roughLength, usedArea};
         case Objective::MinimizeFenceChanges: {
             std::sort(fences.begin(), fences.end());
-            const qint64 distinct = std::unique(fences.begin(), fences.end()) - fences.begin();
+            // With a fence limit the real sequence is known, otherwise the
+            // number of different settings is a good estimate.
+            const qint64 distinct = m_project.fence.enabled ? fenceChanges : std::unique(fences.begin(), fences.end()) - fences.begin();
             return {unplaced, unplacedArea, sheets, roughCount, distinct, usedArea, cutCount, roughLength};
         }
         case Objective::MinimizeWaste:
@@ -1402,6 +1404,167 @@ private:
     std::vector<Cut> &m_cuts;
 };
 
+/// Fence setting of a cut for counting changes. Measured cuts always need a
+/// new setting; guide rail and rough cuts do not use the fence (0).
+int countFenceChanges(const std::vector<Cut> &cuts)
+{
+    int changes = 0;
+    Length current = 0;
+    for (const Cut &c : cuts) {
+        if (c.rough || c.method == CutMethod::GuideRail || c.fence <= 0) {
+            continue;
+        }
+        if (c.measure > 0 || c.fence != current) {
+            ++changes;
+        }
+        current = c.measure > 0 ? 0 : c.fence;
+    }
+    return changes;
+}
+
+/// Follows a sequence of cuts and keeps the pieces they produce.
+class CutReplay
+{
+public:
+    struct Piece {
+        Rect r;
+        int from = -1; ///< index of the cut that produced it, -1: the whole
+    };
+
+    explicit CutReplay(const Rect &whole)
+        : m_pieces{Piece{whole, -1}}
+    {
+    }
+
+    /// Cuts the piece the cut runs through and returns it as it was before,
+    /// or nothing if there is no such piece.
+    std::optional<Piece> apply(const Cut &c, int index, Length kerf)
+    {
+        const Length middle = (c.vertical ? c.y : c.x) + c.length / 2;
+        const auto it = std::find_if(m_pieces.begin(), m_pieces.end(), [&](const Piece &p) {
+            const Rect &r = p.r;
+            return c.vertical ? c.x > r.x && c.x < r.x + r.w && middle > r.y && middle < r.y + r.h
+                              : c.y > r.y && c.y < r.y + r.h && middle > r.x && middle < r.x + r.w;
+        });
+        if (it == m_pieces.end()) {
+            return std::nullopt;
+        }
+        const Piece piece = *it;
+        const Rect &r = piece.r;
+        m_pieces.erase(it);
+        const Length size = c.vertical ? r.w : r.h;
+        const Length pos = c.vertical ? c.x - r.x : c.y - r.y;
+        const bool lowTrim = c.trim && pos == c.offset;
+        const Length after = c.trim ? pos : pos + kerf;
+        auto add = [&](Length a, Length b) {
+            if (b > a) {
+                m_pieces.push_back(Piece{c.vertical ? Rect{r.x + a, r.y, b - a, r.h} : Rect{r.x, r.y + a, r.w, b - a}, index});
+            }
+        };
+        if (!lowTrim) {
+            add(0, pos);
+        }
+        if (!c.trim || lowTrim) {
+            add(after, size);
+        }
+        return piece;
+    }
+
+private:
+    std::vector<Piece> m_pieces;
+};
+
+/// Fills Cut::piece of all cuts of a sheet.
+void assignPieces(const Project &project, SheetLayout &layout)
+{
+    CutReplay replay(Rect{0, 0, layout.length, layout.width});
+    for (size_t i = 0; i < layout.cuts.size(); ++i) {
+        Cut &c = layout.cuts[i];
+        if (const auto piece = replay.apply(c, int(i), c.rough ? project.preCut.kerf : project.kerf)) {
+            c.piece = piece->r;
+        }
+    }
+}
+
+/// Reorders the cuts of one panel (or whole sheet) from index begin on, so
+/// that cuts with the same fence setting follow each other. A cut only has to
+/// wait for the cut that produces its piece, so e.g. all strips are cut to
+/// their first piece before the fence is moved.
+void groupFenceSettings(std::vector<Cut> &cuts, size_t begin, const Rect &whole, Length kerf)
+{
+    struct Step {
+        Cut cut;
+        int parent = -1;
+        Length fence = 0; ///< 0: does not use the fence
+        bool done = false;
+    };
+    CutReplay replay(whole);
+    std::vector<Step> steps;
+    for (size_t i = begin; i < cuts.size(); ++i) {
+        const Cut &c = cuts[i];
+        const int index = int(steps.size());
+        Step step{c, index - 1, c.fence, false};
+        const auto piece = replay.apply(c, index, kerf);
+        if (!piece) {
+            return; // not a plain guillotine sequence: keep the order
+        }
+        step.parent = piece->from;
+        if (c.method == CutMethod::GuideRail) {
+            step.fence = 0;
+        } else if (c.trim && c.fence <= 0) {
+            step.fence = (c.vertical ? piece->r.w : piece->r.h) - c.offset;
+        }
+        steps.push_back(step);
+    }
+
+    const int count = int(steps.size());
+    auto ready = [&](int i) {
+        return !steps[i].done && (steps[i].parent < 0 || steps[steps[i].parent].done);
+    };
+    // Number of cuts with this setting that stay blocked by other settings.
+    auto blocked = [&](Length fence) {
+        std::vector<bool> reached(count, false);
+        int n = 0;
+        for (int i = 0; i < count; ++i) { // parents come before their children
+            if (steps[i].done) {
+                reached[i] = true;
+            } else if (steps[i].fence == fence) {
+                reached[i] = steps[i].parent < 0 || reached[steps[i].parent];
+                n += reached[i] ? 0 : 1;
+            }
+        }
+        return n;
+    };
+    Length current = -1;
+    for (int k = 0; k < count; ++k) {
+        int next = -1;
+        for (int i = 0; i < count && next < 0; ++i) {
+            if (ready(i) && (steps[i].fence == 0 || (steps[i].fence == current && steps[i].cut.measure == 0))) {
+                next = i;
+            }
+        }
+        if (next < 0) {
+            // Move the fence: preferably to a setting that is then finished.
+            int fewest = 0;
+            for (int i = 0; i < count; ++i) {
+                if (!ready(i)) {
+                    continue;
+                }
+                const int n = steps[i].cut.measure > 0 ? 0 : blocked(steps[i].fence);
+                if (next < 0 || n < fewest) {
+                    next = i;
+                    fewest = n;
+                }
+            }
+        }
+        steps[next].done = true;
+        if (steps[next].fence > 0) {
+            current = steps[next].cut.measure > 0 ? -1 : steps[next].fence;
+        }
+        cuts[begin + size_t(k)] = steps[next].cut;
+    }
+}
+
 /// Fills cuts and rough panels of a layout from the cut tree.
 void buildCuts(const Project &project, const StockSheet &st, const PackedSheet &s, SheetLayout &layout)
 {
@@ -1411,8 +1574,12 @@ void buildCuts(const Project &project, const StockSheet &st, const PackedSheet &
     // With a fence limit the sheet edges are trimmed later, on the smaller
     // pieces, because the fence does not open as wide as the sheet.
     const bool limited = project.fence.enabled;
+    const bool groupFences = project.options.objective == Objective::MinimizeFenceChanges;
     if (limited && !s.nodes[0].rough) {
         FenceSequencer(project, s, -1, cuts).process(0, {{{t.left, t.right}, {t.bottom, t.top}}});
+        if (groupFences) {
+            groupFenceSettings(cuts, 0, Rect{0, 0, st.length, st.width}, project.kerf);
+        }
         return;
     }
     // Trim cuts first: the two long edges, then the short edges.
@@ -1432,6 +1599,9 @@ void buildCuts(const Project &project, const StockSheet &st, const PackedSheet &
 
     if (!s.nodes[0].rough) {
         collectCuts(s, 0, -1, cuts);
+        if (groupFences) {
+            groupFenceSettings(cuts, 0, Rect{0, 0, st.length, st.width}, project.kerf);
+        }
         return;
     }
 
@@ -1492,9 +1662,13 @@ void buildCuts(const Project &project, const StockSheet &st, const PackedSheet &
         const int panel = int(layout.roughPanels.size());
         const Rect raw = untrimmed(r);
         layout.roughPanels.push_back(raw);
+        const size_t begin = cuts.size();
         if (limited) {
             FenceSequencer(project, s, panel, cuts)
                 .process(n, {{{r.x - raw.x, raw.x + raw.w - r.x - r.w}, {r.y - raw.y, raw.y + raw.h - r.y - r.h}}});
+            if (groupFences) {
+                groupFenceSettings(cuts, begin, raw, project.kerf);
+            }
             continue;
         }
         // Trim the rough edges; the first two cuts run over the untrimmed length.
@@ -1511,6 +1685,9 @@ void buildCuts(const Project &project, const StockSheet &st, const PackedSheet &
             cuts.push_back(Cut{r.x + r.w, r.y, r.h, true, s.nodes[n].depth, true, false, raw.x + raw.w - r.x - r.w, panel});
         }
         collectCuts(s, n, panel, cuts);
+        if (groupFences) {
+            groupFenceSettings(cuts, begin, raw, project.kerf);
+        }
     }
 }
 
@@ -1937,6 +2114,7 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
                 }
             }
             buildCuts(project, st, ps, layout);
+            assignPieces(project, layout);
             solution.sheets.push_back(std::move(layout));
         }
         for (int idx : best.unplaced) {
@@ -1976,6 +2154,7 @@ Statistics Optimizer::computeStatistics(const Project &project, const Solution &
                 st.hasCost = true;
             }
         }
+        st.fenceChanges += countFenceChanges(s.cuts);
         for (const auto &c : s.cuts) {
             if (c.rough) {
                 ++st.roughCutCount;

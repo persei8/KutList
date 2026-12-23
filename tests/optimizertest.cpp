@@ -544,8 +544,11 @@ private Q_SLOTS:
 
     void fenceLimitProperties()
     {
-        for (const bool preCut : {false, true}) {
+        for (const int variant : {0, 1, 2, 3}) {
+            const bool preCut = variant & 1;
             Project p = baseProject(28000, 20700);
+            // Grouping the fence settings must keep the cuts possible.
+            p.options.objective = variant & 2 ? Objective::MinimizeFenceChanges : Objective::MinimizeWaste;
             p.kerf = 32;
             p.trim = Trim{100, 100, 100, 100};
             p.preCut.enabled = preCut;
@@ -590,6 +593,7 @@ private Q_SLOTS:
                     QVERIFY2(found >= 0, "cut does not run through a whole piece");
                     const Piece piece = pieces[found];
                     const Rect r = piece.r;
+                    QCOMPARE(c.piece, r);
                     pieces.erase(pieces.begin() + found);
                     const Length start = c.vertical ? r.x : r.y;
                     const Length size = c.vertical ? r.w : r.h;
@@ -623,6 +627,26 @@ private Q_SLOTS:
                 }
             }
         }
+    }
+
+    void fenceChangesGrouped()
+    {
+        // 3 x 3 equal parts, trims on all sides, too wide for the fence: each
+        // strip needs 380 for the first piece and 370 for the others. The fence
+        // must not move back and forth for every strip.
+        Project p = baseProject(10419, 11364);
+        p.kerf = 32;
+        p.trim = Trim{100, 100, 100, 100};
+        p.fence.enabled = true;
+        p.sheets[0].grain = Grain::Width;
+        p.parts = {makePart(3700, 3385, 9, Grain::Length)};
+        p.options.objective = Objective::MinimizeFenceChanges;
+        const Solution s = Optimizer::optimize(p);
+        QVERIFY(s.unplaced.empty());
+        QCOMPARE(s.sheets.size(), size_t(1));
+        QCOMPARE(s.stats.guideRailCuts, 0);
+        QCOMPARE(s.stats.fenceSettings, 4);
+        QCOMPARE(s.stats.fenceChanges, 4);
     }
 
     void preCutFewRoughCuts()

@@ -51,6 +51,29 @@ msgctxt "%1 planned width, %2 unit"
 msgid "Far from the planned width of %1 %2. Is this the right piece?"
 msgstr "Weicht stark von der geplanten Breite %1 %2 ab. Ist das das richtige Stück?"
 
+#: src/app/qml/Main.qml
+#, kde-format
+msgctxt "@title:tab settings page"
+msgid "Trim"
+msgstr "Besäumen"
+
+#: src/app/qml/OptionsView.qml
+#, kde-format
+msgctxt "@title:group trim settings"
+msgid "Sheets"
+msgstr "Platten"
+
+#: src/app/qml/OptionsView.qml
+#, kde-format
+msgctxt "@title:group trim settings"
+msgid "Bars"
+msgstr "Stäbe"
+
+#: src/app/qml/OptionsView.qml
+#, kde-format
+msgid "Cut off at the edges of every sheet to get clean, straight edges."
+msgstr "Wird an den Kanten jeder Platte abgeschnitten, um saubere, gerade Kanten zu erhalten."
+
 #: src/app/qml/OptionsView.qml:103
 #, kde-format
 msgctxt "@label:checkbox"
@@ -66,14 +89,14 @@ msgstr "Begrenzte Anschlagbreite"
 #: src/app/qml/OptionsView.qml:109
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Largest distance to the blade:"
-msgstr "Größter Abstand zum Sägeblatt:"
+msgid "Largest distance:"
+msgstr "Größter Abstand:"
 
 #: src/app/qml/OptionsView.qml:114
 #, kde-format
 msgctxt "@label:textbox"
-msgid "Narrowest strip at the fence:"
-msgstr "Schmalster Streifen am Anschlag:"
+msgid "Narrowest strip:"
+msgstr "Schmalster Streifen:"
 
 #: src/app/qml/OptionsView.qml:120
 #, kde-format
@@ -90,6 +113,12 @@ msgstr "Schienenschnitte"
 #, kde-format
 msgid "Cuts that are not possible with the limited fence width"
 msgstr "Schnitte, die mit der begrenzten Anschlagbreite nicht möglich sind"
+
+#: src/app/qml/WorkshopPage.qml
+#, kde-format
+msgctxt "@label size of the piece that is cut now"
+msgid "Current piece"
+msgstr "Aktuelles Stück"
 
 #: src/app/qml/WorkshopPage.qml
 #, kde-format
@@ -1573,33 +1602,33 @@ msgstr "Schnittbreite (Sägeblatt):"
 
 #: src/app/qml/OptionsView.qml:102
 #, kde-format
-msgctxt "@label:textbox"
-msgid "Trim, top edge:"
-msgstr "Besäumen, obere Kante:"
+msgctxt "@label:textbox trim of a sheet"
+msgid "Top edge:"
+msgstr "Obere Kante:"
 
 #: src/app/qml/OptionsView.qml:106
 #, kde-format
-msgctxt "@label:textbox"
-msgid "Trim, bottom edge:"
-msgstr "Besäumen, untere Kante:"
+msgctxt "@label:textbox trim of a sheet"
+msgid "Bottom edge:"
+msgstr "Untere Kante:"
 
 #: src/app/qml/OptionsView.qml:110
 #, kde-format
-msgctxt "@label:textbox"
-msgid "Trim, left edge:"
-msgstr "Besäumen, linke Kante:"
+msgctxt "@label:textbox trim of a sheet"
+msgid "Left edge:"
+msgstr "Linke Kante:"
 
 #: src/app/qml/OptionsView.qml:114
 #, kde-format
-msgctxt "@label:textbox"
-msgid "Trim, right edge:"
-msgstr "Besäumen, rechte Kante:"
+msgctxt "@label:textbox trim of a sheet"
+msgid "Right edge:"
+msgstr "Rechte Kante:"
 
 #: src/app/qml/OptionsView.qml:121
 #, kde-format
-msgctxt "@label:textbox"
-msgid "End trim of each bar:"
-msgstr "Besäumen am Stabanfang:"
+msgctxt "@label:textbox trim of a bar"
+msgid "Start of each bar:"
+msgstr "Anfang jedes Stabs:"
 
 #: src/app/qml/OptionsView.qml:125
 #, kde-format
@@ -1975,8 +2004,8 @@ msgstr "Anschlageinstellungen"
 
 #: src/app/qml/StatisticsBar.qml:78
 #, kde-format
-msgid "Number of different fence settings for the fine cuts"
-msgstr "Anzahl verschiedener Anschlageinstellungen für die Feinschnitte"
+msgid "Number of different fence settings for the fine cuts. The fence is moved %1 times."
+msgstr "Anzahl verschiedener Anschlageinstellungen für die Feinschnitte. Der Anschlag wird %1-mal verstellt."
 
 #: src/app/qml/StatisticsBar.qml:82
 #, kde-format

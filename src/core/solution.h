@@ -67,6 +67,7 @@ struct Cut {
     bool rough = false; ///< pre-cut with the hand saw (see PreCut)
     Length offset = 0; ///< distance from the reference edge of the piece being cut (fence setting); trim cuts: width taken off
     int panel = -1; ///< index into SheetLayout::roughPanels for cuts inside a pre-cut panel
+    Rect piece = {}; ///< the piece as it is before this cut (position on the sheet); empty if unknown
     CutMethod method = CutMethod::Fence;
     /// Distance between fence and blade, or from the reference edge to the
     /// mark (GuideRail). 0 for trim cuts planned without a fence limit.
@@ -145,6 +146,7 @@ struct Statistics {
     Area toleranceArea = 0; ///< area lost to the extra width of rough cuts
     int oversizedCount = 0; ///< placed part instances larger than the table saw limit
     int guideRailCuts = 0; ///< cuts that are not possible with the fence (see FenceLimit)
+    int fenceChanges = 0; ///< how often the fence is moved in sawing order (trims without a setting excluded)
     int fenceSettings = 0; ///< number of distinct fence settings over all cuts
     int barCount = 0;
     Length barLength = 0; ///< total length of the used bars

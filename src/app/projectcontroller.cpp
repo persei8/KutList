@@ -961,6 +961,7 @@ QVariantMap ProjectController::statistics() const
     m[QStringLiteral("roughCuts")] = st.roughCutCount;
     m[QStringLiteral("roughCutLength")] = p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(st.roughCutLength / 3048.0, 0, 'f', 1)
                                                               : QStringLiteral("%1 m").arg(st.roughCutLength / 10000.0, 0, 'f', 2);
+    m[QStringLiteral("fenceChanges")] = st.fenceChanges;
     m[QStringLiteral("guideRailCuts")] = st.guideRailCuts;
     m[QStringLiteral("toleranceArea")] = area(st.toleranceArea);
     m[QStringLiteral("oversized")] = st.oversizedCount;
@@ -1244,6 +1245,9 @@ QVariantList ProjectController::workshopSteps() const
             e[QStringLiteral("trim")] = onlyTakeOff;
             e[QStringLiteral("fence")] = onlyTakeOff ? takeOff : QStringLiteral("%1 %2").arg(KutList::formatLength(c.fence, p.unit), unitToString(p.unit));
             e[QStringLiteral("takeOff")] = c.trim && !onlyTakeOff ? takeOff : QString();
+            e[QStringLiteral("piece")] = c.piece.area() > 0
+                ? QStringLiteral("%1 × %2 %3").arg(KutList::formatLength(c.piece.w, p.unit), KutList::formatLength(c.piece.h, p.unit), unitToString(p.unit))
+                : QString();
             e[QStringLiteral("farSide")] = c.method == CutMethod::FarSide;
             e[QStringLiteral("guideRail")] = c.method == CutMethod::GuideRail;
             e[QStringLiteral("measure")] = c.measure > 0 ? KutList::formatLength(c.measure, p.unit) : QString();
@@ -1272,6 +1276,7 @@ QVariantList ProjectController::workshopSteps() const
             e[QStringLiteral("rough")] = false;
             e[QStringLiteral("trim")] = false;
             e[QStringLiteral("takeOff")] = QString();
+            e[QStringLiteral("piece")] = QString();
             e[QStringLiteral("farSide")] = false;
             e[QStringLiteral("guideRail")] = false;
             e[QStringLiteral("measure")] = QString();

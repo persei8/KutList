@@ -75,7 +75,7 @@ Flow {
     Figure {
         label: i18nc("@label statistics, number of different fence positions", "Fence settings")
         value: root.stats.fenceSettings ?? 0
-        toolTip: i18n("Number of different fence settings for the fine cuts")
+        toolTip: i18n("Number of different fence settings for the fine cuts. The fence is moved %1 times.", root.stats.fenceChanges ?? 0)
     }
     Figure {
         visible: (root.stats.guideRailCuts ?? 0) > 0

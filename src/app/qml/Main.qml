@@ -373,6 +373,11 @@ Kirigami.ApplicationWindow {
             SettingsModule {
                 moduleId: "saw"
                 text: i18nc("@title:tab settings page", "Saw")
+                icon.name: "tools"
+            },
+            SettingsModule {
+                moduleId: "trim"
+                text: i18nc("@title:tab settings page", "Trim")
                 icon.name: "transform-crop"
             },
             SettingsModule {

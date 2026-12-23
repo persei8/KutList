@@ -106,12 +106,12 @@ Kirigami.ScrollablePage {
                 onToggled: ProjectController.setOption("fenceEnabled", checked)
             }
             LengthField {
-                Kirigami.FormData.label: i18nc("@label:textbox", "Largest distance to the blade:")
+                Kirigami.FormData.label: i18nc("@label:textbox", "Largest distance:")
                 key: "fenceMax"
                 enabled: fenceCheck.checked
             }
             LengthField {
-                Kirigami.FormData.label: i18nc("@label:textbox", "Narrowest strip at the fence:")
+                Kirigami.FormData.label: i18nc("@label:textbox", "Narrowest strip:")
                 key: "fenceMinStrip"
                 enabled: fenceCheck.checked
             }
@@ -119,30 +119,42 @@ Kirigami.ScrollablePage {
                 enabled: fenceCheck.checked
                 text: i18n("Wider pieces are cut with the remaining piece against the fence. Edges are trimmed once the piece is narrow enough. Cuts that do not work either way are marked for the guide rail. Switch this off for a panel saw with a sliding table.")
             }
+        }
+
+        // Trim
+        Kirigami.FormLayout {
+            visible: root.section === "trim"
+            Layout.fillWidth: true
+
             Item {
                 Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18nc("@title:group trim settings", "Sheets")
             }
             LengthField {
-                Kirigami.FormData.label: i18nc("@label:textbox", "Trim, top edge:")
+                Kirigami.FormData.label: i18nc("@label:textbox trim of a sheet", "Top edge:")
                 key: "trimTop"
             }
             LengthField {
-                Kirigami.FormData.label: i18nc("@label:textbox", "Trim, bottom edge:")
+                Kirigami.FormData.label: i18nc("@label:textbox trim of a sheet", "Bottom edge:")
                 key: "trimBottom"
             }
             LengthField {
-                Kirigami.FormData.label: i18nc("@label:textbox", "Trim, left edge:")
+                Kirigami.FormData.label: i18nc("@label:textbox trim of a sheet", "Left edge:")
                 key: "trimLeft"
             }
             LengthField {
-                Kirigami.FormData.label: i18nc("@label:textbox", "Trim, right edge:")
+                Kirigami.FormData.label: i18nc("@label:textbox trim of a sheet", "Right edge:")
                 key: "trimRight"
+            }
+            Hint {
+                text: i18n("Cut off at the edges of every sheet to get clean, straight edges.")
             }
             Item {
                 Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18nc("@title:group trim settings", "Bars")
             }
             LengthField {
-                Kirigami.FormData.label: i18nc("@label:textbox", "End trim of each bar:")
+                Kirigami.FormData.label: i18nc("@label:textbox trim of a bar", "Start of each bar:")
                 key: "barTrim"
             }
             Hint {

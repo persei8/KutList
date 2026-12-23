@@ -325,6 +325,20 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
     // Cuts: rough cuts always, fine cuts with numbers on request or in the
     // workshop mode (current cut highlighted, earlier cuts greyed out).
     const bool workshop = style.currentCut >= 0;
+    if (workshop && style.currentCut < int(m_layout.cuts.size()) && m_layout.cuts[style.currentCut].piece.area() > 0) {
+        // The piece to be cut now stands out, everything else is faded.
+        const QRectF piece = mapRect(m_layout.cuts[style.currentCut].piece);
+        QPainterPath others;
+        others.addRect(sheetRect);
+        QPainterPath current;
+        current.addRect(piece);
+        QColor fade = style.background;
+        fade.setAlphaF(0.75);
+        painter->fillPath(others.subtracted(current), fade);
+        painter->setBrush(Qt::NoBrush);
+        painter->setPen(QPen(style.text, 3.0, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
+        painter->drawRect(piece);
+    }
     for (size_t i = 0; i < m_layout.cuts.size(); ++i) {
         const Cut &c = m_layout.cuts[i];
         const bool current = workshop && int(i) == style.currentCut;

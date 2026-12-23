@@ -292,6 +292,19 @@ Kirigami.Page {
                 text: page.step ? page.step.length : ""
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 3
             }
+            QQC2.Label {
+                visible: page.step && page.step.piece !== ""
+                text: i18nc("@label size of the piece that is cut now", "Current piece")
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: Kirigami.Theme.disabledTextColor
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.5
+            }
+            QQC2.Label {
+                visible: page.step && page.step.piece !== ""
+                text: page.step ? page.step.piece : ""
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 2
+            }
             Item {
                 Layout.fillHeight: true
             }
