@@ -8,7 +8,8 @@ import org.kde.kirigami as Kirigami
 import io.github.persei8.kutlist
 
 /// Full screen view for the saw: one cut per step in large type.
-/// Space, Enter or Right: next cut. Backspace or Left: previous. Escape: close.
+/// Space, Enter or Right: next cut. Backspace or Left: previous.
+/// Down: next panel. Up: start of the panel, then previous panel. Escape: close.
 Kirigami.Page {
     id: page
 
@@ -49,6 +50,33 @@ Kirigami.Page {
             --stepIndex
         }
     }
+    // First steps of the panels: a pre-cut panel, the rough cuts of a sheet,
+    // a sheet without pre-cut, or a bar.
+    readonly property var panelStarts: {
+        const starts = []
+        for (let i = 0; i < steps.length; ++i) {
+            const a = steps[i]
+            const b = i > 0 ? steps[i - 1] : null
+            if (!b || a.sheet !== b.sheet || a.bar !== b.bar || a.panel !== b.panel) {
+                starts.push(i)
+            }
+        }
+        return starts
+    }
+    readonly property int nextPanelStart: panelStarts.find(i => i > stepIndex) ?? -1
+    // Start of the current panel, or of the previous one when already there.
+    readonly property int previousPanelStart: panelStarts.filter(i => i < stepIndex).pop() ?? -1
+
+    function nextPanel() {
+        if (nextPanelStart >= 0) {
+            stepIndex = nextPanelStart
+        }
+    }
+    function previousPanel() {
+        if (previousPanelStart >= 0) {
+            stepIndex = previousPanelStart
+        }
+    }
     function restoreWindow() {
         if (window && window.visibility === Window.FullScreen) {
             if (previousVisibility === Window.Maximized) {
@@ -83,6 +111,18 @@ Kirigami.Page {
 
     actions: [
         Kirigami.Action {
+            text: i18nc("@action:button", "Previous Panel")
+            icon.name: "go-up"
+            enabled: page.previousPanelStart >= 0
+            onTriggered: page.previousPanel()
+        },
+        Kirigami.Action {
+            text: i18nc("@action:button", "Next Panel")
+            icon.name: "go-down"
+            enabled: page.nextPanelStart >= 0
+            onTriggered: page.nextPanel()
+        },
+        Kirigami.Action {
             text: i18nc("@action:button", "Previous Cut")
             icon.name: "go-previous"
             enabled: page.stepIndex > 0
@@ -115,6 +155,14 @@ Kirigami.Page {
         case Qt.Key_Left:
         case Qt.Key_PageUp:
             page.previous()
+            event.accepted = true
+            break
+        case Qt.Key_Down:
+            page.nextPanel()
+            event.accepted = true
+            break
+        case Qt.Key_Up:
+            page.previousPanel()
             event.accepted = true
             break
         case Qt.Key_Escape:
@@ -198,6 +246,12 @@ Kirigami.Page {
                         } else if (event.key === Qt.Key_PageUp) {
                             page.previous()
                             event.accepted = true
+                        } else if (event.key === Qt.Key_Down) {
+                            page.nextPanel()
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Up) {
+                            page.previousPanel()
+                            event.accepted = true
                         }
                     }
                 }
@@ -251,8 +305,8 @@ Kirigami.Page {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: Kirigami.Theme.disabledTextColor
-                text: page.measuring ? i18n("Enter: next cut · Page Up: previous · Esc: close")
-                                     : i18n("Space: next cut · Backspace: previous · Esc: close")
+                text: page.measuring ? i18n("Enter: next cut · Page Up: previous · Down/Up: next/previous panel · Esc: close")
+                                     : i18n("Space: next cut · Backspace: previous · Down/Up: next/previous panel · Esc: close")
             }
         }
 

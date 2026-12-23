@@ -91,6 +91,18 @@ msgstr "Schienenschnitte"
 msgid "Cuts that are not possible with the limited fence width"
 msgstr "Schnitte, die mit der begrenzten Anschlagbreite nicht möglich sind"
 
+#: src/app/qml/WorkshopPage.qml
+#, kde-format
+msgctxt "@action:button"
+msgid "Previous Panel"
+msgstr "Voriges Panel"
+
+#: src/app/qml/WorkshopPage.qml
+#, kde-format
+msgctxt "@action:button"
+msgid "Next Panel"
+msgstr "Nächstes Panel"
+
 #: src/app/qml/WorkshopPage.qml:167
 #, kde-format
 msgid "Not possible with the fence: mark the cut and use the guide rail."
@@ -121,8 +133,8 @@ msgstr "Anzeichnen bei"
 
 #: src/app/qml/WorkshopPage.qml:253
 #, kde-format
-msgid "Enter: next cut · Page Up: previous · Esc: close"
-msgstr "Eingabe: nächster Schnitt · Bild auf: zurück · Esc: schließen"
+msgid "Enter: next cut · Page Up: previous · Down/Up: next/previous panel · Esc: close"
+msgstr "Eingabe: nächster Schnitt · Bild auf: zurück · Ab/Auf: nächstes/voriges Panel · Esc: schließen"
 
 #: src/render/exporters.cpp:56 src/render/exporters.cpp:633
 #: src/render/exporters.cpp:767 src/app/sheetview.cpp:151
@@ -976,8 +988,8 @@ msgstr "Länge"
 
 #: src/app/qml/WorkshopPage.qml:180
 #, kde-format
-msgid "Space: next cut · Backspace: previous · Esc: close"
-msgstr "Leertaste: nächster Schnitt · Rücktaste: vorheriger · Esc: schließen"
+msgid "Space: next cut · Backspace: previous · Down/Up: next/previous panel · Esc: close"
+msgstr "Leertaste: nächster Schnitt · Rücktaste: vorheriger · Ab/Auf: nächstes/voriges Panel · Esc: schließen"
 
 #: src/app/qml/ResultPage.qml:25
 #, kde-format

@@ -8,6 +8,7 @@ All notable changes to KutList are listed here. The format follows
 
 ### Added
 
+- Workshop mode: jump to the next or previous panel, sheet or bar (buttons, or Down and Up)
 - Limited rip fence (Project Settings, saw section): wide pieces are cut with the remaining piece against the fence, edges are trimmed once the piece is narrow enough, other cuts are marked for the guide rail; the workshop mode asks for the measured width where a part depends on it
 - On the very first start KutList asks whether to start with an empty project or with the example project (base cabinet)
 - Edge band height check: parts whose band is not higher than the part thickness by at least the

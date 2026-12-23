@@ -99,7 +99,7 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
   several stock lengths, materials, priorities, prices; bar diagrams in the result, PDF, CSV,
   labels and workshop mode (length stop per piece)
 - Workshop mode (F11): full screen, one cut per step with fence setting and length in large type;
-  Space for the next cut, Backspace for the previous one
+  Space for the next cut, Backspace for the previous one, Down and Up to jump between panels
 - Export: PDF cutting plan (summary with parts list, pre-cut page, sheet pages, numbered cut lists),
   part labels on A4 (3 × 8, 70 × 37 mm, with edge diagram and optional QR code), CSV parts list
   with positions, SVG and PNG per sheet
