@@ -78,6 +78,12 @@ Flow {
         toolTip: i18n("Number of different fence settings for the fine cuts")
     }
     Figure {
+        visible: (root.stats.guideRailCuts ?? 0) > 0
+        label: i18nc("@label statistics, cuts that do not work with the rip fence", "Guide rail cuts")
+        value: root.stats.guideRailCuts ?? 0
+        toolTip: i18n("Cuts that are not possible with the limited fence width")
+    }
+    Figure {
         visible: (root.stats.usableOffcuts ?? 0) > 0
         label: i18nc("@label statistics, offcuts large enough to keep", "Usable offcuts")
         value: root.stats.usableOffcuts ?? 0

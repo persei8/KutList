@@ -439,6 +439,15 @@ QVariant ProjectController::option(const QString &key) const
     if (key == QLatin1String("generations")) {
         return p.options.generations;
     }
+    if (key == QLatin1String("fenceEnabled")) {
+        return p.fence.enabled;
+    }
+    if (key == QLatin1String("fenceMax")) {
+        return formatLength(p.fence.max);
+    }
+    if (key == QLatin1String("fenceMinStrip")) {
+        return formatLength(p.fence.minStrip);
+    }
     if (key == QLatin1String("preCutEnabled")) {
         return p.preCut.enabled;
     }
@@ -521,6 +530,12 @@ void ProjectController::setOption(const QString &key, const QVariant &value)
             p.options.randomRuns = std::clamp(value.toInt(), 0, 100000);
         } else if (key == QLatin1String("generations")) {
             p.options.generations = std::clamp(value.toInt(), 0, 10000);
+        } else if (key == QLatin1String("fenceEnabled")) {
+            p.fence.enabled = value.toBool();
+        } else if (key == QLatin1String("fenceMax")) {
+            setLength(p.fence.max);
+        } else if (key == QLatin1String("fenceMinStrip")) {
+            setLength(p.fence.minStrip);
         } else if (key == QLatin1String("preCutEnabled")) {
             p.preCut.enabled = value.toBool();
         } else if (key == QLatin1String("preCutMaxLength")) {
@@ -946,6 +961,7 @@ QVariantMap ProjectController::statistics() const
     m[QStringLiteral("roughCuts")] = st.roughCutCount;
     m[QStringLiteral("roughCutLength")] = p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(st.roughCutLength / 3048.0, 0, 'f', 1)
                                                               : QStringLiteral("%1 m").arg(st.roughCutLength / 10000.0, 0, 'f', 2);
+    m[QStringLiteral("guideRailCuts")] = st.guideRailCuts;
     m[QStringLiteral("toleranceArea")] = area(st.toleranceArea);
     m[QStringLiteral("oversized")] = st.oversizedCount;
     m[QStringLiteral("fenceSettings")] = st.fenceSettings;
@@ -1170,6 +1186,33 @@ bool ProjectController::exportImages(const QUrl &url)
     return true;
 }
 
+QVariantMap ProjectController::measuredFence(int sheet, int cut, const QString &text) const
+{
+    QVariantMap result{{QStringLiteral("valid"), false}, {QStringLiteral("fence"), QString()}, {QStringLiteral("warning"), QString()}};
+    if (!m_solution || sheet < 0 || sheet >= int(m_solution->sheets.size()) || cut < 0 || cut >= int(m_solution->sheets[sheet].cuts.size())) {
+        return result;
+    }
+    const Project &p = m_solutionProject;
+    const Cut &c = m_solution->sheets[sheet].cuts[cut];
+    const auto measured = KutList::parseLength(text, p.unit);
+    if (!measured || *measured <= c.deduct) {
+        result[QStringLiteral("warning")] = i18n("Enter the measured width of the piece.");
+        return result;
+    }
+    const Length fence = *measured - c.deduct;
+    const QString unit = unitToString(p.unit);
+    result[QStringLiteral("valid")] = true;
+    result[QStringLiteral("fence")] = QStringLiteral("%1 %2").arg(KutList::formatLength(fence, p.unit), unit);
+    // Rough edges are off by up to the inaccuracy; allow 1 mm for measuring.
+    const Length tolerance = (p.preCut.enabled ? 2 * p.preCut.tolerance : 0) + 10;
+    if (!p.fence.fits(fence)) {
+        result[QStringLiteral("warning")] = i18n("The fence can not be set to this distance. Use the guide rail.");
+    } else if (std::abs(*measured - c.measure) > tolerance) {
+        result[QStringLiteral("warning")] = i18nc("%1 planned width, %2 unit", "Far from the planned width of %1 %2. Is this the right piece?", KutList::formatLength(c.measure, p.unit), unit);
+    }
+    return result;
+}
+
 QVariantList ProjectController::workshopSteps() const
 {
     QVariantList list;
@@ -1195,8 +1238,16 @@ QVariantList ProjectController::workshopSteps() const
             e[QStringLiteral("kind")] = KutList::Export::cutKind(c);
             e[QStringLiteral("rough")] = c.rough;
             e[QStringLiteral("panel")] = c.panel >= 0 ? panelLabel(c.panel) : QString();
-            e[QStringLiteral("fence")] = QStringLiteral("%1 %2").arg(KutList::formatLength(c.offset, p.unit), unitToString(p.unit));
-            e[QStringLiteral("trim")] = c.trim;
+            const QString takeOff = QStringLiteral("%1 %2").arg(KutList::formatLength(c.offset, p.unit), unitToString(p.unit));
+            // Trims without a fence setting only tell how much to take off.
+            const bool onlyTakeOff = c.trim && c.fence <= 0;
+            e[QStringLiteral("trim")] = onlyTakeOff;
+            e[QStringLiteral("fence")] = onlyTakeOff ? takeOff : QStringLiteral("%1 %2").arg(KutList::formatLength(c.fence, p.unit), unitToString(p.unit));
+            e[QStringLiteral("takeOff")] = c.trim && !onlyTakeOff ? takeOff : QString();
+            e[QStringLiteral("farSide")] = c.method == CutMethod::FarSide;
+            e[QStringLiteral("guideRail")] = c.method == CutMethod::GuideRail;
+            e[QStringLiteral("measure")] = c.measure > 0 ? KutList::formatLength(c.measure, p.unit) : QString();
+            e[QStringLiteral("deduct")] = c.measure > 0 ? KutList::formatLength(c.deduct, p.unit) : QString();
             e[QStringLiteral("length")] = QStringLiteral("%1 %2").arg(KutList::formatLength(c.length, p.unit), unitToString(p.unit));
             e[QStringLiteral("text")] = KutList::Export::cutDescription(p, c);
             e[QStringLiteral("sheetTitle")] = i18n("Sheet %1 of %2: %3", si + 1, m_solution->sheets.size(), KutList::Export::sheetTitle(p, s));
@@ -1220,6 +1271,11 @@ QVariantList ProjectController::workshopSteps() const
             e[QStringLiteral("kind")] = i18nc("kind of cut on a bar", "Cut to length");
             e[QStringLiteral("rough")] = false;
             e[QStringLiteral("trim")] = false;
+            e[QStringLiteral("takeOff")] = QString();
+            e[QStringLiteral("farSide")] = false;
+            e[QStringLiteral("guideRail")] = false;
+            e[QStringLiteral("measure")] = QString();
+            e[QStringLiteral("deduct")] = QString();
             e[QStringLiteral("panel")] = QString();
             e[QStringLiteral("fence")] = QStringLiteral("%1 %2").arg(KutList::formatLength(pc.length, p.unit), unitToString(p.unit));
             e[QStringLiteral("length")] = lp.name.isEmpty() ? i18n("Row %1", pc.partIndex + 1) : lp.name;

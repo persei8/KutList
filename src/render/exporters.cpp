@@ -238,6 +238,26 @@ QString cutKind(const Cut &cut)
     return cut.vertical ? i18nc("kind of cut", "Cross cut") : i18nc("kind of cut", "Rip cut");
 }
 
+QString fenceText(const Project &project, const Cut &cut)
+{
+    if (cut.trim && cut.fence <= 0) {
+        return {};
+    }
+    const QString fence = formatLength(cut.trim ? cut.fence : cut.offset, project.unit);
+    if (cut.measure > 0) {
+        return i18nc("fence setting: measured width of the piece minus %1", "measured − %1", formatLength(cut.deduct, project.unit));
+    }
+    switch (cut.method) {
+    case CutMethod::FarSide:
+        return i18nc("fence setting %1, the remaining piece runs along the fence", "%1 (far side)", fence);
+    case CutMethod::GuideRail:
+        return i18nc("distance %1 of the cut from the edge, not possible with the fence", "%1 (guide rail)", fence);
+    case CutMethod::Fence:
+        break;
+    }
+    return fence;
+}
+
 QString cutDescription(const Project &project, const Cut &cut)
 {
     const QString unit = unitToString(project.unit);
@@ -247,8 +267,9 @@ QString cutDescription(const Project &project, const Cut &cut)
     }
     if (cut.trim) {
         text += QStringLiteral(" · ") + i18nc("width removed by a trim cut", "Take off %1 %2", formatLength(cut.offset, project.unit), unit);
-    } else {
-        text += QStringLiteral(" · ") + i18nc("distance of the cut from the reference edge", "Fence %1 %2", formatLength(cut.offset, project.unit), unit);
+    }
+    if (const QString fence = fenceText(project, cut); !fence.isEmpty()) {
+        text += QStringLiteral(" · ") + i18nc("distance of the cut from the reference edge", "Fence %1 %2", fence, unit);
     }
     text += QStringLiteral(" · ") + i18nc("length of a cut", "Length %1 %2", formatLength(cut.length, project.unit), unit);
     return text;
@@ -422,14 +443,16 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
 
         if (options.cutLists && !layout.cuts.empty()) {
             newPage();
-            const qreal ty = pageTitle(painter, area, i18n("Cut list: %1", title), i18n("Cuts in sawing order. Fence: distance from the reference edge of the piece."));
+            const qreal ty = pageTitle(painter, area, i18n("Cut list: %1", title), project.fence.enabled
+                                             ? i18n("Cuts in sawing order. Far side: the remaining piece runs along the fence, the wanted piece is on the other side of the blade. Measured: width of the piece before the cut.")
+                                             : i18n("Cuts in sawing order. Fence: distance from the reference edge of the piece."));
             TableWriter table(painter,
                               writer,
                               area,
                               {{i18nc("column: cut number", "No."), 0.06, Qt::AlignRight},
                                {i18n("Kind"), 0.16},
                                {i18n("Panel"), 0.08},
-                               {i18n("Fence (%1)", unit), 0.14, Qt::AlignRight},
+                               {i18n("Fence (%1)", unit), 0.22, Qt::AlignRight},
                                {i18n("Length (%1)", unit), 0.14, Qt::AlignRight},
                                {i18n("Done"), 0.08}});
             table.setY(ty);
@@ -439,7 +462,7 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
                 table.row({QString::number(ci + 1),
                            c.trim ? QStringLiteral("%1 (−%2 %3)").arg(cutKind(c), formatLength(c.offset, project.unit), unit) : cutKind(c),
                            c.panel >= 0 ? panelLabel(c.panel) : QString(),
-                           c.trim ? QString() : formatLength(c.offset, project.unit),
+                           fenceText(project, c),
                            formatLength(c.length, project.unit),
                            QStringLiteral("☐")});
             }

@@ -21,6 +21,24 @@ Kirigami.Page {
     title: i18nc("@title", "Workshop Mode")
     padding: Kirigami.Units.largeSpacing * 2
 
+    // Measured widths entered by the user, by step index.
+    property var measurements: ({})
+    readonly property bool measuring: step !== null && step.measure !== ""
+    readonly property var measured: measuring ? ProjectController.measuredFence(step.sheet, step.cut, measureField.text) : null
+
+    // The measured width is typed without clicking into the field first.
+    function updateMeasuring() {
+        if (measuring) {
+            measureField.text = measurements[stepIndex] ?? step.measure
+            measureField.forceActiveFocus()
+            measureField.selectAll()
+        } else {
+            forceActiveFocus()
+        }
+    }
+    // Later, when the bindings to the new step are up to date.
+    onStepIndexChanged: Qt.callLater(updateMeasuring)
+
     function next() {
         if (stepIndex < steps.length - 1) {
             ++stepIndex
@@ -60,7 +78,7 @@ Kirigami.Page {
             previousVisibility = window.visibility
             window.showFullScreen()
         }
-        forceActiveFocus()
+        updateMeasuring()
     }
 
     actions: [
@@ -141,11 +159,65 @@ Kirigami.Page {
                 wrapMode: Text.Wrap
                 font.bold: true
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 2.5
-                color: page.step && page.step.rough ? "#e67e22" : Kirigami.Theme.textColor
+                color: page.step && (page.step.rough || page.step.guideRail) ? "#e67e22" : Kirigami.Theme.textColor
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                visible: text !== ""
+                text: !page.step ? ""
+                    : page.step.guideRail ? i18n("Not possible with the fence: mark the cut and use the guide rail.")
+                    : page.step.farSide ? i18n("Remaining piece against the fence, the wanted piece is on the other side of the blade.")
+                    : page.step.takeOff !== "" ? i18nc("%1 width removed by a trim cut", "Turn the piece: the edge to trim (%1) is at the blade.", page.step.takeOff)
+                    : ""
+                wrapMode: Text.Wrap
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.3
+            }
+            QQC2.Label {
+                visible: page.measuring
+                text: i18nc("@label", "Measure the width of the piece")
+                color: Kirigami.Theme.disabledTextColor
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.5
+            }
+            RowLayout {
+                visible: page.measuring
+                QQC2.TextField {
+                    id: measureField
+                    Layout.preferredWidth: Kirigami.Units.gridUnit * 9
+                    horizontalAlignment: Text.AlignRight
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 3
+                    onTextEdited: page.measurements[page.stepIndex] = text
+                    // Space, Enter and Page keys change the step, the others edit.
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_PageDown
+                                || (event.key === Qt.Key_Space && ProjectController.unitSuffix === "mm")) {
+                            if (page.measured.valid) {
+                                page.next()
+                            }
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_PageUp) {
+                            page.previous()
+                            event.accepted = true
+                        }
+                    }
+                }
+                QQC2.Label {
+                    text: page.step ? "− " + page.step.deduct + " =" : ""
+                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 2
+                }
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                visible: page.measured !== null && page.measured.warning !== ""
+                text: page.measured ? page.measured.warning : ""
+                color: Kirigami.Theme.negativeTextColor
+                wrapMode: Text.Wrap
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.3
             }
             QQC2.Label {
                 visible: page.step && page.step.fence !== ""
                 text: page.step && page.step.bar >= 0 ? i18nc("@label length stop on the saw", "Stop")
+                    : page.step && page.step.guideRail ? i18nc("@label distance of the marked cut from the edge", "Mark at")
                     : page.step && page.step.trim ? i18nc("@label width removed by a trim cut", "Take off")
                     : i18nc("@label distance of the cut from the reference edge", "Fence")
                 color: Kirigami.Theme.disabledTextColor
@@ -153,7 +225,7 @@ Kirigami.Page {
             }
             QQC2.Label {
                 visible: page.step && page.step.fence !== ""
-                text: page.step ? page.step.fence : ""
+                text: page.measured ? (page.measured.valid ? page.measured.fence : "–") : (page.step ? page.step.fence : "")
                 font.bold: true
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 5
             }
@@ -179,7 +251,8 @@ Kirigami.Page {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: Kirigami.Theme.disabledTextColor
-                text: i18n("Space: next cut · Backspace: previous · Esc: close")
+                text: page.measuring ? i18n("Enter: next cut · Page Up: previous · Esc: close")
+                                     : i18n("Space: next cut · Backspace: previous · Esc: close")
             }
         }
 

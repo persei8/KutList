@@ -80,6 +80,12 @@ QJsonObject toJson(const Project &p)
     pre[QStringLiteral("kerf")] = len(p.preCut.kerf);
     pre[QStringLiteral("tolerance")] = len(p.preCut.tolerance);
     root[QStringLiteral("preCut")] = pre;
+
+    QJsonObject fence;
+    fence[QStringLiteral("enabled")] = p.fence.enabled;
+    fence[QStringLiteral("max")] = len(p.fence.max);
+    fence[QStringLiteral("minStrip")] = len(p.fence.minStrip);
+    root[QStringLiteral("fence")] = fence;
     root[QStringLiteral("currency")] = p.currency;
     root[QStringLiteral("minOffcutLength")] = len(p.minOffcutLength);
     root[QStringLiteral("minOffcutWidth")] = len(p.minOffcutWidth);
@@ -258,6 +264,13 @@ LoadResult fromJson(const QJsonObject &root)
         p.preCut.maxWidth = readLen(pre, "maxWidth", d.maxWidth);
         p.preCut.kerf = readLen(pre, "kerf", d.kerf);
         p.preCut.tolerance = readLen(pre, "tolerance", d.tolerance);
+    }
+    if (root.contains(QStringLiteral("fence"))) {
+        const QJsonObject fence = root.value(QStringLiteral("fence")).toObject();
+        const FenceLimit d;
+        p.fence.enabled = fence.value(QStringLiteral("enabled")).toBool(false);
+        p.fence.max = readLen(fence, "max", d.max);
+        p.fence.minStrip = readLen(fence, "minStrip", d.minStrip);
     }
     p.currency = root.value(QStringLiteral("currency")).toString(p.currency);
     p.minOffcutLength = readLen(root, "minOffcutLength", p.minOffcutLength);

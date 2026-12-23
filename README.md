@@ -76,6 +76,10 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
   cuts (hand saw). A rough cut takes the hand saw kerf plus its inaccuracy on both sides
   (defaults: limit 1500 × 800 mm, kerf 2.5 mm, inaccuracy 3 mm, so 8.5 mm per rough cut). The cut
   list has two phases: rough cuts, then per panel (A, B, …) the clean-up and fine cuts.
+- Limited rip fence (optional, default 800 mm): pieces wider than the fence opens are cut with the
+  remaining piece against the fence, edges are trimmed once the piece is narrow enough, and cuts
+  that do not work either way are marked for the guide rail. Where a part depends on the exact
+  width of the piece, the workshop mode asks for the measured width and calculates the fence setting
 - Edge banding per part side (L1, L2 along the length, W1, W2 along the width)
   - each edge band type has a thickness, a pre-milling allowance (material the edge bander mills
     off the panel edge before gluing, added to the cut size) and an optional height

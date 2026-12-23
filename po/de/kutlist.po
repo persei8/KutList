@@ -12,6 +12,118 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
+#: src/render/exporters.cpp:248
+#, kde-format
+msgctxt "fence setting: measured width of the piece minus %1"
+msgid "measured − %1"
+msgstr "gemessen − %1"
+
+#: src/render/exporters.cpp:252
+#, kde-format
+msgctxt "fence setting %1, the remaining piece runs along the fence"
+msgid "%1 (far side)"
+msgstr "%1 (von hinten)"
+
+#: src/render/exporters.cpp:254
+#, kde-format
+msgctxt "distance %1 of the cut from the edge, not possible with the fence"
+msgid "%1 (guide rail)"
+msgstr "%1 (Führungsschiene)"
+
+#: src/render/exporters.cpp:447
+#, kde-format
+msgid "Cuts in sawing order. Far side: the remaining piece runs along the fence, the wanted piece is on the other side of the blade. Measured: width of the piece before the cut."
+msgstr "Schnitte in Sägereihenfolge. Von hinten: Das Reststück läuft am Anschlag, das gewünschte Teil liegt auf der anderen Seite des Sägeblatts. Gemessen: Breite des Stücks vor dem Schnitt."
+
+#: src/app/projectcontroller.cpp:1199
+#, kde-format
+msgid "Enter the measured width of the piece."
+msgstr "Gemessene Breite des Stücks eingeben."
+
+#: src/app/projectcontroller.cpp:1209
+#, kde-format
+msgid "The fence can not be set to this distance. Use the guide rail."
+msgstr "Der Anschlag lässt sich nicht auf dieses Maß einstellen. Führungsschiene verwenden."
+
+#: src/app/projectcontroller.cpp:1211
+#, kde-format
+msgctxt "%1 planned width, %2 unit"
+msgid "Far from the planned width of %1 %2. Is this the right piece?"
+msgstr "Weicht stark von der geplanten Breite %1 %2 ab. Ist das das richtige Stück?"
+
+#: src/app/qml/OptionsView.qml:103
+#, kde-format
+msgctxt "@label:checkbox"
+msgid "Rip fence:"
+msgstr "Parallelanschlag:"
+
+#: src/app/qml/OptionsView.qml:104
+#, kde-format
+msgctxt "@option:check"
+msgid "Limited fence width"
+msgstr "Begrenzte Anschlagbreite"
+
+#: src/app/qml/OptionsView.qml:109
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Largest distance to the blade:"
+msgstr "Größter Abstand zum Sägeblatt:"
+
+#: src/app/qml/OptionsView.qml:114
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Narrowest strip at the fence:"
+msgstr "Schmalster Streifen am Anschlag:"
+
+#: src/app/qml/OptionsView.qml:120
+#, kde-format
+msgid "Wider pieces are cut with the remaining piece against the fence. Edges are trimmed once the piece is narrow enough. Cuts that do not work either way are marked for the guide rail. Switch this off for a panel saw with a sliding table."
+msgstr "Breitere Stücke werden mit dem Reststück am Anschlag geschnitten. Kanten werden besäumt, sobald das Stück schmal genug ist. Schnitte, die auf keine Weise möglich sind, werden für die Führungsschiene markiert. Für eine Formatkreissäge mit Schiebeschlitten ausschalten."
+
+#: src/app/qml/StatisticsBar.qml:82
+#, kde-format
+msgctxt "@label statistics, cuts that do not work with the rip fence"
+msgid "Guide rail cuts"
+msgstr "Schienenschnitte"
+
+#: src/app/qml/StatisticsBar.qml:84
+#, kde-format
+msgid "Cuts that are not possible with the limited fence width"
+msgstr "Schnitte, die mit der begrenzten Anschlagbreite nicht möglich sind"
+
+#: src/app/qml/WorkshopPage.qml:167
+#, kde-format
+msgid "Not possible with the fence: mark the cut and use the guide rail."
+msgstr "Mit dem Anschlag nicht möglich: Schnitt anzeichnen und Führungsschiene verwenden."
+
+#: src/app/qml/WorkshopPage.qml:168
+#, kde-format
+msgid "Remaining piece against the fence, the wanted piece is on the other side of the blade."
+msgstr "Reststück an den Anschlag, das gewünschte Teil liegt auf der anderen Seite des Sägeblatts."
+
+#: src/app/qml/WorkshopPage.qml:169
+#, kde-format
+msgctxt "%1 width removed by a trim cut"
+msgid "Turn the piece: the edge to trim (%1) is at the blade."
+msgstr "Stück wenden: Die zu besäumende Kante (%1) liegt am Sägeblatt."
+
+#: src/app/qml/WorkshopPage.qml:176
+#, kde-format
+msgctxt "@label"
+msgid "Measure the width of the piece"
+msgstr "Breite des Stücks messen"
+
+#: src/app/qml/WorkshopPage.qml:219
+#, kde-format
+msgctxt "@label distance of the marked cut from the edge"
+msgid "Mark at"
+msgstr "Anzeichnen bei"
+
+#: src/app/qml/WorkshopPage.qml:253
+#, kde-format
+msgid "Enter: next cut · Page Up: previous · Esc: close"
+msgstr "Eingabe: nächster Schnitt · Bild auf: zurück · Esc: schließen"
+
 #: src/render/exporters.cpp:56 src/render/exporters.cpp:633
 #: src/render/exporters.cpp:767 src/app/sheetview.cpp:151
 #: src/app/projectcontroller.cpp:908 src/app/projectcontroller.cpp:1223

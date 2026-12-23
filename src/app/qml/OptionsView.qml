@@ -98,6 +98,30 @@ Kirigami.ScrollablePage {
             Item {
                 Kirigami.FormData.isSection: true
             }
+            QQC2.CheckBox {
+                id: fenceCheck
+                Kirigami.FormData.label: i18nc("@label:checkbox", "Rip fence:")
+                text: i18nc("@option:check", "Limited fence width")
+                checked: root.opt("fenceEnabled")
+                onToggled: ProjectController.setOption("fenceEnabled", checked)
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Largest distance to the blade:")
+                key: "fenceMax"
+                enabled: fenceCheck.checked
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Narrowest strip at the fence:")
+                key: "fenceMinStrip"
+                enabled: fenceCheck.checked
+            }
+            Hint {
+                enabled: fenceCheck.checked
+                text: i18n("Wider pieces are cut with the remaining piece against the fence. Edges are trimmed once the piece is narrow enough. Cuts that do not work either way are marked for the guide rail. Switch this off for a panel saw with a sliding table.")
+            }
+            Item {
+                Kirigami.FormData.isSection: true
+            }
             LengthField {
                 Kirigami.FormData.label: i18nc("@label:textbox", "Trim, top edge:")
                 key: "trimTop"

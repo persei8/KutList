@@ -111,6 +111,9 @@ private Q_SLOTS:
         p.preCut.maxWidth = 6000;
         p.preCut.kerf = 20;
         p.preCut.tolerance = 15;
+        p.fence.enabled = true;
+        p.fence.max = 6500;
+        p.fence.minStrip = 150;
         p.options.objective = Objective::MinimizeFenceChanges;
         p.options.generations = 7;
         EdgeBand b;

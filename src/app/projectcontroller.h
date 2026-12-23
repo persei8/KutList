@@ -235,6 +235,9 @@ public:
     /// All cuts of the solution in sawing order for the workshop mode:
     /// list of {sheet, cut, number, count, kind, text, sheetTitle}.
     Q_INVOKABLE QVariantList workshopSteps() const;
+    /// Fence setting for a cut whose piece was measured (see Cut::measure):
+    /// {valid, fence, warning}. text is the entered width.
+    Q_INVOKABLE QVariantMap measuredFence(int sheet, int cut, const QString &text) const;
 
 Q_SIGNALS:
     void projectChanged();

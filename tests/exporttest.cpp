@@ -83,6 +83,10 @@ private Q_SLOTS:
         c.length = 20700;
         QCOMPARE(Export::cutKind(c), QStringLiteral("Rip cut"));
         QVERIFY(Export::cutDescription(m_project, c).contains(QStringLiteral("562")));
+        c.method = CutMethod::FarSide;
+        c.measure = 16882;
+        c.deduct = 9232;
+        QVERIFY(Export::fenceText(m_project, c).contains(QStringLiteral("923")));
         c.rough = true;
         QCOMPARE(Export::cutKind(c), QStringLiteral("Rough cut"));
     }

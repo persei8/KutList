@@ -49,6 +49,13 @@ struct Placement {
     bool rotated = false; ///< true if the part length runs along the sheet width
 };
 
+/// How a cut is made at the saw (see FenceLimit).
+enum class CutMethod {
+    Fence, ///< the wanted piece runs along the fence
+    FarSide, ///< too wide for the fence: the remaining piece runs along the fence
+    GuideRail, ///< not possible with the fence: mark and cut with a guide rail
+};
+
 /// A single guillotine cut. Cuts are stored in sawing order.
 struct Cut {
     Length x = 0; ///< start point
@@ -60,6 +67,15 @@ struct Cut {
     bool rough = false; ///< pre-cut with the hand saw (see PreCut)
     Length offset = 0; ///< distance from the reference edge of the piece being cut (fence setting); trim cuts: width taken off
     int panel = -1; ///< index into SheetLayout::roughPanels for cuts inside a pre-cut panel
+    CutMethod method = CutMethod::Fence;
+    /// Distance between fence and blade, or from the reference edge to the
+    /// mark (GuideRail). 0 for trim cuts planned without a fence limit.
+    Length fence = 0;
+    /// Planned width of the piece before the cut if it has to be measured,
+    /// because the size of a part depends on it (FarSide); otherwise 0.
+    Length measure = 0;
+    /// The fence is set to the measured width minus this (wanted size + kerf).
+    Length deduct = 0;
 };
 
 struct SheetLayout {
@@ -128,6 +144,7 @@ struct Statistics {
     Length roughCutLength = 0;
     Area toleranceArea = 0; ///< area lost to the extra width of rough cuts
     int oversizedCount = 0; ///< placed part instances larger than the table saw limit
+    int guideRailCuts = 0; ///< cuts that are not possible with the fence (see FenceLimit)
     int fenceSettings = 0; ///< number of distinct fence settings over all cuts
     int barCount = 0;
     Length barLength = 0; ///< total length of the used bars

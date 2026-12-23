@@ -500,6 +500,131 @@ private Q_SLOTS:
         QVERIFY(panel.w > part.w && panel.h > part.h);
     }
 
+    void fenceLimitFarSide()
+    {
+        // 920 is too wide for an 800 mm fence, so it is cut with
+        // the remaining 765 at the fence; its width has to be measured.
+        Project p = baseProject(16882, 5000);
+        p.kerf = 32;
+        p.trim.right = 30;
+        p.fence.enabled = true;
+        p.parts = {makePart(9200, 5000), makePart(7620, 5000)};
+        p.options.considerGrain = true;
+        const Solution s = Optimizer::optimize(p);
+        QVERIFY(s.unplaced.empty());
+        QCOMPARE(s.sheets.size(), size_t(1));
+        const auto &cuts = s.sheets[0].cuts;
+        QCOMPARE(s.stats.guideRailCuts, 0);
+        QCOMPARE(cuts.size(), size_t(2));
+        QCOMPARE(cuts[0].method, CutMethod::FarSide);
+        QCOMPARE(cuts[0].measure, Length(16882));
+        QCOMPARE(cuts[0].deduct, Length(9232));
+        QCOMPARE(cuts[0].fence, Length(7650));
+        // The rough edge is trimmed on the smaller piece.
+        QVERIFY(cuts[1].trim);
+        QCOMPARE(cuts[1].method, CutMethod::Fence);
+        QCOMPARE(cuts[1].fence, Length(7620));
+        QCOMPARE(cuts[1].offset, Length(30));
+    }
+
+    void fenceLimitGuideRail()
+    {
+        // Only 10 mm remain beside a part of 900 mm: too narrow for the fence.
+        Project p = baseProject(9100, 5000);
+        p.fence.enabled = true;
+        p.parts = {makePart(9000, 5000)};
+        const Solution s = Optimizer::optimize(p);
+        QCOMPARE(s.stats.guideRailCuts, 1);
+        QCOMPARE(s.sheets[0].cuts[0].method, CutMethod::GuideRail);
+        QCOMPARE(s.sheets[0].cuts[0].fence, Length(9000));
+        // Without the limit it is an ordinary cut.
+        p.fence.enabled = false;
+        QCOMPARE(Optimizer::optimize(p).stats.guideRailCuts, 0);
+    }
+
+    void fenceLimitProperties()
+    {
+        for (const bool preCut : {false, true}) {
+            Project p = baseProject(28000, 20700);
+            p.kerf = 32;
+            p.trim = Trim{100, 100, 100, 100};
+            p.preCut.enabled = preCut;
+            p.fence.enabled = true;
+            for (int i = 0; i < 14; ++i) {
+                p.parts.push_back(makePart(2500 + 611 * i % 9000, 1500 + 433 * i % 4500, 1 + i % 3));
+            }
+            const Solution s = Optimizer::optimize(p);
+            QVERIFY(s.unplaced.empty());
+            verifyGeometry(p, s);
+            for (const auto &sh : s.sheets) {
+                for (const Cut &c : sh.cuts) {
+                    if (!c.rough && c.method != CutMethod::GuideRail) {
+                        QVERIFY(p.fence.fits(c.fence));
+                    }
+                    if (c.measure > 0) {
+                        QCOMPARE(c.measure - c.deduct, c.fence);
+                    }
+                }
+                // Replay the cuts: pieces are split in order; every part must end up exactly.
+                // The real sheet is 2 mm larger than planned; that must end up in
+                // the waste, never in a part.
+                struct Piece {
+                    Rect r;
+                    Length errorX = 0;
+                    Length errorY = 0;
+                };
+                std::vector<Piece> pieces = {Piece{Rect{0, 0, sh.length, sh.width}, 20, 20}};
+                for (const Cut &c : sh.cuts) {
+                    const Length kerf = c.rough ? p.preCut.kerf : p.kerf;
+                    // The kerf of a trim cut lies outside the finished edge.
+                    int found = -1;
+                    for (size_t i = 0; i < pieces.size(); ++i) {
+                        const Rect &r = pieces[i].r;
+                        const bool spans = c.vertical ? r.y == c.y && r.h == c.length && c.x > r.x && c.x < r.x + r.w
+                                                      : r.x == c.x && r.w == c.length && c.y > r.y && c.y < r.y + r.h;
+                        if (spans) {
+                            found = int(i);
+                            break;
+                        }
+                    }
+                    QVERIFY2(found >= 0, "cut does not run through a whole piece");
+                    const Piece piece = pieces[found];
+                    const Rect r = piece.r;
+                    pieces.erase(pieces.begin() + found);
+                    const Length start = c.vertical ? r.x : r.y;
+                    const Length size = c.vertical ? r.w : r.h;
+                    const Length pos = (c.vertical ? c.x : c.y) - start;
+                    const bool lowTrim = c.trim && pos == c.offset;
+                    const Length after = pos + (c.trim ? 0 : kerf);
+                    const Length error = c.vertical ? piece.errorX : piece.errorY;
+                    auto add = [&](Length from, Length to, Length e) {
+                        if (to > from) {
+                            pieces.push_back(c.vertical ? Piece{Rect{r.x + from, r.y, to - from, r.h}, e, piece.errorY}
+                                                        : Piece{Rect{r.x, r.y + from, r.w, to - from}, piece.errorX, e});
+                        }
+                    };
+                    // The fence gives the exact size of the piece next to it,
+                    // or of the other one if the fence follows a measurement.
+                    const bool highExact = c.trim || (c.method == CutMethod::FarSide && c.measure == 0);
+                    const bool lowExact = c.trim || !highExact;
+                    if (!lowTrim) {
+                        add(0, pos, lowExact ? 0 : error);
+                    }
+                    if (!c.trim || lowTrim) {
+                        add(after, size, highExact ? 0 : error);
+                    }
+                }
+                for (const auto &pl : sh.placements) {
+                    const auto it = std::find_if(pieces.begin(), pieces.end(), [&](const Piece &piece) {
+                        return piece.r == pl.rect;
+                    });
+                    QVERIFY2(it != pieces.end(), "part not cut to size");
+                    QVERIFY2(it->errorX == 0 && it->errorY == 0, "deviation of the sheet ends up in a part");
+                }
+            }
+        }
+    }
+
     void preCutFewRoughCuts()
     {
         // 12 small parts fit into one table saw panel of 1500 x 800 mm:

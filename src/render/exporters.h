@@ -53,6 +53,10 @@ QString cutKind(const Cut &cut);
 /// "Rip cut · fence 562 mm · length 2070 mm".
 QString cutDescription(const Project &project, const Cut &cut);
 
+/// Fence setting of a cut with its unit left out, e.g. "562", "762 (far side)",
+/// "measured − 923.2" or "920 (guide rail)". Empty for trims without one.
+QString fenceText(const Project &project, const Cut &cut);
+
 /// Name of a sheet layout, e.g. "Melamine 2800 × 2070".
 QString sheetTitle(const Project &project, const SheetLayout &layout);
 

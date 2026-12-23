@@ -164,6 +164,24 @@ struct KUTLISTCORE_EXPORT PreCut {
     bool operator==(const PreCut &) const = default;
 };
 
+/// Rip fence of the table saw. Pieces wider than the fence opens are cut with
+/// the remaining piece against the fence; what does not work either way is
+/// left for the guide rail. Switched off e.g. for a panel saw with a large
+/// sliding table.
+struct KUTLISTCORE_EXPORT FenceLimit {
+    bool enabled = false;
+    Length max = 8000; ///< largest distance between fence and blade
+    Length minStrip = 200; ///< narrowest strip between fence and blade
+
+    /// True if the fence can be set to this distance.
+    bool fits(Length distance) const
+    {
+        return distance >= minStrip && distance <= max;
+    }
+
+    bool operator==(const FenceLimit &) const = default;
+};
+
 /// Trim (edge clean-up cut) per sheet edge.
 struct KUTLISTCORE_EXPORT Trim {
     Length top = 0;
@@ -188,6 +206,7 @@ struct KUTLISTCORE_EXPORT Project {
     Length minEdgeOverhang = 20;
     Options options;
     PreCut preCut;
+    FenceLimit fence;
     QString currency = QStringLiteral("€");
     /// Offcuts at least this large (in either orientation) are worth keeping;
     /// they are marked in the plan and can be taken into stock.
