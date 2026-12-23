@@ -417,7 +417,9 @@ private Q_SLOTS:
             // Every panel fits on the table saw, unless it is a single oversized part.
             for (const Rect &panel : sh.roughPanels) {
                 QVERIFY(sh.usable.contains(panel));
-                if (!p.preCut.fits(panel.w, panel.h)) {
+                // The limit applies to the trimmed size.
+                const Length allowance = 2 * p.preCut.tolerance;
+                if (!p.preCut.fits(panel.w - allowance, panel.h - allowance)) {
                     int inside = 0;
                     for (const auto &pl : sh.placements) {
                         inside += panel.contains(pl.rect) ? 1 : 0;
@@ -439,13 +441,17 @@ private Q_SLOTS:
                     // Rough cuts come before all panel cuts.
                     QVERIFY2(!fineSeen, "rough cut after a fine cut");
                     QCOMPARE(c.panel, -1);
-                    // Nothing within the rough gap next to the cut.
-                    const Rect gapRect = c.vertical ? Rect{c.x, c.y, gap, c.length} : Rect{c.x, c.y, c.length, gap};
+                    // The hand saw kerf separates the panels; the parts keep the
+                    // inaccuracy as an additional distance on both sides.
+                    const Length kerf = p.preCut.kerf;
+                    const Length tol = p.preCut.tolerance;
+                    const Rect kerfRect = c.vertical ? Rect{c.x, c.y, kerf, c.length} : Rect{c.x, c.y, c.length, kerf};
+                    const Rect gapRect = c.vertical ? Rect{c.x - tol, c.y, gap, c.length} : Rect{c.x, c.y - tol, c.length, gap};
                     for (const auto &pl : sh.placements) {
                         QVERIFY2(!gapRect.intersects(pl.rect), "part inside a rough gap");
                     }
                     for (const Rect &panel : sh.roughPanels) {
-                        QVERIFY2(!gapRect.intersects(panel), "panel inside a rough gap");
+                        QVERIFY2(!kerfRect.intersects(panel), "panel inside a rough cut");
                     }
                     continue;
                 }
@@ -460,6 +466,38 @@ private Q_SLOTS:
             }
         }
         QVERIFY(s.stats.toleranceArea > 0);
+    }
+
+    void preCutTrimAllowance()
+    {
+        // One part of 1000 x 500 mm: the hand saw has to leave 3 mm more on the
+        // two rough edges, which the trim cuts then take off.
+        Project p = baseProject(28000, 20700);
+        p.trim = Trim{100, 100, 100, 100};
+        p.preCut.enabled = true;
+        p.parts.push_back(makePart(10000, 5000));
+        const Solution s = Optimizer::optimize(p);
+        QCOMPARE(s.sheets.size(), size_t(1));
+        const auto &sh = s.sheets[0];
+        QCOMPARE(sh.roughPanels.size(), size_t(1));
+        const Rect &panel = sh.roughPanels[0];
+        Length w = panel.w;
+        Length h = panel.h;
+        int trims = 0;
+        for (const Cut &c : sh.cuts) {
+            if (c.rough) {
+                // The fence setting gives the untrimmed panel size.
+                QCOMPARE(c.offset, c.vertical ? panel.w : panel.h);
+            } else if (c.trim && c.panel == 0) {
+                QCOMPARE(c.offset, p.preCut.tolerance);
+                (c.vertical ? w : h) -= c.offset;
+                ++trims;
+            }
+        }
+        QCOMPARE(trims, 2);
+        const Rect &part = sh.placements[0].rect;
+        QVERIFY(w >= part.w && h >= part.h);
+        QVERIFY(panel.w > part.w && panel.h > part.h);
     }
 
     void preCutFewRoughCuts()
@@ -504,7 +542,8 @@ private Q_SLOTS:
                 QCOMPARE(n, 1);
             }
             for (const Rect &panel : sh.roughPanels) {
-                QVERIFY(p.preCut.fits(panel.w, panel.h));
+                // The limit applies to the trimmed size.
+                QVERIFY(p.preCut.fits(panel.w - 2 * p.preCut.tolerance, panel.h - 2 * p.preCut.tolerance));
             }
         }
     }

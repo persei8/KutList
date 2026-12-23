@@ -67,6 +67,18 @@ msgstr "Platte %1"
 
 #: src/render/exporters.cpp:249
 #, kde-format
+msgctxt "width removed by a trim cut"
+msgid "Take off %1 %2"
+msgstr "%1 %2 abnehmen"
+
+#: src/app/qml/WorkshopPage.qml:149
+#, kde-format
+msgctxt "@label width removed by a trim cut"
+msgid "Take off"
+msgstr "Abnehmen"
+
+#: src/render/exporters.cpp:249
+#, kde-format
 msgctxt "distance of the cut from the reference edge"
 msgid "Fence %1 %2"
 msgstr "Anschlag %1 %2"

@@ -245,7 +245,9 @@ QString cutDescription(const Project &project, const Cut &cut)
     if (cut.panel >= 0) {
         text += QStringLiteral(" · ") + i18n("Panel %1", panelLabel(cut.panel));
     }
-    if (!cut.trim) {
+    if (cut.trim) {
+        text += QStringLiteral(" · ") + i18nc("width removed by a trim cut", "Take off %1 %2", formatLength(cut.offset, project.unit), unit);
+    } else {
         text += QStringLiteral(" · ") + i18nc("distance of the cut from the reference edge", "Fence %1 %2", formatLength(cut.offset, project.unit), unit);
     }
     text += QStringLiteral(" · ") + i18nc("length of a cut", "Length %1 %2", formatLength(cut.length, project.unit), unit);
@@ -435,7 +437,7 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
             for (size_t ci = 0; ci < layout.cuts.size(); ++ci) {
                 const Cut &c = layout.cuts[ci];
                 table.row({QString::number(ci + 1),
-                           cutKind(c),
+                           c.trim ? QStringLiteral("%1 (−%2 %3)").arg(cutKind(c), formatLength(c.offset, project.unit), unit) : cutKind(c),
                            c.panel >= 0 ? panelLabel(c.panel) : QString(),
                            c.trim ? QString() : formatLength(c.offset, project.unit),
                            formatLength(c.length, project.unit),

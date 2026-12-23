@@ -1195,7 +1195,8 @@ QVariantList ProjectController::workshopSteps() const
             e[QStringLiteral("kind")] = KutList::Export::cutKind(c);
             e[QStringLiteral("rough")] = c.rough;
             e[QStringLiteral("panel")] = c.panel >= 0 ? panelLabel(c.panel) : QString();
-            e[QStringLiteral("fence")] = c.trim ? QString() : QStringLiteral("%1 %2").arg(KutList::formatLength(c.offset, p.unit), unitToString(p.unit));
+            e[QStringLiteral("fence")] = QStringLiteral("%1 %2").arg(KutList::formatLength(c.offset, p.unit), unitToString(p.unit));
+            e[QStringLiteral("trim")] = c.trim;
             e[QStringLiteral("length")] = QStringLiteral("%1 %2").arg(KutList::formatLength(c.length, p.unit), unitToString(p.unit));
             e[QStringLiteral("text")] = KutList::Export::cutDescription(p, c);
             e[QStringLiteral("sheetTitle")] = i18n("Sheet %1 of %2: %3", si + 1, m_solution->sheets.size(), KutList::Export::sheetTitle(p, s));
@@ -1218,6 +1219,7 @@ QVariantList ProjectController::workshopSteps() const
             e[QStringLiteral("number")] = ++number;
             e[QStringLiteral("kind")] = i18nc("kind of cut on a bar", "Cut to length");
             e[QStringLiteral("rough")] = false;
+            e[QStringLiteral("trim")] = false;
             e[QStringLiteral("panel")] = QString();
             e[QStringLiteral("fence")] = QStringLiteral("%1 %2").arg(KutList::formatLength(pc.length, p.unit), unitToString(p.unit));
             e[QStringLiteral("length")] = lp.name.isEmpty() ? i18n("Row %1", pc.partIndex + 1) : lp.name;

@@ -1168,6 +1168,35 @@ void buildCuts(const Project &project, const StockSheet &st, const PackedSheet &
         return;
     }
 
+    const Rect &u = layout.usable;
+    const Length tol = project.preCut.tolerance;
+    // The cut tree holds the clean sizes after trimming. The piece the hand
+    // saw has to leave is larger by the inaccuracy on every rough edge, that
+    // is every edge not on the usable sheet boundary.
+    auto untrimmed = [&](const Rect &r) {
+        const Length x0 = r.x > u.x ? std::max(u.x, r.x - tol) : r.x;
+        const Length y0 = r.y > u.y ? std::max(u.y, r.y - tol) : r.y;
+        const Length x1 = std::min(u.x + u.w, r.x + r.w + tol);
+        const Length y1 = std::min(u.y + u.h, r.y + r.h + tol);
+        return Rect{x0, y0, x1 - x0, y1 - y0};
+    };
+    auto roughCut = [&](const Node &node) {
+        Cut c = cutOfNode(node);
+        const Rect r = untrimmed(node.r);
+        if (c.vertical) {
+            c.x = std::min(c.x + tol, r.x + r.w);
+            c.y = r.y;
+            c.length = r.h;
+            c.offset = c.x - r.x;
+        } else {
+            c.x = r.x;
+            c.y = std::min(c.y + tol, r.y + r.h);
+            c.length = r.w;
+            c.offset = c.y - r.y;
+        }
+        return c;
+    };
+
     // Two phases: first all rough cuts (hand saw), then each panel on the
     // table saw: clean up the rough edges, then the fine cuts.
     std::vector<int> panels;
@@ -1177,7 +1206,7 @@ void buildCuts(const Project &project, const StockSheet &st, const PackedSheet &
         stack.pop_back();
         const Node &node = s.nodes[i];
         if (node.cut != 0 && node.rough) {
-            cuts.push_back(cutOfNode(node));
+            cuts.push_back(roughCut(node));
             if (node.child[1] >= 0) {
                 stack.push_back(node.child[1]);
             }
@@ -1188,24 +1217,23 @@ void buildCuts(const Project &project, const StockSheet &st, const PackedSheet &
             panels.push_back(i);
         }
     }
-    const Rect &u = layout.usable;
     for (int n : panels) {
         const Rect r = s.nodes[n].r;
         const int panel = int(layout.roughPanels.size());
-        layout.roughPanels.push_back(r);
-        // Rough edges are those not on the usable sheet boundary.
-        const Length tol = project.preCut.tolerance;
+        const Rect raw = untrimmed(r);
+        layout.roughPanels.push_back(raw);
+        // Trim the rough edges; the first two cuts run over the untrimmed length.
         if (r.y > u.y) {
-            cuts.push_back(Cut{r.x, r.y, r.w, false, s.nodes[n].depth, true, false, tol, panel});
+            cuts.push_back(Cut{raw.x, r.y, raw.w, false, s.nodes[n].depth, true, false, r.y - raw.y, panel});
         }
         if (r.y + r.h < u.y + u.h) {
-            cuts.push_back(Cut{r.x, r.y + r.h, r.w, false, s.nodes[n].depth, true, false, tol, panel});
+            cuts.push_back(Cut{raw.x, r.y + r.h, raw.w, false, s.nodes[n].depth, true, false, raw.y + raw.h - r.y - r.h, panel});
         }
         if (r.x > u.x) {
-            cuts.push_back(Cut{r.x, r.y, r.h, true, s.nodes[n].depth, true, false, tol, panel});
+            cuts.push_back(Cut{r.x, r.y, r.h, true, s.nodes[n].depth, true, false, r.x - raw.x, panel});
         }
         if (r.x + r.w < u.x + u.w) {
-            cuts.push_back(Cut{r.x + r.w, r.y, r.h, true, s.nodes[n].depth, true, false, tol, panel});
+            cuts.push_back(Cut{r.x + r.w, r.y, r.h, true, s.nodes[n].depth, true, false, raw.x + raw.w - r.x - r.w, panel});
         }
         collectCuts(s, n, panel, cuts);
     }

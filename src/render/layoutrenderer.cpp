@@ -334,8 +334,8 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
         if (style.preCutView && !c.rough) {
             continue;
         }
-        // The cut is the kerf (or rough gap) after position c.x / c.y; draw its centre line.
-        const Length gap = c.rough ? m_project.preCut.gap() : (c.trim ? 0 : m_project.kerf);
+        // The cut is the kerf after position c.x / c.y; draw its centre line.
+        const Length gap = c.rough ? m_project.preCut.kerf : (c.trim ? 0 : m_project.kerf);
         const qreal mid = qreal(gap) / 2.0;
         const QPointF a = t.map(c.vertical ? QPointF(qreal(c.x) + mid, qreal(c.y)) : QPointF(qreal(c.x), qreal(c.y) + mid));
         const QPointF b = t.map(c.vertical ? QPointF(qreal(c.x) + mid, qreal(c.y + c.length)) : QPointF(qreal(c.x + c.length), qreal(c.y) + mid));

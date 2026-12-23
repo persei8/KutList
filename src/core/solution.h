@@ -58,7 +58,7 @@ struct Cut {
     int level = 0; ///< depth in the cut tree; 0 = trim and first cuts
     bool trim = false; ///< edge trim cut
     bool rough = false; ///< pre-cut with the hand saw (see PreCut)
-    Length offset = 0; ///< distance from the reference edge of the piece being cut (fence setting)
+    Length offset = 0; ///< distance from the reference edge of the piece being cut (fence setting); trim cuts: width taken off
     int panel = -1; ///< index into SheetLayout::roughPanels for cuts inside a pre-cut panel
 };
 
@@ -71,7 +71,8 @@ struct SheetLayout {
     std::vector<Cut> cuts;
     std::vector<Rect> offcuts; ///< remaining free rectangles
     /// Pieces produced by the rough cuts that are then cut on the table saw
-    /// (labelled A, B, C, ...). Empty if no pre-cut was needed.
+    /// (labelled A, B, C, ...), as they leave the hand saw: including the
+    /// allowance that the trim cuts take off. Empty if no pre-cut was needed.
     std::vector<Rect> roughPanels;
 
     Area partsArea() const;

@@ -29,6 +29,7 @@ All notable changes to KutList are listed here. The format follows
 
 ### Fixed
 
+- Pre-cut: the panel sizes and the fence settings of the rough cuts did not include the allowance that is trimmed off afterwards, so the panels came out too small; trim cuts now show how much they take off
 - Self-compiled builds that are not installed showed a generic icon instead of the KutList logo
 
 ## [0.1.1] - 2026-12-21

@@ -145,7 +145,9 @@ Kirigami.Page {
             }
             QQC2.Label {
                 visible: page.step && page.step.fence !== ""
-                text: page.step && page.step.bar >= 0 ? i18nc("@label length stop on the saw", "Stop") : i18nc("@label distance of the cut from the reference edge", "Fence")
+                text: page.step && page.step.bar >= 0 ? i18nc("@label length stop on the saw", "Stop")
+                    : page.step && page.step.trim ? i18nc("@label width removed by a trim cut", "Take off")
+                    : i18nc("@label distance of the cut from the reference edge", "Fence")
                 color: Kirigami.Theme.disabledTextColor
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.5
             }
