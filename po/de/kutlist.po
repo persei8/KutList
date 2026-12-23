@@ -503,6 +503,18 @@ msgstr ""
 "Fertigmaß: %2 × %3 %4\n"
 "Zuschnittmaß: %5 × %6 %4%7"
 
+#: src/app/tablemodels.cpp:43
+#, kde-format
+msgctxt "@title:column abbreviation of Thickness, as short as possible"
+msgid "Thick."
+msgstr "Stärke"
+
+#: src/app/tablemodels.cpp:48
+#, kde-format
+msgctxt "@title:column abbreviation of Priority, as short as possible"
+msgid "Prio."
+msgstr "Prio."
+
 #: src/app/tablemodels.cpp:45
 #, kde-format
 msgid "1 piece could not be placed."

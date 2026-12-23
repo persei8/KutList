@@ -195,12 +195,20 @@ ColumnLayout {
         resizableColumns: true
         delegate: QQC2.Label {
             required property int index
-            text: root.model.columnTitle(index)
+            readonly property string title: root.model.columnTitle(index)
+            text: root.model.columnLabel(index)
             font.bold: true
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
             padding: Kirigami.Units.smallSpacing
+            HoverHandler {
+                id: headerHover
+            }
+            // Full title when it is abbreviated or cut off.
+            QQC2.ToolTip.visible: headerHover.hovered && (truncated || text !== title)
+            QQC2.ToolTip.text: title
+            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             background: Rectangle {
                 color: Kirigami.Theme.alternateBackgroundColor
                 Kirigami.Separator {
@@ -230,16 +238,36 @@ ColumnLayout {
         pointerNavigationEnabled: true
         selectionModel: ItemSelectionModel {}
 
-        readonly property real charWidth: Kirigami.Units.gridUnit * 0.6
+        // Columns are as narrow as their header and contents allow. Free space
+        // goes to the text columns (name, material, edge band). When space is
+        // short, the text columns shrink first, then the others down to their
+        // contents (cutting off the header); only below that the table scrolls.
+        // Columns the user resized keep their width.
 
-        // Columns follow the width of the panel. Free space goes to the text
-        // columns (name, material, edge band). When space is short, the text
-        // columns shrink first, then the others, each down to a minimum;
-        // only below that the table scrolls. Columns the user resized keep
-        // their width.
+        // Measured widths per column, see measure(). Filled on demand, because
+        // the widths are asked for often and measuring reads all rows.
+        property var measured: ({})
+
+        function measure(column) {
+            let m = measured[column]
+            if (!m) {
+                // Whole pixels, so that the cells and their symbols sit on the
+                // pixel grid; one more for the separator line.
+                const padding = 2 * Kirigami.Units.smallSpacing + 1
+                const floor = Kirigami.Units.gridUnit * (stretches(column) ? 4 : 2)
+                const content = Math.ceil(Math.max(floor, root.model.contentWidth(column, Kirigami.Theme.defaultFont) + padding))
+                const title = Math.ceil(headerMetrics.advanceWidth(root.model.columnLabel(column)) + padding)
+                m = { content: content, natural: Math.max(content, title) }
+                measured[column] = m
+            }
+            return m
+        }
+        function remeasure() {
+            measured = {}
+            forceLayout()
+        }
         function naturalWidth(column) {
-            // Whole pixels, so that the cells and their symbols sit on the pixel grid.
-            return Math.round(Math.max(Kirigami.Units.gridUnit * 2, root.model.preferredColumnWidth(column) * charWidth + Kirigami.Units.largeSpacing))
+            return measure(column).natural
         }
         function stretches(column) {
             const k = root.model.columnKind(column)
@@ -251,8 +279,7 @@ ColumnLayout {
             if (k === "grain" || k === "edges" || k === "bool") {
                 return natural // icons and check boxes, the header must stay readable
             }
-            return stretches(column) ? Math.min(natural, Kirigami.Units.gridUnit * 5)
-                                     : Math.min(natural, Math.max(Kirigami.Units.gridUnit * 2, natural * 0.6))
+            return stretches(column) ? Math.min(natural, Kirigami.Units.gridUnit * 5) : measure(column).content
         }
         columnWidthProvider: column => {
             if (root.model.columnHidden(column)) {
@@ -298,6 +325,26 @@ ColumnLayout {
             return rest <= 0 ? natural : Math.floor(natural - slack * Math.min(1, rest / Math.max(1, otherSlack)))
         }
         onWidthChanged: Qt.callLater(forceLayout)
+
+        FontMetrics {
+            id: headerMetrics
+            font.family: Kirigami.Theme.defaultFont.family
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize
+            font.bold: true
+            onFontChanged: Qt.callLater(table.remeasure)
+        }
+        Connections {
+            target: root.model
+            function onDataChanged() {
+                Qt.callLater(table.remeasure)
+            }
+            function onRowsInserted() {
+                Qt.callLater(table.remeasure)
+            }
+            function onRowsRemoved() {
+                Qt.callLater(table.remeasure)
+            }
+        }
         // Whole pixels, so that the grain and edge symbols are drawn crisply.
         rowHeightProvider: () => Math.round(Kirigami.Units.gridUnit * 1.7)
 

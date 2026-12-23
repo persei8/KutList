@@ -6,6 +6,7 @@
 #include "project.h"
 
 #include <QAbstractTableModel>
+#include <QFont>
 #include <QQmlEngine>
 
 class ProjectController;
@@ -46,7 +47,6 @@ public:
         ProblemRole, ///< translated problem text of the row, empty if valid
         OptionsRole, ///< list of choices for combo box columns
         PartIndexRole, ///< part index for highlighting, -1 for other tables
-        ColumnWidthRole, ///< preferred column width in "M" characters
         WarningRole, ///< translated warning of the row (row is valid but needs attention), or empty
     };
 
@@ -62,7 +62,9 @@ public:
     /// Kind of a column as a lower-case string, e.g. "length" or "material".
     Q_INVOKABLE QString columnKind(int column) const;
     static QString kindName(Kind kind);
-    Q_INVOKABLE int preferredColumnWidth(int column) const;
+    /// Width of the widest cell text of a column in pixels, without margins;
+    /// 0 for columns shown as symbols.
+    Q_INVOKABLE qreal contentWidth(int column, const QFont &font) const;
     /// Columns that exist for copy/paste and bulk edit but are not shown.
     Q_INVOKABLE virtual bool columnHidden(int column) const
     {
@@ -70,6 +72,8 @@ public:
         return false;
     }
     Q_INVOKABLE QString columnTitle(int column) const;
+    /// Title for the table header, abbreviated where the full one is long.
+    Q_INVOKABLE QString columnLabel(int column) const;
     Q_INVOKABLE QStringList columnOptions(int column) const;
     /// Columns that can be set for several rows at once.
     Q_INVOKABLE QList<int> bulkEditableColumns() const;
@@ -101,7 +105,8 @@ protected:
     virtual int count(const KutList::Project &p) const = 0;
     virtual Kind kind(int column) const = 0;
     virtual QString header(int column) const = 0;
-    virtual int widthHint(int column) const;
+    /// Header text of the table; the full header unless there is an abbreviation.
+    virtual QString shortHeader(int column) const;
     /// Display value of a cell (string, bool for Bool columns).
     virtual QVariant display(const KutList::Project &p, int row, int column) const = 0;
     /// Edit value: plain text for text-like columns, bool, or option index.
@@ -186,7 +191,7 @@ protected:
     int count(const KutList::Project &p) const override;
     Kind kind(int column) const override;
     QString header(int column) const override;
-    int widthHint(int column) const override;
+    QString shortHeader(int column) const override;
     QVariant display(const KutList::Project &p, int row, int column) const override;
     bool write(KutList::Project &p, int row, int column, const QVariant &value) const override;
     KutList::Problem problem(const KutList::Project &p, int row) const override;
@@ -232,7 +237,7 @@ protected:
     int count(const KutList::Project &p) const override;
     Kind kind(int column) const override;
     QString header(int column) const override;
-    int widthHint(int column) const override;
+    QString shortHeader(int column) const override;
     QVariant display(const KutList::Project &p, int row, int column) const override;
     QVariant edit(const KutList::Project &p, int row, int column) const override;
     bool write(KutList::Project &p, int row, int column, const QVariant &value) const override;
@@ -266,7 +271,7 @@ protected:
     int count(const KutList::Project &p) const override;
     Kind kind(int column) const override;
     QString header(int column) const override;
-    int widthHint(int column) const override;
+    QString shortHeader(int column) const override;
     QVariant display(const KutList::Project &p, int row, int column) const override;
     bool write(KutList::Project &p, int row, int column, const QVariant &value) const override;
     void insertDefault(KutList::Project &p, int at) const override;
@@ -301,7 +306,6 @@ protected:
     int count(const KutList::Project &p) const override;
     Kind kind(int column) const override;
     QString header(int column) const override;
-    int widthHint(int column) const override;
     QVariant display(const KutList::Project &p, int row, int column) const override;
     bool write(KutList::Project &p, int row, int column, const QVariant &value) const override;
     KutList::Problem problem(const KutList::Project &p, int row) const override;
@@ -340,7 +344,7 @@ protected:
     int count(const KutList::Project &p) const override;
     Kind kind(int column) const override;
     QString header(int column) const override;
-    int widthHint(int column) const override;
+    QString shortHeader(int column) const override;
     QVariant display(const KutList::Project &p, int row, int column) const override;
     QVariant edit(const KutList::Project &p, int row, int column) const override;
     bool write(KutList::Project &p, int row, int column, const QVariant &value) const override;

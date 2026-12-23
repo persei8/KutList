@@ -12,6 +12,7 @@
 
 #include <QClipboard>
 #include <QColor>
+#include <QFontMetricsF>
 #include <QGuiApplication>
 
 #include <algorithm>
@@ -37,6 +38,16 @@ bool writePrice(double &target, const QVariant &value)
     }
     target = v;
     return true;
+}
+
+QString shortThickness()
+{
+    return i18nc("@title:column abbreviation of Thickness, as short as possible", "Thick.");
+}
+
+QString shortPriority()
+{
+    return i18nc("@title:column abbreviation of Priority, as short as possible", "Prio.");
 }
 
 /// "1 piece could not be placed." followed by the reason, if one is known.
@@ -121,28 +132,37 @@ QString ProjectTableModel::columnKind(int column) const
     return kindName(kind(column));
 }
 
-int ProjectTableModel::widthHint(int column) const
+qreal ProjectTableModel::contentWidth(int column, const QFont &font) const
 {
     switch (kind(column)) {
     case Kind::Bool:
-        return 3;
-    case Kind::Length:
-    case Kind::Integer:
-    case Kind::Number:
-        return 6;
-    case Kind::Text:
-        return 14;
+    case Kind::Color:
+    case Kind::Grain:
+    case Kind::Edges:
+        return 0; // drawn as symbols
     default:
-        return 9;
+        break;
     }
-}
-
-int ProjectTableModel::preferredColumnWidth(int column) const
-{
-    return widthHint(column);
+    const Project &p = m_controller->project();
+    const QFontMetricsF metrics(font);
+    qreal width = 0;
+    for (int row = 0; row < count(p); ++row) {
+        width = std::max(width, metrics.horizontalAdvance(display(p, row, column).toString()));
+    }
+    return width;
 }
 
 QString ProjectTableModel::columnTitle(int column) const
+{
+    return header(column);
+}
+
+QString ProjectTableModel::columnLabel(int column) const
+{
+    return shortHeader(column);
+}
+
+QString ProjectTableModel::shortHeader(int column) const
 {
     return header(column);
 }
@@ -219,8 +239,6 @@ QVariant ProjectTableModel::data(const QModelIndex &index, int role) const
         return optionsFor(index.column());
     case PartIndexRole:
         return partIndex(index.row());
-    case ColumnWidthRole:
-        return widthHint(index.column());
     default:
         return {};
     }
@@ -268,7 +286,6 @@ QHash<int, QByteArray> ProjectTableModel::roleNames() const
     roles[WarningRole] = "warning";
     roles[OptionsRole] = "options";
     roles[PartIndexRole] = "partIndex";
-    roles[ColumnWidthRole] = "columnWidth";
     return roles;
 }
 
@@ -557,24 +574,9 @@ QString PartsModel::header(int column) const
     return {};
 }
 
-int PartsModel::widthHint(int column) const
+QString PartsModel::shortHeader(int column) const
 {
-    switch (column) {
-    case Grain:
-    case Edges:
-        return 4;
-    case Subtract:
-        return 5;
-    case CutSize:
-        return 10;
-    case EdgeL1:
-    case EdgeL2:
-    case EdgeW1:
-    case EdgeW2:
-        return 8;
-    default:
-        return ProjectTableModel::widthHint(column);
-    }
+    return column == Thickness ? shortThickness() : header(column);
 }
 
 QVariant PartsModel::display(const Project &p, int row, int column) const
@@ -871,9 +873,16 @@ QString SheetsModel::header(int column) const
     return {};
 }
 
-int SheetsModel::widthHint(int column) const
+QString SheetsModel::shortHeader(int column) const
 {
-    return column == Material ? 12 : ProjectTableModel::widthHint(column);
+    switch (column) {
+    case Thickness:
+        return shortThickness();
+    case Priority:
+        return shortPriority();
+    default:
+        return header(column);
+    }
 }
 
 QVariant SheetsModel::display(const Project &p, int row, int column) const
@@ -1052,9 +1061,9 @@ QString EdgeBandsModel::header(int column) const
     return {};
 }
 
-int EdgeBandsModel::widthHint(int column) const
+QString EdgeBandsModel::shortHeader(int column) const
 {
-    return column == Name ? 18 : 8;
+    return column == Thickness ? shortThickness() : header(column);
 }
 
 QVariant EdgeBandsModel::display(const Project &p, int row, int column) const
@@ -1197,11 +1206,6 @@ QString LinearPartsModel::header(int column) const
     return {};
 }
 
-int LinearPartsModel::widthHint(int column) const
-{
-    return column == Material ? 14 : (column == Name ? 16 : ProjectTableModel::widthHint(column));
-}
-
 QVariant LinearPartsModel::display(const Project &p, int row, int column) const
 {
     const LinearPart &lp = p.linearParts[row];
@@ -1335,9 +1339,9 @@ QString LinearStockModel::header(int column) const
     return {};
 }
 
-int LinearStockModel::widthHint(int column) const
+QString LinearStockModel::shortHeader(int column) const
 {
-    return column == Material ? 14 : (column == Name ? 16 : ProjectTableModel::widthHint(column));
+    return column == Priority ? shortPriority() : header(column);
 }
 
 QVariant LinearStockModel::display(const Project &p, int row, int column) const
