@@ -5,6 +5,7 @@
 
 #include "project.h"
 #include "solution.h"
+#include "unplaced.h"
 
 #include <QString>
 
@@ -54,5 +55,10 @@ QString cutDescription(const Project &project, const Cut &cut);
 
 /// Name of a sheet layout, e.g. "Melamine 2800 × 2070".
 QString sheetTitle(const Project &project, const SheetLayout &layout);
+
+/// Translated reason why a part (bars = false) or bar part (bars = true)
+/// could not be placed, e.g. "There are no stock sheets of “Oak”.". Empty
+/// if no specific reason is known.
+QString unplacedReason(const Project &project, const UnplacedDiagnosis &diagnosis, const QString &material, bool bars);
 
 } // namespace KutList::Export

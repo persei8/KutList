@@ -11,6 +11,7 @@ add_library(kutlistcore STATIC
     optimizer.cpp optimizer.h
     linearoptimizer.cpp linearoptimizer.h
     stock.cpp stock.h
+    unplaced.cpp unplaced.h
     csvimport.cpp csvimport.h
 )
 

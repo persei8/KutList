@@ -59,7 +59,7 @@ Kirigami.Page {
             model: ProjectController.parts
             highlightParts: true
             emptyText: i18n("No parts yet")
-            emptyExplanation: i18n("Add parts with the button above, paste them from a spreadsheet, or import a CSV file.")
+            emptyExplanation: i18n("Add parts with the “Add part” button, paste them from a spreadsheet, or import a CSV file.")
         }
         EditableTable {
             model: ProjectController.sheets
@@ -69,7 +69,7 @@ Kirigami.Page {
         EditableTable {
             model: ProjectController.edgeBands
             emptyText: i18n("No edge bands")
-            emptyExplanation: i18n("Edge band types with thickness and machining allowance. Parts reference them per side.")
+            emptyExplanation: i18n("Edge band types with thickness, pre-milling allowance and height. Parts reference them per side.")
         }
         EditableTable {
             model: ProjectController.linearParts

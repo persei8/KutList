@@ -210,6 +210,23 @@ Problem validateLinearStock(const LinearStock &stock, const Project &project)
     return Problem::None;
 }
 
+std::vector<const EdgeBand *> edgeBandsTooLow(const Part &part, const Project &project)
+{
+    std::vector<const EdgeBand *> out;
+    const Length thickness = effectiveThickness(part, project);
+    if (thickness <= 0) {
+        return out;
+    }
+    for (const auto &id : part.edges) {
+        const EdgeBand *band = project.edgeBand(id);
+        if (band && band->height > 0 && band->height < thickness + project.minEdgeOverhang
+            && std::find(out.begin(), out.end(), band) == out.end()) {
+            out.push_back(band);
+        }
+    }
+    return out;
+}
+
 bool isUsableOffcut(Length a, Length b, const Project &project)
 {
     const Length l = std::max(a, b);

@@ -59,6 +59,7 @@ QJsonObject toJson(const Project &p)
     root[QStringLiteral("trim")] = trimToJson(p.trim);
     root[QStringLiteral("subtractEdgeThickness")] = p.subtractEdgeThickness;
     root[QStringLiteral("defaultAllowance")] = len(p.defaultAllowance);
+    root[QStringLiteral("minEdgeOverhang")] = len(p.minEdgeOverhang);
 
     QJsonObject opt;
     opt[QStringLiteral("objective")] = objectiveToString(p.options.objective);
@@ -235,6 +236,7 @@ LoadResult fromJson(const QJsonObject &root)
     p.trim.right = readLen(trim, "right");
     p.subtractEdgeThickness = root.value(QStringLiteral("subtractEdgeThickness")).toBool(true);
     p.defaultAllowance = readLen(root, "defaultAllowance", p.defaultAllowance);
+    p.minEdgeOverhang = readLen(root, "minEdgeOverhang", p.minEdgeOverhang);
 
     const QJsonObject opt = root.value(QStringLiteral("options")).toObject();
     const Options defaults;

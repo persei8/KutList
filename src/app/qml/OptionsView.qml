@@ -285,11 +285,21 @@ Kirigami.ScrollablePage {
                 Kirigami.FormData.isSection: true
             }
             LengthField {
-                Kirigami.FormData.label: i18nc("@label:textbox", "Default machining allowance:")
+                Kirigami.FormData.label: i18nc("@label:textbox", "Default pre-milling allowance:")
                 key: "defaultAllowance"
             }
             Hint {
-                text: i18n("Used for new edge bands. The allowance is added on every banded side, for example to trim the band flush. Each edge band type has its own value.")
+                text: i18n("Material that the edge bander mills off the panel edge before gluing the band on. It is added to the cut size on every banded side. Use 0 if you apply the bands by hand. Used for new edge bands; each edge band type has its own value.")
+            }
+            Item {
+                Kirigami.FormData.isSection: true
+            }
+            LengthField {
+                Kirigami.FormData.label: i18nc("@label:textbox", "Minimum band overhang:")
+                key: "minEdgeOverhang"
+            }
+            Hint {
+                text: i18n("The band must be higher than the part is thick by at least this much in total, so that it can be trimmed flush on both faces. Parts with a lower band are marked in the parts table. Only checked for edge bands with a height.")
             }
         }
     }

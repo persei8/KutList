@@ -5,6 +5,8 @@
 #include "projectcontroller.h"
 
 #include "csvimport.h"
+#include "exporters.h"
+#include "unplaced.h"
 
 #include <KLocalizedString>
 
@@ -35,6 +37,14 @@ bool writePrice(double &target, const QVariant &value)
     }
     target = v;
     return true;
+}
+
+/// "1 piece could not be placed." followed by the reason, if one is known.
+QString unplacedText(const Project &p, int count, const UnplacedDiagnosis &d, const QString &material, bool bars)
+{
+    const QString head = i18np("1 piece could not be placed.", "%1 pieces could not be placed.", count);
+    const QString reason = Export::unplacedReason(p, d, material, bars);
+    return reason.isEmpty() ? head : head + QLatin1Char(' ') + reason;
 }
 } // namespace
 
@@ -532,13 +542,13 @@ QString PartsModel::header(int column) const
     case Edges:
         return i18nc("@title:column edge banding", "Edges");
     case EdgeL1:
-        return i18nc("@title:column edge banding on long side 1", "Edge L1");
+        return i18nc("@title:column edge banding on L1, the first side along the part length", "Edge L1");
     case EdgeL2:
-        return i18nc("@title:column edge banding on long side 2", "Edge L2");
+        return i18nc("@title:column edge banding on L2, the second side along the part length", "Edge L2");
     case EdgeW1:
-        return i18nc("@title:column edge banding on short side 1", "Edge W1");
+        return i18nc("@title:column edge banding on W1, the first side along the part width", "Edge W1");
     case EdgeW2:
-        return i18nc("@title:column edge banding on short side 2", "Edge W2");
+        return i18nc("@title:column edge banding on W2, the second side along the part width", "Edge W2");
     case Subtract:
         return i18nc("@title:column subtract edge band thickness", "Subtract");
     case CutSize:
@@ -669,8 +679,8 @@ QString PartsModel::warning(const Project &p, int row) const
         return {};
     }
     QStringList out;
-    if (m_controller->unplacedCount(row) > 0) {
-        out << i18np("1 piece could not be placed.", "%1 pieces could not be placed.", m_controller->unplacedCount(row));
+    if (const int n = m_controller->unplacedCount(row); n > 0) {
+        out << unplacedText(p, n, diagnoseUnplaced(part, p), part.material, false);
     }
     const KutList::CutSize cs = cutSize(part, p);
     if (p.preCut.enabled && !p.preCut.fits(cs.length, cs.width)) {
@@ -678,6 +688,15 @@ QString PartsModel::warning(const Project &p, int row) const
                     m_controller->formatLength(p.preCut.maxLength),
                     m_controller->formatLength(p.preCut.maxWidth),
                     unitToString(p.unit));
+    }
+    for (const EdgeBand *band : edgeBandsTooLow(part, p)) {
+        out << i18nc("%1 band name, %2 band height, %3 part thickness, %4 minimum overhang, %5 unit",
+                     "Edge band “%1” is too low: %2 %5 for a part thickness of %3 %5 (minimum overhang %4 %5).",
+                     band->name,
+                     m_controller->formatLength(band->height),
+                     m_controller->formatLength(effectiveThickness(part, p)),
+                     m_controller->formatLength(p.minEdgeOverhang),
+                     unitToString(p.unit));
     }
     return out.join(QLatin1Char('\n'));
 }
@@ -713,7 +732,7 @@ void PartsModel::swapAt(Project &p, int row) const
 {
     Part &pt = p.parts[row];
     std::swap(pt.length, pt.width);
-    // Edges follow the sides: long sides become short sides.
+    // Edges follow the sides: the sides along the length become the sides along the width.
     std::swap(pt.edges[KutList::EdgeL1], pt.edges[KutList::EdgeW1]);
     std::swap(pt.edges[KutList::EdgeL2], pt.edges[KutList::EdgeW2]);
     if (pt.grain == KutList::Grain::Length) {
@@ -1022,7 +1041,7 @@ QString EdgeBandsModel::header(int column) const
     case Thickness:
         return i18nc("@title:column", "Thickness");
     case Allowance:
-        return i18nc("@title:column machining allowance", "Allowance");
+        return i18nc("@title:column pre-milling allowance of an edge band", "Allowance");
     case Height:
         return i18nc("@title:column edge band height", "Height");
     case Color:
@@ -1234,7 +1253,7 @@ QString LinearPartsModel::warning(const Project &p, int row) const
         return {};
     }
     const int n = m_controller->unplacedLinearCount(row);
-    return n > 0 ? i18np("1 piece could not be placed.", "%1 pieces could not be placed.", n) : QString();
+    return n > 0 ? unplacedText(p, n, diagnoseUnplaced(lp, p), lp.material, true) : QString();
 }
 
 void LinearPartsModel::insertDefault(Project &p, int at) const

@@ -10,6 +10,7 @@ ecm_add_tests(
     optimizertest.cpp
     csvimporttest.cpp
     lineartest.cpp
+    unplacedtest.cpp
     LINK_LIBRARIES kutlistcore Qt6::Test
 )
 

@@ -103,6 +103,45 @@ private Q_SLOTS:
         pt.edges[EdgeL2] = QStringLiteral("abs2");
         QCOMPARE(validatePart(pt, p), Problem::EdgeBandTooThick);
     }
+
+    // 19 mm part, default minimum overhang 2 mm: a band needs at least 21 mm.
+    void bandHeight()
+    {
+        Project p = projectWithBand(20, 0);
+        QCOMPARE(p.minEdgeOverhang, Length(20));
+        Part pt = part600x400();
+        pt.thickness = fromMillimetres(19);
+        pt.edges[EdgeL1] = QStringLiteral("abs2");
+        pt.edges[EdgeW1] = QStringLiteral("abs2");
+
+        // No height entered: not checked.
+        QVERIFY(edgeBandsTooLow(pt, p).empty());
+
+        p.edgeBands[0].height = fromMillimetres(21);
+        QVERIFY(edgeBandsTooLow(pt, p).empty());
+
+        p.edgeBands[0].height = fromMillimetres(20);
+        const auto low = edgeBandsTooLow(pt, p);
+        QCOMPARE(low.size(), size_t(1)); // used on two sides, reported once
+        QCOMPARE(low[0]->id, QStringLiteral("abs2"));
+
+        p.minEdgeOverhang = 0;
+        QVERIFY(edgeBandsTooLow(pt, p).empty());
+        p.edgeBands[0].height = fromMillimetres(18);
+        QCOMPARE(edgeBandsTooLow(pt, p).size(), size_t(1));
+
+        // Without a known thickness nothing is checked.
+        pt.thickness = 0;
+        QVERIFY(edgeBandsTooLow(pt, p).empty());
+
+        // A part without thickness takes the one of the sheets of its material.
+        pt.material = QStringLiteral("Oak");
+        StockSheet s;
+        s.material = QStringLiteral("Oak");
+        s.thickness = fromMillimetres(19);
+        p.sheets.push_back(s);
+        QCOMPARE(edgeBandsTooLow(pt, p).size(), size_t(1));
+    }
 };
 
 QTEST_GUILESS_MAIN(CutSizeTest)

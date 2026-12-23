@@ -14,7 +14,7 @@
         <ul>
             <li>Parts and stock sheets in editable tables with copy and paste from spreadsheets</li>
             <li>Guillotine cuts with saw kerf, edge trim, grain direction and materials</li>
-            <li>Edge banding per side, with optional subtraction of the band thickness and a machining allowance</li>
+            <li>Edge banding per side, with optional subtraction of the band thickness, pre-milling allowance and a check of the band height</li>
             <li>Cutting plans with dimensions along the part edges, grain lines and statistics on waste, cuts, edge band length and cost</li>
             <li>Pre-cutting of large sheets with a hand saw when they do not fit on the table saw</li>
             <li>Optimization goals: least waste, fewest cuts or fewest fence changes</li>

@@ -26,8 +26,8 @@ KUTLISTCORE_EXPORT QString grainToString(Grain g);
 KUTLISTCORE_EXPORT Grain grainFromString(const QString &s);
 
 /// Index of the four edges of a part.
-/// L1/L2 are the two long sides (they run along the length),
-/// W1/W2 are the two short sides (they run along the width).
+/// L1/L2 are the two sides that run along the length of the part,
+/// W1/W2 the two sides that run along its width (whichever is longer).
 enum Edge {
     EdgeL1 = 0,
     EdgeL2 = 1,
@@ -41,8 +41,10 @@ struct KUTLISTCORE_EXPORT EdgeBand {
     QString id;
     QString name;
     Length thickness = 0; ///< thickness of the band
-    Length allowance = 0; ///< machining allowance (e.g. for flush trimming), added back on banded edges
-    Length height = 0; ///< band height, optional
+    /// Pre-milling allowance: material the edge bander mills off the panel
+    /// edge before the band is glued on. Added to the cut size on every banded side.
+    Length allowance = 0;
+    Length height = 0; ///< band height, optional; checked against the part thickness
     QString color; ///< display colour, "#rrggbb" or empty
     double pricePerMetre = 0.0; ///< optional, 0 = unknown
 
@@ -180,7 +182,10 @@ struct KUTLISTCORE_EXPORT Project {
     Length kerf = 32; ///< saw blade width, 3.2 mm
     Trim trim;
     bool subtractEdgeThickness = true; ///< project-wide default, can be switched off per part
-    Length defaultAllowance = 0; ///< default machining allowance for new edge band types
+    Length defaultAllowance = 0; ///< default pre-milling allowance for new edge band types
+    /// The band must be at least this much higher than the part is thick
+    /// (in total, for both faces), so that it can be trimmed flush.
+    Length minEdgeOverhang = 20;
     Options options;
     PreCut preCut;
     QString currency = QStringLiteral("€");
@@ -215,7 +220,7 @@ struct CutSize {
 /// Computes the cut size from the finished size.
 ///
 /// On every banded edge the band thickness is subtracted (if subtraction is
-/// enabled for the project and the part) and the machining allowance of the
+/// enabled for the project and the part) and the pre-milling allowance of the
 /// band is added back:
 ///   cut length = length - (t(W1) - a(W1)) - (t(W2) - a(W2))
 ///   cut width  = width  - (t(L1) - a(L1)) - (t(L2) - a(L2))
@@ -245,6 +250,11 @@ KUTLISTCORE_EXPORT Problem validatePart(const Part &part, const Project &project
 KUTLISTCORE_EXPORT Problem validateSheet(const StockSheet &sheet, const Project &project);
 KUTLISTCORE_EXPORT Problem validateLinearPart(const LinearPart &part, const Project &project);
 KUTLISTCORE_EXPORT Problem validateLinearStock(const LinearStock &stock, const Project &project);
+
+/// Edge bands on the part that are too low for its thickness: band height
+/// < part thickness + Project::minEdgeOverhang. Bands without a height and
+/// parts without a known thickness are not checked. Each band once.
+KUTLISTCORE_EXPORT std::vector<const EdgeBand *> edgeBandsTooLow(const Part &part, const Project &project);
 
 /// True if an offcut of this size is worth keeping (see Project::minOffcutLength).
 KUTLISTCORE_EXPORT bool isUsableOffcut(Length a, Length b, const Project &project);

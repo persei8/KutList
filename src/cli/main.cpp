@@ -7,6 +7,7 @@
 #include "kutlist-version.h"
 #include "optimizer.h"
 #include "projectio.h"
+#include "unplaced.h"
 
 #include <KLocalizedString>
 
@@ -82,6 +83,27 @@ int main(int argc, char *argv[])
                 << Qt::endl;
         }
     }
+
+    // Parts that could not be placed, with the reason. Always shown (also
+    // with --quiet): they explain exit code 2.
+    auto reportUnplaced = [&](const QString &title, const std::vector<UnplacedPart> &list, auto partAt, bool bars) {
+        if (list.empty()) {
+            return;
+        }
+        err << title << Qt::endl;
+        for (const UnplacedPart &u : list) {
+            const auto &part = partAt(u.partIndex);
+            const QString name = part.name.trimmed().isEmpty() ? i18nc("%1 row number in the table", "Row %1", u.partIndex + 1) : part.name;
+            QString line = i18ncp("%2 part name", "%2: 1 piece not placed.", "%2: %1 pieces not placed.", u.count, name);
+            const QString reason = Export::unplacedReason(project, diagnoseUnplaced(part, project), part.material, bars);
+            if (!reason.isEmpty()) {
+                line += QLatin1Char(' ') + reason;
+            }
+            err << QStringLiteral("  ") << line << Qt::endl;
+        }
+    };
+    reportUnplaced(i18n("Parts not placed:"), solution.unplaced, [&](int i) -> const Part & { return project.parts[size_t(i)]; }, false);
+    reportUnplaced(i18n("Bar parts not placed:"), solution.unplacedLinear, [&](int i) -> const LinearPart & { return project.linearParts[size_t(i)]; }, true);
 
     QString error;
     bool ok = true;

@@ -94,7 +94,7 @@ Project defaultProject()
     p.sheets.push_back(s);
 
     LinearStock b;
-    b.name = i18nc("Example bar stock", "Full sheet");
+    b.name = i18nc("Example bar stock", "Full bar");
     b.length = fromMillimetres(2000);
     b.quantity = 0;
     b.material = i18nc("default bar stock", "Example bar material");
@@ -412,6 +412,9 @@ QVariant ProjectController::option(const QString &key) const
     if (key == QLatin1String("defaultAllowance")) {
         return formatLength(p.defaultAllowance);
     }
+    if (key == QLatin1String("minEdgeOverhang")) {
+        return formatLength(p.minEdgeOverhang);
+    }
     if (key == QLatin1String("objective")) {
         return int(p.options.objective);
     }
@@ -500,6 +503,8 @@ void ProjectController::setOption(const QString &key, const QVariant &value)
             p.subtractEdgeThickness = value.toBool();
         } else if (key == QLatin1String("defaultAllowance")) {
             setLength(p.defaultAllowance);
+        } else if (key == QLatin1String("minEdgeOverhang")) {
+            setLength(p.minEdgeOverhang);
         } else if (key == QLatin1String("objective")) {
             p.options.objective = Objective(std::clamp(value.toInt(), 0, 2));
         } else if (key == QLatin1String("firstCut")) {

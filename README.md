@@ -77,7 +77,10 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
   (defaults: limit 1500 × 800 mm, kerf 2.5 mm, inaccuracy 3 mm, so 8.5 mm per rough cut). The cut
   list has two phases: rough cuts, then per panel (A, B, …) the clean-up and fine cuts.
 - Edge banding per part side (L1, L2 along the length, W1, W2 along the width)
-  - each edge band type has a thickness and a machining allowance
+  - each edge band type has a thickness, a pre-milling allowance (material the edge bander mills
+    off the panel edge before gluing, added to the cut size) and an optional height
+  - parts whose band is not at least the minimum overhang (project setting, default 2 mm in total)
+    higher than the part thickness are marked in the parts table
   - optional subtraction of the band thickness (project setting, can be switched off per part):
     `cut length = length − (t(W1) − a(W1)) − (t(W2) − a(W2))`, width analogous with L1 and L2.
     Example: 600 × 400 with a 2 mm band and 1 mm allowance on both long sides is cut at 600 × 398.
@@ -97,7 +100,7 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
   part labels on A4 (3 × 8, 70 × 37 mm, with edge diagram and optional QR code), CSV parts list
   with positions, SVG and PNG per sheet
 - Command line tool: `kutlist-cli project.kutlist --pdf plan.pdf --labels labels.pdf --qr --csv parts.csv --svg sheet --png sheet`
-  (exit code 2 if parts could not be placed)
+  (exit code 2 if parts could not be placed; they are listed with the reason on standard error)
 - English user interface with German translation
 - Optimization runs in the background with progress and cancel; optional automatic re-run
 - Project files in JSON (`.kutlist`) with a format version for later migrations

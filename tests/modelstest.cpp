@@ -66,6 +66,27 @@ private Q_SLOTS:
         QVERIFY(parts->data(idx, ProjectTableModel::WarningRole).toString().isEmpty());
     }
 
+    void edgeBandHeightWarning()
+    {
+        ProjectController c;
+        PartsModel *parts = c.parts();
+        parts->addRow();
+        QVERIFY(parts->setData(parts->index(0, PartsModel::Length), QStringLiteral("600")));
+        QVERIFY(parts->setData(parts->index(0, PartsModel::Width), QStringLiteral("400")));
+        // Default project: 19 mm sheet, band 22 mm high, minimum overhang 2 mm.
+        QCOMPARE(c.project().parts[0].thickness, fromMillimetres(19));
+        parts->setData(parts->index(0, PartsModel::EdgeL1), 1);
+        const QModelIndex idx = parts->index(0, PartsModel::Name);
+        QVERIFY(parts->data(idx, ProjectTableModel::WarningRole).toString().isEmpty());
+
+        c.setOption(QStringLiteral("minEdgeOverhang"), QStringLiteral("4"));
+        QCOMPARE(c.option(QStringLiteral("minEdgeOverhang")).toString(), QStringLiteral("4"));
+        QVERIFY(!parts->data(idx, ProjectTableModel::WarningRole).toString().isEmpty());
+
+        QVERIFY(c.edgeBands()->setData(c.edgeBands()->index(0, EdgeBandsModel::Height), QStringLiteral("23")));
+        QVERIFY(parts->data(idx, ProjectTableModel::WarningRole).toString().isEmpty());
+    }
+
     void edgeBandsAndCutSize()
     {
         ProjectController c;
@@ -201,6 +222,24 @@ private Q_SLOTS:
         QVERIFY(!c.isSolutionOutdated());
         c.parts()->setData(c.parts()->index(0, PartsModel::Quantity), QStringLiteral("5"));
         QVERIFY(c.isSolutionOutdated());
+    }
+
+    void unplacedReasonInTable()
+    {
+        ProjectController c;
+        // Longer than the default 2800 mm sheet.
+        c.parts()->pasteText(0, PartsModel::Name, QStringLiteral("Too long\t3000\t500\t\t1\n"));
+        c.setOption(QStringLiteral("timeLimit"), 1);
+        QSignalSpy spy(&c, &ProjectController::solutionChanged);
+        c.optimize();
+        QVERIFY(spy.wait(10000));
+        QCOMPARE(c.unplacedCount(0), 1);
+        const QString warning = c.parts()->data(c.parts()->index(0, PartsModel::Name), ProjectTableModel::WarningRole).toString();
+        // The reason names the usable size of the sheet (trim subtracted).
+        const Project &p = c.project();
+        const QString usable = c.formatLength(p.sheets[0].length - p.trim.left - p.trim.right) + QStringLiteral(" × ")
+            + c.formatLength(p.sheets[0].width - p.trim.top - p.trim.bottom);
+        QVERIFY2(warning.contains(usable), qPrintable(warning));
     }
 };
 

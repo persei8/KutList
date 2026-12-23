@@ -10,6 +10,20 @@ All notable changes to KutList are listed here. The format follows
 
 - On the very first start KutList asks whether to start with an empty project or with the
   example project (base cabinet)
+- Edge band height check: parts whose band is not higher than the part thickness by at least the
+  minimum overhang (Project Settings → Edge Banding, default 2 mm) are marked in the parts table
+- Parts and bar parts that could not be placed show the reason in the table: no stock of the
+  material, no sheet in the part's thickness, thickness missing although the material comes in
+  several thicknesses, larger than the largest sheet or bar, grain does not allow rotating, or all
+  matching stock used up; `kutlist-cli` lists them with the reason on standard error
+
+### Changed
+
+- Parts table and edge banding dialog: the grain and edge symbols show the part upright (width
+  horizontal, length vertical), so the edges along the length are left and right; the sides are
+  named after length and width (L1, L2, W1, W2) instead of long and short side
+- The edge band allowance is now described as what it is: the pre-milling allowance that the edge
+  bander mills off the panel edge before gluing, added to the cut size
 
 ### Fixed
 

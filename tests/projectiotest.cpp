@@ -72,6 +72,20 @@ private Q_SLOTS:
         QVERIFY(r.project == r2.project);
     }
 
+    void minEdgeOverhang()
+    {
+        Project p;
+        QCOMPARE(p.minEdgeOverhang, Length(20));
+        // Older files without the key get the default.
+        const auto old = ProjectIO::deserialize(R"({ "format": "kutlist", "version": 3 })");
+        QVERIFY2(old.ok, qPrintable(old.error));
+        QCOMPARE(old.project.minEdgeOverhang, Length(20));
+        p.minEdgeOverhang = 15;
+        const auto r = ProjectIO::deserialize(ProjectIO::serialize(p));
+        QVERIFY2(r.ok, qPrintable(r.error));
+        QCOMPARE(r.project.minEdgeOverhang, Length(15));
+    }
+
     void rejectInvalid()
     {
         QVERIFY(!ProjectIO::deserialize("not json").ok);

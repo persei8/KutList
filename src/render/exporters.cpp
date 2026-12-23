@@ -797,4 +797,69 @@ bool writeTextFile(const QString &path, const QString &text, QString *error)
     return true;
 }
 
+QString unplacedReason(const Project &p, const UnplacedDiagnosis &d, const QString &material, bool bars)
+{
+    const QString unit = unitToString(p.unit);
+    auto fmtLength = [](const Project &project, Length l) {
+        return formatLength(l, project.unit);
+    };
+    auto lengths = [&](const std::vector<Length> &list) {
+        QStringList out;
+        for (Length l : list) {
+            out << fmtLength(p, l);
+        }
+        return out.join(QStringLiteral(", "));
+    };
+    QString reason;
+    switch (d.reason) {
+    case UnplacedReason::Unknown:
+    case UnplacedReason::EdgeBandTooThick: // shown as a problem of the row
+        break;
+    case UnplacedReason::NoStockOfMaterial:
+        if (bars) {
+            reason = material.trimmed().isEmpty() ? i18n("There are no bars without a material in stock.")
+                                                  : i18nc("%1 material", "There are no bars of “%1” in stock.", material);
+        } else {
+            reason = material.trimmed().isEmpty() ? i18n("There are no stock sheets without a material.")
+                                                  : i18nc("%1 material", "There are no stock sheets of “%1”.", material);
+        }
+        break;
+    case UnplacedReason::NoStockOfThickness:
+        reason = i18nc("%1 material, %2 part thickness, %3 list of available thicknesses, %4 unit",
+                       "There are no stock sheets of “%1” in %2 %4, only in %3 %4.",
+                       material,
+                       fmtLength(p, d.thickness),
+                       lengths(d.thicknesses),
+                       unit);
+        break;
+    case UnplacedReason::ThicknessAmbiguous:
+        reason = i18nc("%1 material, %2 list of thicknesses, %3 unit",
+                       "The sheets of “%1” come in several thicknesses (%2 %3): enter the thickness of the part.",
+                       material,
+                       lengths(d.thicknesses),
+                       unit);
+        break;
+    case UnplacedReason::TooLarge:
+        reason = bars ? i18nc("%1 usable length, %2 unit", "The piece is longer than the longest bar (%1 %2 usable).", fmtLength(p, d.maxLength), unit)
+                      : i18nc("%1 × %2 usable size, %3 unit",
+                              "The part is larger than the usable area of the largest stock sheet (%1 × %2 %3).",
+                              fmtLength(p, d.maxLength),
+                              fmtLength(p, d.maxWidth),
+                              unit);
+        break;
+    case UnplacedReason::GrainPreventsFit:
+        reason = i18n("The part would only fit rotated, but the grain direction does not allow that.");
+        break;
+    case UnplacedReason::NotEnoughStock:
+        reason = bars ? i18np("The only matching bar is used up. Add more bars or leave the quantity empty (∞).",
+                              "All %1 matching bars are used up. Add more bars or leave the quantity empty (∞).",
+                              d.stockCount)
+                      : i18np("The only matching stock sheet is used up. Add more sheets or leave the quantity empty (∞).",
+                              "All %1 matching stock sheets are used up. Add more sheets or leave the quantity empty (∞).",
+                              d.stockCount);
+        break;
+    }
+    return reason;
+}
+
 } // namespace KutList::Export

@@ -61,8 +61,8 @@ Kirigami.Dialog {
 
         EdgesIcon {
             Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 4
-            Layout.preferredHeight: Kirigami.Units.gridUnit * 2.5
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 2.5
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 4
             sides: dialog.visible ? dialog.preview() : ["", "", "", ""]
         }
 
@@ -75,10 +75,10 @@ Kirigami.Dialog {
                 id: sideRepeater
                 // Same order as the part edges: L1, L2, W1, W2.
                 model: [
-                    i18nc("@label:listbox long side at the bottom of the plan", "Long side 1 (bottom)"),
-                    i18nc("@label:listbox long side at the top of the plan", "Long side 2 (top)"),
-                    i18nc("@label:listbox short side at the left of the plan", "Short side 1 (left)"),
-                    i18nc("@label:listbox short side at the right of the plan", "Short side 2 (right)")
+                    i18nc("@label:listbox edge L1, runs along the part length, left in the part symbol", "Edge L1 along the length (left)"),
+                    i18nc("@label:listbox edge L2, runs along the part length, right in the part symbol", "Edge L2 along the length (right)"),
+                    i18nc("@label:listbox edge W1, runs along the part width, at the bottom of the part symbol", "Edge W1 along the width (bottom)"),
+                    i18nc("@label:listbox edge W2, runs along the part width, at the top of the part symbol", "Edge W2 along the width (top)")
                 ]
                 delegate: QQC2.ComboBox {
                     required property int index

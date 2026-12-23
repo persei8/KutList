@@ -135,7 +135,7 @@ Field guessField(const QString &header)
         return Field::Grain;
     }
     // Some cut list programs draw the length vertically, so left and right
-    // are the long sides (left = L1, right = L2), top and bottom the short ones.
+    // are the sides along the length (left = L1, right = L2), top and bottom those along the width.
     if (any({"l1", "edge l1", "kante l1", "left band"})) {
         return Field::EdgeL1;
     }
