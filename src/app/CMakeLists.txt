@@ -28,6 +28,7 @@ ecm_target_qml_sources(kutlist SOURCES
     qml/WorkshopPage.qml
     qml/GrainIcon.qml
     qml/EdgesIcon.qml
+    qml/PartSymbol.qml
     qml/EdgeDialog.qml
 )
 

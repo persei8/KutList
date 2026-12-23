@@ -238,7 +238,8 @@ ColumnLayout {
         // only below that the table scrolls. Columns the user resized keep
         // their width.
         function naturalWidth(column) {
-            return Math.max(Kirigami.Units.gridUnit * 2, root.model.preferredColumnWidth(column) * charWidth + Kirigami.Units.largeSpacing)
+            // Whole pixels, so that the cells and their symbols sit on the pixel grid.
+            return Math.round(Math.max(Kirigami.Units.gridUnit * 2, root.model.preferredColumnWidth(column) * charWidth + Kirigami.Units.largeSpacing))
         }
         function stretches(column) {
             const k = root.model.columnKind(column)
@@ -259,7 +260,7 @@ ColumnLayout {
             }
             const w = explicitColumnWidth(column)
             if (w >= 0) {
-                return w
+                return Math.round(w)
             }
             let used = 0
             let stretchSum = 0
@@ -297,7 +298,8 @@ ColumnLayout {
             return rest <= 0 ? natural : Math.floor(natural - slack * Math.min(1, rest / Math.max(1, otherSlack)))
         }
         onWidthChanged: Qt.callLater(forceLayout)
-        rowHeightProvider: () => Kirigami.Units.gridUnit * 1.7
+        // Whole pixels, so that the grain and edge symbols are drawn crisply.
+        rowHeightProvider: () => Math.round(Kirigami.Units.gridUnit * 1.7)
 
         QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
         QQC2.ScrollBar.horizontal: QQC2.ScrollBar {}
@@ -466,13 +468,15 @@ ColumnLayout {
                 hoverEnabled: true
                 contentItem: Item {
                     GrainIcon {
-                        anchors.centerIn: parent
+                        x: Math.round((parent.width - width) / 2)
+                        y: Math.round((parent.height - height) / 2)
                         visible: cell.kind === "grain"
                         grain: cell.kind === "grain" ? (cell.model.edit ?? 0) : 0
                         lineColor: symbolButton.hovered ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
                     }
                     EdgesIcon {
-                        anchors.centerIn: parent
+                        x: Math.round((parent.width - width) / 2)
+                        y: Math.round((parent.height - height) / 2)
                         visible: cell.kind === "edges"
                         sides: cell.kind === "edges" ? (cell.display ?? []) : []
                         lineColor: symbolButton.hovered ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor

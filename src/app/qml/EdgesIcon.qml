@@ -2,20 +2,18 @@
 // SPDX-FileCopyrightText: 2026 KutList contributors
 
 import QtQuick
-import org.kde.kirigami as Kirigami
 
 /// Small part symbol with the banded sides drawn thick. The part stands
 /// upright: the width runs horizontally and the length vertically, so L1 is
 /// left, L2 right, W1 bottom and W2 top (as in the CSV import). The cutting
 /// plan draws the length horizontally instead.
-Rectangle {
+PartSymbol {
     id: root
 
     /// One entry per side (L1, L2, W1, W2): empty = no band, "*" = band
     /// without colour, otherwise the band colour.
     property var sides: ["", "", "", ""]
-    property color lineColor: Kirigami.Theme.textColor
-    readonly property real band: Math.max(3, Math.round(width / 5))
+    readonly property real band: Math.max(3 * hair, snap(frameWidth / 5))
 
     // Light band colours (white, beige) would look like an unbanded side,
     // so those are drawn in a wood tone.
@@ -30,12 +28,6 @@ Rectangle {
     function banded(i) {
         return (sides[i] ?? "").length > 0
     }
-
-    implicitWidth: Kirigami.Units.iconSizes.small
-    implicitHeight: Kirigami.Units.iconSizes.small * 1.4
-    color: "transparent"
-    border.color: Qt.alpha(lineColor, 0.6)
-    border.width: 1
 
     Rectangle { // L1, left
         visible: root.banded(0)
