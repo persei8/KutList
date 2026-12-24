@@ -25,6 +25,7 @@ All notable changes to KutList are listed here. The format follows
 - Goal “Fewest fence changes”: cuts with the same fence setting follow each other within a panel, also across strips; the statistics show how often the fence is moved
 - Table columns are only as wide as their header and contents; “Thickness” and “Priority” are
   abbreviated in the header, with the full title as tooltip
+- Stock tables: the header tooltips of “Trim” and “Priority” explain what the values do
 - Parts table and edge banding dialog: the grain and edge symbols show the part upright (width
   horizontal, length vertical), so the edges along the length are left and right; the sides are
   named after length and width (L1, L2, W1, W2) instead of long and short side

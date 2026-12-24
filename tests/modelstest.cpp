@@ -224,6 +224,16 @@ private Q_SLOTS:
         QVERIFY(c.isSolutionOutdated());
     }
 
+    void columnHelp()
+    {
+        ProjectController c;
+        QVERIFY(!c.sheets()->columnHelp(SheetsModel::Trim).isEmpty());
+        QVERIFY(!c.sheets()->columnHelp(SheetsModel::Priority).isEmpty());
+        QVERIFY(!c.linearStock()->columnHelp(LinearStockModel::Trim).isEmpty());
+        QVERIFY(!c.linearStock()->columnHelp(LinearStockModel::Priority).isEmpty());
+        QVERIFY(c.sheets()->columnHelp(SheetsModel::Name).isEmpty());
+    }
+
     void unplacedReasonInTable()
     {
         ProjectController c;

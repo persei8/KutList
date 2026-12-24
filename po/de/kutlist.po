@@ -30,6 +30,30 @@ msgctxt "@title:column cut off at the start of a bar"
 msgid "Trim at the start"
 msgstr "Besäumen am Anfang"
 
+#: src/app/tablemodels.cpp
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Cut off at all four edges of the sheet to get clean, straight edges. 0 = no trim."
+msgstr "Wird an allen vier Kanten der Platte abgeschnitten, um saubere, gerade Kanten zu erhalten. 0 = nicht besäumen."
+
+#: src/app/tablemodels.cpp
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Cut off at the start of the bar to get a clean, square end. 0 = no trim."
+msgstr "Wird am Anfang des Stabs abgeschnitten, um ein sauberes, rechtwinkliges Ende zu erhalten. 0 = nicht besäumen."
+
+#: src/app/tablemodels.cpp
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Sheets with a lower number are used first, e.g. −1 for offcuts."
+msgstr "Platten mit niedrigerer Zahl werden zuerst verwendet, z. B. −1 für Reststücke."
+
+#: src/app/tablemodels.cpp
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Bars with a lower number are used first, e.g. −1 for offcuts."
+msgstr "Stäbe mit niedrigerer Zahl werden zuerst verwendet, z. B. −1 für Reststücke."
+
 #: src/render/exporters.cpp:248
 #, kde-format
 msgctxt "fence setting: measured width of the piece minus %1"

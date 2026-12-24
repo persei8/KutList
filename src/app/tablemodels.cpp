@@ -162,6 +162,11 @@ QString ProjectTableModel::columnTitle(int column) const
     return header(column);
 }
 
+QString ProjectTableModel::columnHelp(int) const
+{
+    return {};
+}
+
 QString ProjectTableModel::columnLabel(int column) const
 {
     return shortHeader(column);
@@ -881,6 +886,18 @@ QString SheetsModel::header(int column) const
     return {};
 }
 
+QString SheetsModel::columnHelp(int column) const
+{
+    switch (column) {
+    case Trim:
+        return i18nc("@info:tooltip", "Cut off at all four edges of the sheet to get clean, straight edges. 0 = no trim.");
+    case Priority:
+        return i18nc("@info:tooltip", "Sheets with a lower number are used first, e.g. −1 for offcuts.");
+    default:
+        return {};
+    }
+}
+
 QString SheetsModel::shortHeader(int column) const
 {
     switch (column) {
@@ -1358,6 +1375,18 @@ QString LinearStockModel::header(int column) const
         return i18nc("@title:column price of one bar", "Price");
     }
     return {};
+}
+
+QString LinearStockModel::columnHelp(int column) const
+{
+    switch (column) {
+    case Trim:
+        return i18nc("@info:tooltip", "Cut off at the start of the bar to get a clean, square end. 0 = no trim.");
+    case Priority:
+        return i18nc("@info:tooltip", "Bars with a lower number are used first, e.g. −1 for offcuts.");
+    default:
+        return {};
+    }
 }
 
 QString LinearStockModel::shortHeader(int column) const

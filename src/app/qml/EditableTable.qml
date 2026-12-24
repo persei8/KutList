@@ -196,6 +196,7 @@ ColumnLayout {
         delegate: QQC2.Label {
             required property int index
             readonly property string title: root.model.columnTitle(index)
+            readonly property string help: root.model.columnHelp(index)
             text: root.model.columnLabel(index)
             font.bold: true
             horizontalAlignment: Text.AlignHCenter
@@ -205,9 +206,9 @@ ColumnLayout {
             HoverHandler {
                 id: headerHover
             }
-            // Full title when it is abbreviated or cut off.
-            QQC2.ToolTip.visible: headerHover.hovered && (truncated || text !== title)
-            QQC2.ToolTip.text: title
+            // Full title when it is abbreviated or cut off, and a short help.
+            QQC2.ToolTip.visible: headerHover.hovered && (truncated || text !== title || help.length > 0)
+            QQC2.ToolTip.text: help.length > 0 ? title + "\n" + help : title
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             background: Rectangle {
                 color: Kirigami.Theme.alternateBackgroundColor

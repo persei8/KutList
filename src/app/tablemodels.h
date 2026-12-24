@@ -74,6 +74,8 @@ public:
     Q_INVOKABLE QString columnTitle(int column) const;
     /// Title for the table header, abbreviated where the full one is long.
     Q_INVOKABLE QString columnLabel(int column) const;
+    /// Short explanation of a column for the header tooltip; empty if none is needed.
+    Q_INVOKABLE virtual QString columnHelp(int column) const;
     Q_INVOKABLE QStringList columnOptions(int column) const;
     /// Columns that can be set for several rows at once.
     Q_INVOKABLE QList<int> bulkEditableColumns() const;
@@ -233,6 +235,7 @@ public:
         return true;
     }
     QString itemName() const override;
+    QString columnHelp(int column) const override;
 
 protected:
     int count(const KutList::Project &p) const override;
@@ -337,6 +340,7 @@ public:
     using ProjectTableModel::ProjectTableModel;
     int columnCount(const QModelIndex &parent = {}) const override;
     QString itemName() const override;
+    QString columnHelp(int column) const override;
 
 protected:
     bool isLinear() const override
