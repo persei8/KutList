@@ -14,6 +14,8 @@
 #include <QColor>
 #include <QFontMetricsF>
 #include <QGuiApplication>
+#include <QLocale>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <set>
@@ -38,6 +40,20 @@ bool writePrice(double &target, const QVariant &value)
     }
     target = v;
     return true;
+}
+
+/// True if the commas in the text are decimal commas of a single column,
+/// e.g. "600,5\n300", as copied from the table with such a locale.
+bool isSingleColumn(const QString &text)
+{
+    if (QLocale().decimalPoint() != QLatin1String(",")) {
+        return false;
+    }
+    static const QRegularExpression number(QStringLiteral("^\\s*[-+]?\\d*(,\\d+)?\\s*$"));
+    const QStringList lines = text.split(QLatin1Char('\n'));
+    return std::all_of(lines.begin(), lines.end(), [](const QString &l) {
+        return number.match(l).hasMatch();
+    });
 }
 
 QString shortThickness()
@@ -397,7 +413,7 @@ int ProjectTableModel::pasteText(int row, int column, const QString &text)
     if (text.trimmed().isEmpty()) {
         return 0;
     }
-    const QChar delimiter = text.contains(QLatin1Char('\t')) ? QLatin1Char('\t') : CsvImport::detectDelimiter(text);
+    const QChar delimiter = text.contains(QLatin1Char('\t')) || isSingleColumn(text) ? QLatin1Char('\t') : CsvImport::detectDelimiter(text);
     const QList<QStringList> rows = CsvImport::parse(text, delimiter);
     row = std::max(0, row);
     column = std::clamp(column, 0, columnCount() - 1);
@@ -939,7 +955,7 @@ QVariant SheetsModel::display(const Project &p, int row, int column) const
     case Priority:
         return QString::number(s.priority);
     case Price:
-        return s.price > 0 ? QString::number(s.price, 'f', 2) : QString();
+        return s.price > 0 ? KutList::formatNumber(s.price, 2) : QString();
     }
     return {};
 }
@@ -1116,7 +1132,7 @@ QVariant EdgeBandsModel::display(const Project &p, int row, int column) const
     case Color:
         return e.color;
     case Price:
-        return e.pricePerMetre > 0 ? QString::number(e.pricePerMetre, 'f', 2) : QString();
+        return e.pricePerMetre > 0 ? KutList::formatNumber(e.pricePerMetre, 2) : QString();
     }
     return {};
 }
@@ -1420,7 +1436,7 @@ QVariant LinearStockModel::display(const Project &p, int row, int column) const
     case Priority:
         return QString::number(b.priority);
     case Price:
-        return b.price > 0 ? QString::number(b.price, 'f', 2) : QString();
+        return b.price > 0 ? KutList::formatNumber(b.price, 2) : QString();
     }
     return {};
 }

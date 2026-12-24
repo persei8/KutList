@@ -49,7 +49,11 @@ KUTLISTCORE_EXPORT double toUnit(Length l, Unit unit);
 /// Converts a value in the given unit to a length.
 KUTLISTCORE_EXPORT Length fromUnit(double value, Unit unit);
 
-/// Formats a length in the given unit without suffix, trimming trailing zeros.
+/// Formats a number with the decimal separator of the user's locale. No
+/// thousands separators, so that the text can be edited and parsed again.
+KUTLISTCORE_EXPORT QString formatNumber(double value, int decimals);
+
+/// Formats a length in the given unit (see formatNumber) without suffix, trimming trailing zeros.
 KUTLISTCORE_EXPORT QString formatLength(Length l, Unit unit);
 
 /// Parses user input such as "600", "60,5" or "23.5" in the given unit.

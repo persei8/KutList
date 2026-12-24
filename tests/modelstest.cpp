@@ -234,6 +234,23 @@ private Q_SLOTS:
         QVERIFY(c.sheets()->columnHelp(SheetsModel::Name).isEmpty());
     }
 
+    void decimalComma()
+    {
+        const QLocale before;
+        QLocale::setDefault(QLocale(QLocale::German));
+        ProjectController c;
+        // A single column with decimal commas is not split at the comma.
+        c.parts()->pasteText(0, PartsModel::Length, QStringLiteral("600,5\n300\n"));
+        QCOMPARE(c.project().parts[0].length, KutList::Length(6005));
+        QCOMPARE(c.project().parts[1].length, KutList::Length(3000));
+        QCOMPARE(c.parts()->data(c.parts()->index(0, PartsModel::Length), Qt::DisplayRole).toString(), QStringLiteral("600,5"));
+        // Several columns separated by commas still work.
+        c.parts()->pasteText(0, PartsModel::Name, QStringLiteral("Side,700,400\n"));
+        QCOMPARE(c.project().parts[0].length, KutList::Length(7000));
+        QCOMPARE(c.project().parts[0].width, KutList::Length(4000));
+        QLocale::setDefault(before);
+    }
+
     void unplacedReasonInTable()
     {
         ProjectController c;

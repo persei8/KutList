@@ -3,6 +3,7 @@
 
 #include "units.h"
 
+#include <QLocale>
 #include <QTest>
 
 using namespace KutList;
@@ -11,6 +12,11 @@ class UnitsTest : public QObject
 {
     Q_OBJECT
 private Q_SLOTS:
+    void initTestCase()
+    {
+        QLocale::setDefault(QLocale::c());
+    }
+
     void conversions()
     {
         QCOMPARE(fromMillimetres(600.0), Length(6000));
@@ -26,6 +32,16 @@ private Q_SLOTS:
         QCOMPARE(formatLength(6005, Unit::Millimetre), QStringLiteral("600.5"));
         QCOMPARE(formatLength(6005, Unit::Centimetre), QStringLiteral("60.05"));
         QCOMPARE(formatLength(254, Unit::Inch), QStringLiteral("1"));
+    }
+
+    void formatLocale()
+    {
+        QLocale::setDefault(QLocale(QLocale::German));
+        QCOMPARE(formatLength(6005, Unit::Millimetre), QStringLiteral("600,5"));
+        QCOMPARE(formatLength(123456, Unit::Millimetre), QStringLiteral("12345,6")); // no thousands separator
+        QCOMPARE(formatNumber(1234.5, 2), QStringLiteral("1234,50"));
+        QCOMPARE(parseLength(formatLength(6005, Unit::Millimetre), Unit::Millimetre), std::optional<Length>(6005));
+        QLocale::setDefault(QLocale::c());
     }
 
     void parse()

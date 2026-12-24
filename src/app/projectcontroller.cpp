@@ -876,7 +876,7 @@ QVariantList ProjectController::resultSheets() const
         e[QStringLiteral("aspect")] = s.width > 0 ? double(s.length) / double(s.width) : 1.0;
         e[QStringLiteral("parts")] = int(s.placements.size());
         e[QStringLiteral("cuts")] = int(s.cuts.size());
-        e[QStringLiteral("usage")] = s.usage();
+        e[QStringLiteral("usage")] = KutList::formatNumber(100.0 * s.usage(), 1);
         e[QStringLiteral("panels")] = int(s.roughPanels.size());
         list << e;
     }
@@ -915,6 +915,10 @@ QVariantMap ProjectController::statistics() const
     auto area = [&](Area a) {
         return QStringLiteral("%1 %2").arg(KutList::formatArea(a, p.unit), areaUnit);
     };
+    auto distance = [&](Length l) {
+        return p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(KutList::formatNumber(l / 3048.0, 1))
+                                    : QStringLiteral("%1 m").arg(KutList::formatNumber(l / 10000.0, 2));
+    };
     auto percent = [&](Area a) {
         return st.sheetArea > 0 ? QLocale().toString(100.0 * double(a) / double(st.sheetArea), 'f', 1) + QStringLiteral(" %") : QString();
     };
@@ -930,12 +934,10 @@ QVariantMap ProjectController::statistics() const
     m[QStringLiteral("kerfArea")] = area(st.kerfArea);
     m[QStringLiteral("cuts")] = st.cutCount;
     // Cut length is shown in metres (or feet), which is what saw operators think in.
-    m[QStringLiteral("cutLength")] = p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(st.cutLength / 3048.0, 0, 'f', 1)
-                                                         : QStringLiteral("%1 m").arg(st.cutLength / 10000.0, 0, 'f', 2);
+    m[QStringLiteral("cutLength")] = distance(st.cutLength);
     m[QStringLiteral("runs")] = m_solution->runs;
     m[QStringLiteral("roughCuts")] = st.roughCutCount;
-    m[QStringLiteral("roughCutLength")] = p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(st.roughCutLength / 3048.0, 0, 'f', 1)
-                                                              : QStringLiteral("%1 m").arg(st.roughCutLength / 10000.0, 0, 'f', 2);
+    m[QStringLiteral("roughCutLength")] = distance(st.roughCutLength);
     m[QStringLiteral("fenceChanges")] = st.fenceChanges;
     m[QStringLiteral("guideRailCuts")] = st.guideRailCuts;
     m[QStringLiteral("toleranceArea")] = area(st.toleranceArea);
@@ -947,10 +949,8 @@ QVariantMap ProjectController::statistics() const
     m[QStringLiteral("bars")] = st.barCount;
     m[QStringLiteral("barPieces")] = st.linearPieceCount;
     m[QStringLiteral("barUsage")] = st.barLength > 0 ? QLocale().toString(100.0 * st.linearUsage(), 'f', 1) + QStringLiteral(" %") : QString();
-    m[QStringLiteral("barLength")] = p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(st.barLength / 3048.0, 0, 'f', 1)
-                                                         : QStringLiteral("%1 m").arg(st.barLength / 10000.0, 0, 'f', 2);
-    m[QStringLiteral("usableBarOffcutLength")] = p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(st.usableBarOffcutLength / 3048.0, 0, 'f', 1)
-                                                                     : QStringLiteral("%1 m").arg(st.usableBarOffcutLength / 10000.0, 0, 'f', 2);
+    m[QStringLiteral("barLength")] = distance(st.barLength);
+    m[QStringLiteral("usableBarOffcutLength")] = distance(st.usableBarOffcutLength);
     m[QStringLiteral("barUnplaced")] = st.linearUnplacedCount;
     auto money = [&](double v) {
         return QStringLiteral("%1 %2").arg(QLocale().toString(v, 'f', 2), p.currency);
@@ -965,8 +965,7 @@ QVariantMap ProjectController::statistics() const
         const EdgeBand *e = p.edgeBand(id);
         QVariantMap b;
         b[QStringLiteral("name")] = e ? e->name : id;
-        b[QStringLiteral("length")] = p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(length / 3048.0, 0, 'f', 1)
-                                                          : QStringLiteral("%1 m").arg(length / 10000.0, 0, 'f', 2);
+        b[QStringLiteral("length")] = distance(length);
         bands << b;
     }
     m[QStringLiteral("edgeBands")] = bands;
@@ -1314,7 +1313,7 @@ QVariantList ProjectController::resultBars() const
         e[QStringLiteral("length")] = QStringLiteral("%1 %2").arg(KutList::formatLength(b.length, p.unit), unitToString(p.unit));
         e[QStringLiteral("pieces")] = int(b.pieces.size());
         e[QStringLiteral("offcut")] = QStringLiteral("%1 %2").arg(KutList::formatLength(b.offcut, p.unit), unitToString(p.unit));
-        e[QStringLiteral("usage")] = b.length > 0 ? double(b.used()) / double(b.length) : 0.0;
+        e[QStringLiteral("usage")] = KutList::formatNumber(b.length > 0 ? 100.0 * double(b.used()) / double(b.length) : 0.0, 1);
         list << e;
     }
     return list;

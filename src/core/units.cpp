@@ -3,6 +3,8 @@
 
 #include "units.h"
 
+#include <QLocale>
+
 #include <cmath>
 
 namespace KutList
@@ -70,6 +72,11 @@ Length fromUnit(double value, Unit unit)
     return static_cast<Length>(std::llround(tenths));
 }
 
+QString formatNumber(double value, int decimals)
+{
+    return QString::number(value, 'f', decimals).replace(QLatin1Char('.'), QLocale().decimalPoint());
+}
+
 QString formatLength(Length l, Unit unit)
 {
     const int decimals = unit == Unit::Millimetre ? 1 : (unit == Unit::Centimetre ? 2 : 3);
@@ -85,7 +92,7 @@ QString formatLength(Length l, Unit unit)
     if (s == QLatin1String("-0")) {
         s = QStringLiteral("0");
     }
-    return s;
+    return s.replace(QLatin1Char('.'), QLocale().decimalPoint());
 }
 
 std::optional<Length> parseLength(const QString &text, Unit unit)
@@ -111,9 +118,9 @@ QString formatArea(Area a, Unit unit)
     // 1 m² = 10^8 square tenths of a millimetre.
     if (unit == Unit::Inch) {
         // 1 ft² = 304.8 mm squared = 3048² square tenths.
-        return QString::number(a / (3048.0 * 3048.0), 'f', 2);
+        return formatNumber(a / (3048.0 * 3048.0), 2);
     }
-    return QString::number(a / 1.0e8, 'f', 3);
+    return formatNumber(a / 1.0e8, 3);
 }
 
 } // namespace KutList

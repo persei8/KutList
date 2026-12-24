@@ -295,7 +295,7 @@ Kirigami.ScrollablePage {
                                 }
                                 parts.push(i18np("1 piece", "%1 pieces", d.pieces))
                                 parts.push(i18nc("remaining length of a bar", "offcut %1", d.offcut))
-                                parts.push(i18nc("usage percentage", "%1 % used", (d.usage * 100).toFixed(1)))
+                                parts.push(i18nc("usage percentage", "%1 % used", d.usage))
                                 return parts.join(" · ")
                             }
                             color: Kirigami.Theme.disabledTextColor
@@ -342,7 +342,7 @@ Kirigami.ScrollablePage {
                         }
                         parts.push(i18np("1 part", "%1 parts", d.parts))
                         parts.push(i18np("1 cut", "%1 cuts", d.cuts))
-                        parts.push(i18nc("usage percentage", "%1 % used", (d.usage * 100).toFixed(1)))
+                        parts.push(i18nc("usage percentage", "%1 % used", d.usage))
                         return parts.join(" · ")
                     }
                     color: Kirigami.Theme.disabledTextColor

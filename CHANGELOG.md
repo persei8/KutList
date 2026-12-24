@@ -35,6 +35,7 @@ All notable changes to KutList are listed here. The format follows
 ### Fixed
 
 - Pre-cut: the panel sizes and the fence settings of the rough cuts did not include the allowance that is trimmed off afterwards, so the panels came out too small; trim cuts now show how much they take off
+- Lengths, areas and prices now use the decimal separator of the system's number format, also when it differs from the language of the user interface; both comma and point are still accepted as input
 - Self-compiled builds that are not installed showed a generic icon instead of the KutList logo
 
 ## [0.1.1] - 2026-12-21
