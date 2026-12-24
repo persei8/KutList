@@ -161,6 +161,12 @@ msgstr "Mit dem Anschlag nicht möglich: Schnitt anzeichnen und Führungsschiene
 msgid "Remaining piece against the fence, the wanted piece is on the other side of the blade."
 msgstr "Reststück an den Anschlag, das gewünschte Teil liegt auf der anderen Seite des Sägeblatts."
 
+#: src/app/qml/WorkshopPage.qml
+#, kde-format
+msgctxt "%1 width removed by a trim cut"
+msgid "The edge to trim runs along the fence, %1 are cut off."
+msgstr "Die zu besäumende Kante läuft am Anschlag, %1 werden abgeschnitten."
+
 #: src/app/qml/WorkshopPage.qml:169
 #, kde-format
 msgctxt "%1 width removed by a trim cut"
@@ -181,8 +187,8 @@ msgstr "Anzeichnen bei"
 
 #: src/app/qml/WorkshopPage.qml:253
 #, kde-format
-msgid "Enter: next cut · Page Up: previous · Down/Up: next/previous panel · Esc: close"
-msgstr "Eingabe: nächster Schnitt · Bild auf: zurück · Ab/Auf: nächstes/voriges Panel · Esc: schließen"
+msgid "Enter or Right: next cut · Left: previous · Down/Up: next/previous panel · Esc: close"
+msgstr "Eingabe oder Rechts: nächster Schnitt · Links: zurück · Ab/Auf: nächstes/voriges Panel · Esc: schließen"
 
 #: src/render/exporters.cpp:56 src/render/exporters.cpp:633
 #: src/render/exporters.cpp:767 src/app/sheetview.cpp:151

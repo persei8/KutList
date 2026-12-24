@@ -555,6 +555,54 @@ private Q_SLOTS:
         QCOMPARE(cuts[4].fence, Length(9200));
     }
 
+    void fenceLimitStrip()
+    {
+        // A part of 1246 x 396 on a sheet of 1513 x 416: the trim is cut off as
+        // a strip at the fence, then the part is cut to size by measuring.
+        Project p = baseProject(15130, 4160);
+        p.kerf = 32;
+        p.sheets[0].trim = 100;
+        p.fence.enabled = true;
+        p.fence.max = 8600;
+        p.fence.minStrip = 50;
+        p.parts = {makePart(12460, 3960)};
+        const auto isStrip = [](const Cut &c) {
+            return c.vertical && c.trim;
+        };
+        Solution s = Optimizer::optimize(p);
+        QVERIFY(s.unplaced.empty());
+        QCOMPARE(s.stats.guideRailCuts, 0);
+        auto cuts = s.sheets[0].cuts;
+        auto strip = std::find_if(cuts.begin(), cuts.end(), isStrip);
+        QVERIFY(strip != cuts.end());
+        QCOMPARE(strip->method, CutMethod::FarSide);
+        QCOMPARE(strip->offset, Length(100));
+        QCOMPARE(strip->fence, Length(68)); // the blade takes the rest
+        QCOMPARE(strip->measure, Length(0));
+        auto toSize = std::find_if(strip, cuts.end(), [](const Cut &c) {
+            return c.vertical && !c.trim;
+        });
+        QVERIFY(toSize != cuts.end());
+        QCOMPARE(toSize->method, CutMethod::FarSide);
+        QCOMPARE(toSize->measure, Length(15030));
+        QCOMPARE(toSize->deduct, Length(12492));
+
+        // Too little trim for a strip: the part moves into the waste.
+        p.sheets[0].trim = 30;
+        p.sheets[0].width = 4020;
+        s = Optimizer::optimize(p);
+        QVERIFY(s.unplaced.empty());
+        verifyGeometry(p, s);
+        QCOMPARE(s.stats.guideRailCuts, 0);
+        QCOMPARE(s.sheets[0].placements[0].rect.x, Length(82));
+
+        // No waste: only the second edge can be trimmed as a strip.
+        p.sheets[0].length = 12460 + 60;
+        s = Optimizer::optimize(p);
+        QVERIFY(s.unplaced.empty());
+        QVERIFY(s.stats.guideRailCuts > 0);
+    }
+
     void fenceLimitGuideRail()
     {
         // Only 10 mm remain beside a part of 900 mm: too narrow for the fence.
@@ -637,13 +685,15 @@ private Q_SLOTS:
                     };
                     // The fence gives the exact size of the piece next to it,
                     // or of the other one if the fence follows a measurement.
+                    // A strip cut off at the fence leaves the deviation in the piece.
+                    const bool stripOnly = c.trim && c.method == CutMethod::FarSide && c.measure == 0;
                     const bool highExact = c.trim || (c.method == CutMethod::FarSide && c.measure == 0);
                     const bool lowExact = c.trim || !highExact;
                     if (!lowTrim) {
-                        add(0, pos, lowExact ? 0 : error);
+                        add(0, pos, lowExact && !stripOnly ? 0 : error);
                     }
                     if (!c.trim || lowTrim) {
-                        add(after, size, highExact ? 0 : error);
+                        add(after, size, highExact && !stripOnly ? 0 : error);
                     }
                 }
                 for (const auto &pl : sh.placements) {

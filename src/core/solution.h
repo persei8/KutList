@@ -52,7 +52,7 @@ struct Placement {
 /// How a cut is made at the saw (see FenceLimit).
 enum class CutMethod {
     Fence, ///< the wanted piece runs along the fence
-    FarSide, ///< too wide for the fence: the remaining piece runs along the fence
+    FarSide, ///< too wide for the fence: the remaining piece (trim cuts: the rough edge) runs along the fence
     GuideRail, ///< not possible with the fence: mark and cut with a guide rail
 };
 

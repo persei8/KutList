@@ -34,6 +34,8 @@ Kirigami.Page {
             measureField.forceActiveFocus()
             measureField.selectAll()
         } else {
+            // The page is a focus scope: the hidden field would get the keys.
+            measureField.focus = false
             forceActiveFocus()
         }
     }
@@ -214,6 +216,7 @@ Kirigami.Page {
                 visible: text !== ""
                 text: !page.step ? ""
                     : page.step.guideRail ? i18n("Not possible with the fence: mark the cut and use the guide rail.")
+                    : page.step.farSide && page.step.takeOff !== "" ? i18nc("%1 width removed by a trim cut", "The edge to trim runs along the fence, %1 are cut off.", page.step.takeOff)
                     : page.step.farSide ? i18n("Remaining piece against the fence, the wanted piece is on the other side of the blade.")
                     : page.step.takeOff !== "" ? i18nc("%1 width removed by a trim cut", "Turn the piece: the edge to trim (%1) is at the blade.", page.step.takeOff)
                     : ""
@@ -235,15 +238,18 @@ Kirigami.Page {
                     inputMethodHints: Qt.ImhFormattedNumbersOnly
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 3
                     onTextEdited: page.measurements[page.stepIndex] = text
-                    // Space, Enter and Page keys change the step, the others edit.
+                    // Space, Enter, arrow and Page keys change the step, the others
+                    // edit. With a modifier, Left and Right move the cursor.
                     Keys.onPressed: event => {
+                        const plain = !(event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier))
                         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_PageDown
+                                || (event.key === Qt.Key_Right && plain)
                                 || (event.key === Qt.Key_Space && ProjectController.unitSuffix === "mm")) {
                             if (page.measured.valid) {
                                 page.next()
                             }
                             event.accepted = true
-                        } else if (event.key === Qt.Key_PageUp) {
+                        } else if (event.key === Qt.Key_PageUp || (event.key === Qt.Key_Left && plain)) {
                             page.previous()
                             event.accepted = true
                         } else if (event.key === Qt.Key_Down) {
@@ -318,7 +324,7 @@ Kirigami.Page {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: Kirigami.Theme.disabledTextColor
-                text: page.measuring ? i18n("Enter: next cut · Page Up: previous · Down/Up: next/previous panel · Esc: close")
+                text: page.measuring ? i18n("Enter or Right: next cut · Left: previous · Down/Up: next/previous panel · Esc: close")
                                      : i18n("Space: next cut · Backspace: previous · Down/Up: next/previous panel · Esc: close")
             }
         }
