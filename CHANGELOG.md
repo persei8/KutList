@@ -6,11 +6,19 @@ All notable changes to KutList are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-25
+
 ### Added
 
 - Workshop mode: the piece to be cut is outlined with its size, the rest of the sheet is faded
 - Workshop mode: jump to the next or previous panel, sheet or bar (buttons, or Down and Up)
-- Limited rip fence (Project Settings, saw section): wide pieces are cut with the remaining piece against the fence, edges are trimmed once the piece is narrow enough, other cuts are marked for the guide rail; the workshop mode asks for the measured width where a part depends on it
+- Limited rip fence (Project Settings, saw section):
+  - pieces that are too wide are cut with the remaining piece against the fence; the workshop mode
+    asks for the measured width where the size of a part depends on it
+  - the outer edges of the sheet are trimmed first, as a strip with the fence set to the trim less
+    the kerf; the fence is only set to the remaining width where that is a finished size
+  - if the trim is too narrow for a strip, the parts are moved into the waste where possible
+  - cuts that are not possible with the fence are marked for the guide rail
 - On the very first start KutList asks whether to start with an empty project or with the example project (base cabinet)
 - Edge band height check: parts whose band is not higher than the part thickness by at least the
   minimum overhang (Project Settings → Edge Banding, default 2 mm) are marked in the parts table
@@ -24,7 +32,6 @@ All notable changes to KutList are listed here. The format follows
 - The trim is now set per stock sheet (one value for all four edges) and per bar in stock, in the tables, instead of in the project settings; the default is 0. Older projects are converted: every sheet gets the largest of the four former values. Projects saved now can not be opened with 0.1.1
 - Pre-cutting: the parts of a panel lie at the outer edges of the sheet and the waste beside the rough cut; rough edges are only trimmed where a part touches them
 - Without a limited rip fence the sheet edges are now also trimmed only where parts lie, and with pre-cutting on the panels instead of on the whole sheet
-- Limited rip fence: the outer edges of the sheet are trimmed before the other cuts if the strip is wide enough for the fence. The fence is set to the strip (trim less kerf); only where the trim cut gives a finished size it is set to that size
 - Pre-cutting: rough cuts with only waste behind them run right beside the parts, so the waste stays in one large offcut and the panels are smaller
 - Goal “Fewest fence changes”: cuts with the same fence setting follow each other within a panel, also across strips; the statistics show how often the fence is moved
 - Table columns are only as wide as their header and contents; “Thickness” and “Priority” are
@@ -36,13 +43,10 @@ All notable changes to KutList are listed here. The format follows
 - The edge band allowance is now described as what it is: the pre-milling allowance that the edge
   bander mills off the panel edge before gluing, added to the cut size
 
-- Limited rip fence: far fewer cuts with the guide rail. If a part is too wide for the fence, its rough edge runs along the fence and a strip is cut off first, then the part is cut to size with a measured cut. If the edge has too little allowance for a strip, the parts are moved into the waste on the other side where possible
-
 ### Fixed
 
 - Pre-cut: the panel sizes and the fence settings of the rough cuts did not include the allowance that is trimmed off afterwards, so the panels came out too small; trim cuts now show how much they take off
 - Lengths, areas and prices now use the decimal separator of the system's number format, also when it differs from the language of the user interface; both comma and point are still accepted as input
-- Workshop mode: at cuts with a measured width the Left and Right keys moved the cursor in the input field instead of changing the cut
 - Self-compiled builds that are not installed showed a generic icon instead of the KutList logo
 
 ## [0.1.1] - 2026-12-21

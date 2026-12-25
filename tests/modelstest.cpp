@@ -4,7 +4,9 @@
 #include "projectcontroller.h"
 #include "tablemodels.h"
 
+#include <KConfigGroup>
 #include <KLocalizedString>
+#include <KSharedConfig>
 
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -269,6 +271,30 @@ private Q_SLOTS:
         const QString usable = c.formatLength(p.sheets[0].length - 2 * p.sheets[0].trim) + QStringLiteral(" × ")
             + c.formatLength(p.sheets[0].width - 2 * p.sheets[0].trim);
         QVERIFY2(warning.contains(usable), qPrintable(warning));
+    }
+
+    void firstStart()
+    {
+        KConfigGroup general = KSharedConfig::openConfig()->group(QStringLiteral("General"));
+        const auto reset = [&] {
+            general.deleteEntry("FirstStartDone");
+            general.deleteEntry("AutoOptimize");
+        };
+        const auto asked = [] {
+            return ProjectController().isFirstStart();
+        };
+        reset();
+        QVERIFY(asked());
+        // Settings of an earlier version: not a new user.
+        general.writeEntry("AutoOptimize", false);
+        QVERIFY(!asked());
+        // Set by hand to see the dialog again, whatever else is there.
+        general.writeEntry("FirstStartDone", false);
+        QVERIFY(asked());
+        // Closing the dialog is remembered.
+        ProjectController().finishFirstStart();
+        QVERIFY(!asked());
+        reset();
     }
 };
 

@@ -18,7 +18,7 @@ a hand saw, offcut stock and a workshop mode that guides you cut by cut.
 
 ![Cutting plan](docs/screenshots/main.png)
 
-**Status:** version 0.1.1 is a development release. The user interface is in English and German.
+**Status:** version 0.1.2 is a development release. The user interface is in English and German.
 
 ## Installing
 
@@ -77,7 +77,7 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
   (defaults: limit 1500 × 800 mm, kerf 2.5 mm, inaccuracy 3 mm, so 8.5 mm per rough cut). The cut
   list has two phases: rough cuts, then per panel (A, B, …) the clean-up and fine cuts.
 - Limited rip fence (optional, default 800 mm): pieces wider than the fence opens are cut with the
-  remaining piece against the fence, edges are trimmed once the piece is narrow enough, and cuts
+  remaining piece against the fence, the outer edges are trimmed first as a narrow strip, and cuts
   that do not work either way are marked for the guide rail. Where a part depends on the exact
   width of the piece, the workshop mode asks for the measured width and calculates the fence setting
 - Edge banding per part side (L1, L2 along the length, W1, W2 along the width)

@@ -68,6 +68,20 @@
         <mediatype>application/x-kutlist</mediatype>
     </provides>
     <releases>
+        <release version="0.1.2" date="2026-12-25" type="development">
+            <description>
+                <p>New features and improvements:</p>
+                <ul>
+                    <li>Limited rip fence: wide pieces are cut with the remaining piece against the fence, other cuts are marked for the guide rail</li>
+                    <li>Pre-cutting: parts lie at the outer edges of the sheet, rough cuts run close to the parts, and the panel sizes include the trim allowance</li>
+                    <li>The trim is set per stock sheet and per bar; projects saved with this version can not be opened with 0.1.1</li>
+                    <li>Workshop mode outlines the piece to be cut and jumps between panels, sheets and bars</li>
+                    <li>Parts that could not be placed show the reason</li>
+                    <li>Check of the edge band height</li>
+                    <li>Numbers use the decimal separator of the system</li>
+                </ul>
+            </description>
+        </release>
         <release version="0.1.1" date="2026-12-21" type="development">
             <description>
                 <p>Bug fixes and improvements:</p>
