@@ -65,7 +65,7 @@ struct Cut {
     int level = 0; ///< depth in the cut tree; 0 = trim and first cuts
     bool trim = false; ///< edge trim cut
     bool rough = false; ///< pre-cut with the hand saw (see PreCut)
-    Length offset = 0; ///< distance from the reference edge of the piece being cut (fence setting); trim cuts: width taken off
+    Length offset = 0; ///< distance from the reference edge of the piece being cut (fence setting), which can be on either side; trim cuts: width taken off
     int panel = -1; ///< index into SheetLayout::roughPanels for cuts inside a pre-cut panel
     Rect piece = {}; ///< the piece as it is before this cut (position on the sheet); empty if unknown
     CutMethod method = CutMethod::Fence;

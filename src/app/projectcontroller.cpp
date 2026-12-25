@@ -728,9 +728,7 @@ QString ProjectController::fileNameForUrl(const QUrl &url) const
 void ProjectController::loadSettings()
 {
     const KConfigGroup general = KSharedConfig::openConfig()->group(QStringLiteral("General"));
-    // Checked by key: the General group itself also exists in kdeglobals.
-    // Earlier versions already wrote AutoOptimize, so existing users are not asked.
-    m_firstStart = !general.hasKey("FirstStartDone") && !general.hasKey("AutoOptimize");
+    m_firstStart = !general.readEntry("FirstStartDone", true);
     m_autoOptimize = general.readEntry("AutoOptimize", false);
     m_inputPanelWidth = general.readEntry("InputPanelWidth", 0.0);
     m_recentFiles = KSharedConfig::openConfig()->group(QStringLiteral("RecentFiles")).readEntry("Files", QStringList());

@@ -259,18 +259,20 @@ private Q_SLOTS:
         QVERIFY(s.unplaced.empty());
         verifyGeometry(p, s);
         const auto &cuts = s.sheets[0].cuts;
-        QCOMPARE(int(std::count_if(cuts.begin(), cuts.end(), [](const Cut &c) { return c.trim; })), 4);
+        QCOMPARE(int(std::count_if(cuts.begin(), cuts.end(), [](const Cut &c) { return c.trim; })), 2);
+        // The two reference edges come first; the others only border on waste.
+        QVERIFY(cuts[0].trim && cuts[1].trim);
         const auto firstReal = std::find_if(cuts.begin(), cuts.end(), [](const Cut &c) { return !c.trim; });
         QVERIFY(firstReal != cuts.end());
         QVERIFY(!firstReal->vertical);
-        QCOMPARE(firstReal->length, Length(28000 - 200));
+        QCOMPARE(firstReal->length, Length(28000 - 100));
 
         p.options.firstCut = FirstCut::AlongWidth;
         const Solution s2 = Optimizer::optimize(p);
         const auto &cuts2 = s2.sheets[0].cuts;
         const auto first2 = std::find_if(cuts2.begin(), cuts2.end(), [](const Cut &c) { return !c.trim; });
         QVERIFY(first2->vertical);
-        QCOMPARE(first2->length, Length(20700 - 200));
+        QCOMPARE(first2->length, Length(20700 - 100));
     }
 
     void deterministic()
@@ -416,9 +418,9 @@ private Q_SLOTS:
             QVERIFY(!sh.roughPanels.empty());
             // Every panel fits on the table saw, unless it is a single oversized part.
             for (const Rect &panel : sh.roughPanels) {
-                QVERIFY(sh.usable.contains(panel));
+                QVERIFY((Rect{0, 0, sh.length, sh.width}).contains(panel));
                 // The limit applies to the trimmed size.
-                const Length allowance = 2 * p.preCut.tolerance;
+                const Length allowance = p.sheets[0].trim + p.preCut.tolerance;
                 if (!p.preCut.fits(panel.w - allowance, panel.h - allowance)) {
                     int inside = 0;
                     for (const auto &pl : sh.placements) {
@@ -471,7 +473,8 @@ private Q_SLOTS:
     void preCutTrimAllowance()
     {
         // One part of 1000 x 500 mm: the hand saw has to leave 3 mm more on the
-        // two rough edges, which the trim cuts then take off.
+        // two rough edges, which the trim cuts then take off, like the trim on
+        // the two outer edges.
         Project p = baseProject(28000, 20700);
         p.sheets[0].trim = 100;
         p.preCut.enabled = true;
@@ -484,17 +487,19 @@ private Q_SLOTS:
         Length w = panel.w;
         Length h = panel.h;
         int trims = 0;
+        int outerTrims = 0;
         for (const Cut &c : sh.cuts) {
             if (c.rough) {
                 // The fence setting gives the untrimmed panel size.
                 QCOMPARE(c.offset, c.vertical ? panel.w : panel.h);
             } else if (c.trim && c.panel == 0) {
-                QCOMPARE(c.offset, p.preCut.tolerance);
+                QVERIFY(c.offset == p.preCut.tolerance || c.offset == p.sheets[0].trim);
                 (c.vertical ? w : h) -= c.offset;
-                ++trims;
+                ++(c.offset == p.preCut.tolerance ? trims : outerTrims);
             }
         }
         QCOMPARE(trims, 2);
+        QCOMPARE(outerTrims, 2);
         const Rect &part = sh.placements[0].rect;
         QVERIFY(w >= part.w && h >= part.h);
         QVERIFY(panel.w > part.w && panel.h > part.h);
@@ -603,6 +608,30 @@ private Q_SLOTS:
         QVERIFY(s.stats.guideRailCuts > 0);
     }
 
+    void fenceLimitTrimRelative()
+    {
+        // Narrow enough for the fence with its full width, but the first trim is
+        // still a strip of 10 mm less the kerf; the second one gives the size.
+        Project p = baseProject(6200, 4200);
+        p.kerf = 32;
+        p.sheets[0].trim = 100;
+        p.fence.enabled = true;
+        p.fence.minStrip = 50;
+        p.parts = {makePart(6000, 4000)};
+        const Solution s = Optimizer::optimize(p);
+        QVERIFY(s.unplaced.empty());
+        const auto &cuts = s.sheets[0].cuts;
+        QCOMPARE(cuts.size(), size_t(4));
+        for (const size_t i : {0, 2}) {
+            QVERIFY(cuts[i].trim && cuts[i + 1].trim);
+            QCOMPARE(cuts[i].method, CutMethod::FarSide);
+            QCOMPARE(cuts[i].fence, Length(68));
+            QCOMPARE(cuts[i].measure, Length(0));
+            QCOMPARE(cuts[i + 1].method, CutMethod::Fence);
+            QCOMPARE(cuts[i + 1].fence, cuts[i + 1].vertical ? Length(6000) : Length(4000));
+        }
+    }
+
     void fenceLimitGuideRail()
     {
         // Only 10 mm remain beside a part of 900 mm: too narrow for the fence.
@@ -620,15 +649,21 @@ private Q_SLOTS:
 
     void fenceLimitProperties()
     {
-        for (const int variant : {0, 1, 2, 3}) {
+        for (int variant = 0; variant < 32; ++variant) {
             const bool preCut = variant & 1;
             Project p = baseProject(28000, 20700);
             // Grouping the fence settings must keep the cuts possible.
             p.options.objective = variant & 2 ? Objective::MinimizeFenceChanges : Objective::MinimizeWaste;
             p.kerf = 32;
-            p.sheets[0].trim = 100;
+            p.sheets[0].trim = variant & 4 ? 0 : 100;
             p.preCut.enabled = preCut;
-            p.fence.enabled = true;
+            p.fence.enabled = (variant & 24) != 24; // the last ones without a limit
+            if (variant & 8) {
+                p.fence.minStrip = 50; // the trims can be cut off as a strip
+            } else if (variant & 16) {
+                p.preCut.maxLength = 15000; // panels wider than the fence
+                p.preCut.maxWidth = 12000;
+            }
             for (int i = 0; i < 14; ++i) {
                 p.parts.push_back(makePart(2500 + 611 * i % 9000, 1500 + 433 * i % 4500, 1 + i % 3));
             }
@@ -637,7 +672,7 @@ private Q_SLOTS:
             verifyGeometry(p, s);
             for (const auto &sh : s.sheets) {
                 for (const Cut &c : sh.cuts) {
-                    if (!c.rough && c.method != CutMethod::GuideRail) {
+                    if (p.fence.enabled && !c.rough && c.method != CutMethod::GuideRail) {
                         QVERIFY(p.fence.fits(c.fence));
                     }
                     if (c.measure > 0) {
@@ -687,8 +722,12 @@ private Q_SLOTS:
                     // or of the other one if the fence follows a measurement.
                     // A strip cut off at the fence leaves the deviation in the piece.
                     const bool stripOnly = c.trim && c.method == CutMethod::FarSide && c.measure == 0;
-                    const bool highExact = c.trim || (c.method == CutMethod::FarSide && c.measure == 0);
-                    const bool lowExact = c.trim || !highExact;
+                    // Panels at the far edge of the sheet are cut from there, so
+                    // the fence can be on either side.
+                    const bool lowAtFence = pos == c.offset;
+                    const bool lowExact = c.trim || lowAtFence == (c.measure == 0);
+                    const bool highExact = c.trim || !lowExact;
+                    QVERIFY(c.trim || lowAtFence || size - pos - kerf == c.offset);
                     if (!lowTrim) {
                         add(0, pos, lowExact && !stripOnly ? 0 : error);
                     }
@@ -739,6 +778,116 @@ private Q_SLOTS:
         verifyGeometry(p, s);
         QCOMPARE(s.sheets.size(), size_t(1));
         QVERIFY2(s.stats.roughCutCount <= 2, qPrintable(QString::number(s.stats.roughCutCount)));
+    }
+
+    void preCutCloseToParts()
+    {
+        // Two chests of drawers; the last sheet only holds some drawer fronts.
+        // A rough cut along the sheet with only waste behind it runs right
+        // beside the parts, not at the table saw limit.
+        Project p = baseProject(28000, 20700);
+        p.kerf = 32;
+        p.sheets[0].trim = 100;
+        p.options.objective = Objective::MinimizeFenceChanges;
+        p.options.firstCut = FirstCut::AlongLength;
+        p.options.randomRuns = 500;
+        p.preCut.enabled = true;
+        p.preCut.maxLength = 15000;
+        p.preCut.maxWidth = 12000;
+        p.fence.enabled = true;
+        p.fence.max = 8600;
+        p.sheets[0].grain = Grain::Length;
+        auto add = [&](Length length, Length width, int quantity) {
+            Part part = makePart(length, width, quantity);
+            part.grain = Grain::Length;
+            p.parts.push_back(part);
+        };
+        add(12460, 3960, 4);
+        add(9960, 3960, 4);
+        add(9920, 4150, 4);
+        add(9620, 3960, 4);
+        add(3900, 2400, 16);
+        add(9920, 2400, 2);
+        add(5920, 2400, 16);
+        const Solution s = Optimizer::optimize(p);
+        QVERIFY(s.unplaced.empty());
+        verifyGeometry(p, s);
+        int checked = 0;
+        for (const SheetLayout &sh : s.sheets) {
+            for (const Cut &c : sh.cuts) {
+                if (!c.rough || c.vertical || c.length < sh.length) {
+                    continue;
+                }
+                Length used = 0;
+                bool behind = false;
+                for (const auto &pl : sh.placements) {
+                    behind = behind || pl.rect.y > c.y;
+                    used = std::max(used, pl.rect.y + pl.rect.h);
+                }
+                if (behind) {
+                    continue;
+                }
+                ++checked;
+                // At most the strip that the fence needs is left in between.
+                const Length distance = c.y - used;
+                QVERIFY2(distance <= p.preCut.tolerance + p.fence.minStrip + p.kerf, qPrintable(QString::number(distance)));
+            }
+        }
+        QVERIFY(checked > 0);
+    }
+
+    void preCutPartsOutside()
+    {
+        // Panels made with the hand saw: the parts lie at the outer edges of
+        // the sheet. Without trim only rough edges with a part are trimmed.
+        for (const int variant : {0, 1, 2, 3}) {
+            Project p = baseProject(28000, 20700);
+            p.kerf = 32;
+            p.sheets[0].trim = variant & 1 ? 100 : 0;
+            p.fence.enabled = variant & 2;
+            p.fence.max = 8600;
+            p.fence.minStrip = 50;
+            p.options.firstCut = FirstCut::AlongLength;
+            p.preCut.enabled = true;
+            p.preCut.maxLength = 15000;
+            p.preCut.maxWidth = 12000;
+            p.parts.push_back(makePart(5920, 2400, 10));
+            p.parts.push_back(makePart(3900, 2400, 6));
+            const Solution s = Optimizer::optimize(p);
+            QVERIFY(s.unplaced.empty());
+            verifyGeometry(p, s);
+            const auto &sh = s.sheets[0];
+            QVERIFY(sh.roughPanels.size() >= 2);
+            for (size_t i = 0; i < sh.roughPanels.size(); ++i) {
+                const Rect &panel = sh.roughPanels[i];
+                Length left = sh.length;
+                Length right = 0;
+                for (const auto &pl : sh.placements) {
+                    if (panel.contains(pl.rect)) {
+                        left = std::min(left, pl.rect.x);
+                        right = std::max(right, pl.rect.x + pl.rect.w);
+                    }
+                }
+                const Length t = p.sheets[0].trim;
+                const bool atLeft = panel.x <= t;
+                const bool atRight = panel.x + panel.w >= sh.length - t;
+                QVERIFY(atLeft || atRight);
+                QCOMPARE(atLeft ? left : sh.length - right, t);
+                bool fineSeen = false;
+                for (const Cut &c : sh.cuts) {
+                    if (c.panel != int(i) || !c.vertical) {
+                        continue;
+                    }
+                    if (t == 0 && c.trim) {
+                        QVERIFY2(c.x == left || c.x == right, "trimmed without need");
+                    }
+                    if (t > 0 && p.fence.enabled && c.trim && c.offset == t) {
+                        QVERIFY2(!fineSeen, "outer edge not trimmed first");
+                    }
+                    fineSeen = fineSeen || !c.trim;
+                }
+            }
+        }
     }
 
     void preCutDenseSheets()

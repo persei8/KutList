@@ -13,7 +13,6 @@
 #include <limits>
 #include <map>
 #include <tuple>
-#include <mutex>
 #include <optional>
 #include <random>
 #include <thread>
@@ -426,6 +425,49 @@ public:
         return Rect{s.trim, s.trim, s.length - 2 * s.trim, s.width - 2 * s.trim};
     }
 
+    /// Removes rough cuts that only separate empty areas, so that unused
+    /// parts of a pre-split sheet stay in one piece, and drops nodes that
+    /// are no longer part of the tree.
+    static void pruneEmptyRoughCuts(PackedSheet &s)
+    {
+        std::vector<char> used(s.nodes.size(), 0);
+        // Children are always added after their parent: one backward pass.
+        for (int i = int(s.nodes.size()) - 1; i >= 0; --i) {
+            const Node &node = s.nodes[i];
+            used[i] = node.placement >= 0 || (node.child[0] >= 0 && used[node.child[0]]) || (node.child[1] >= 0 && used[node.child[1]]);
+        }
+        for (Node &node : s.nodes) {
+            if (node.cut != 0 && node.rough && !used[&node - s.nodes.data()]) {
+                node.cut = 0;
+                node.rough = false;
+                node.child = {-1, -1};
+            }
+        }
+        // Drop the nodes that are no longer reachable.
+        std::vector<int> map(s.nodes.size(), -1);
+        std::vector<Node> nodes;
+        std::vector<int> stack = {0};
+        while (!stack.empty()) {
+            const int i = stack.back();
+            stack.pop_back();
+            map[i] = int(nodes.size());
+            nodes.push_back(s.nodes[i]);
+            for (int c : s.nodes[i].child) {
+                if (c >= 0) {
+                    stack.push_back(c);
+                }
+            }
+        }
+        for (Node &node : nodes) {
+            for (int &c : node.child) {
+                if (c >= 0) {
+                    c = map[c];
+                }
+            }
+        }
+        s.nodes = std::move(nodes);
+    }
+
     static Area itemArea(const Item &it)
     {
         return it.l * it.w;
@@ -580,49 +622,6 @@ private:
                 presplit(s, c, variant);
             }
         }
-    }
-
-    /// Removes rough cuts that only separate empty areas, so that unused
-    /// parts of a pre-split sheet stay in one piece, and drops nodes that
-    /// are no longer part of the tree.
-    static void pruneEmptyRoughCuts(PackedSheet &s)
-    {
-        std::vector<char> used(s.nodes.size(), 0);
-        // Children are always added after their parent: one backward pass.
-        for (int i = int(s.nodes.size()) - 1; i >= 0; --i) {
-            const Node &node = s.nodes[i];
-            used[i] = node.placement >= 0 || (node.child[0] >= 0 && used[node.child[0]]) || (node.child[1] >= 0 && used[node.child[1]]);
-        }
-        for (Node &node : s.nodes) {
-            if (node.cut != 0 && node.rough && !used[&node - s.nodes.data()]) {
-                node.cut = 0;
-                node.rough = false;
-                node.child = {-1, -1};
-            }
-        }
-        // Drop the nodes that are no longer reachable.
-        std::vector<int> map(s.nodes.size(), -1);
-        std::vector<Node> nodes;
-        std::vector<int> stack = {0};
-        while (!stack.empty()) {
-            const int i = stack.back();
-            stack.pop_back();
-            map[i] = int(nodes.size());
-            nodes.push_back(s.nodes[i]);
-            for (int c : s.nodes[i].child) {
-                if (c >= 0) {
-                    stack.push_back(c);
-                }
-            }
-        }
-        for (Node &node : nodes) {
-            for (int &c : node.child) {
-                if (c >= 0) {
-                    c = map[c];
-                }
-            }
-        }
-        s.nodes = std::move(nodes);
     }
 
     static int addChild(PackedSheet &s, const Rect &r, int depth)
@@ -1003,51 +1002,6 @@ void parallelFor(int n, int threads, const std::atomic<bool> &stop, Fn fn)
     }
 }
 
-Cut cutOfNode(const Node &node)
-{
-    Cut c;
-    c.level = node.depth;
-    c.rough = node.rough;
-    if (node.cut == 1) {
-        c.x = node.r.x;
-        c.y = node.pos;
-        c.length = node.r.w;
-        c.vertical = false;
-        c.offset = node.pos - node.r.y;
-    } else {
-        c.x = node.pos;
-        c.y = node.r.y;
-        c.length = node.r.h;
-        c.vertical = true;
-        c.offset = node.pos - node.r.x;
-    }
-    c.fence = c.offset;
-    return c;
-}
-
-/// Depth-first traversal of the cut tree from node n; gives a valid sawing order.
-void collectCuts(const PackedSheet &s, int n, int panel, std::vector<Cut> &cuts)
-{
-    std::vector<int> stack = {n};
-    while (!stack.empty()) {
-        const int i = stack.back();
-        stack.pop_back();
-        const Node &node = s.nodes[i];
-        if (node.cut == 0) {
-            continue;
-        }
-        Cut c = cutOfNode(node);
-        c.panel = panel;
-        cuts.push_back(c);
-        if (node.child[1] >= 0) {
-            stack.push_back(node.child[1]);
-        }
-        if (node.child[0] >= 0) {
-            stack.push_back(node.child[0]);
-        }
-    }
-}
-
 bool hasPlacement(const PackedSheet &s, int n)
 {
     const Node &node = s.nodes[n];
@@ -1166,11 +1120,14 @@ void groupEqualPieces(PackedSheet &s, Length kerf, Length roughGap)
     }
 }
 
-/// Orders the cuts of a panel (or whole sheet) for a saw with a limited fence
-/// opening. The positions of the cut tree stay as they are; only the order,
+/// Orders the cuts of a panel (or whole sheet) for the fence of the table saw,
+/// which may have a limited opening. The positions of the cut tree stay as they are; only the order,
 /// the edge that runs along the fence and the time of the trim cuts change:
 ///  - a piece that is too wide is cut with the remaining piece at the fence;
-///  - edges are trimmed as soon as the piece is narrow enough for the fence;
+///  - edges are trimmed to a finished size as soon as the piece is narrow
+///    enough for the fence;
+///  - an outer edge of the sheet that is the reference edge is trimmed first
+///    of all: it is straight, so a strip can be cut off with it at the fence;
 ///  - if it never gets narrow enough, the rough edge runs along the fence and
 ///    a strip is cut off first; a later measured cut brings the piece to size;
 ///  - cuts that are not possible either way are left for the guide rail.
@@ -1181,9 +1138,11 @@ public:
     /// (0 = low, 1 = high edge).
     using Allowance = std::array<std::array<Length, 2>, 2>;
 
-    FenceSequencer(const Project &project, const PackedSheet &sheet, int panel, std::vector<Cut> &cuts)
-        : m_limit(project.fence)
-        , m_kerf(project.kerf)
+    /// outer: per axis, the low edge is an edge of the sheet, not a rough cut.
+    FenceSequencer(const FenceLimit &limit, Length kerf, const PackedSheet &sheet, int panel, const std::array<bool, 2> &outer, std::vector<Cut> &cuts)
+        : m_limit(limit)
+        , m_kerf(kerf)
+        , m_outer(outer)
         , m_s(sheet)
         , m_panel(panel)
         , m_cuts(cuts)
@@ -1328,6 +1287,14 @@ private:
             e[axis][side] = 0;
         };
         for (;;) {
+            // Usually a strip is cut off the outer edge, whatever the width of
+            // the piece is. The fence is only set to the width that remains if
+            // that is a finished size: parts reach the clean opposite edge.
+            const bool finished = e[axis][1] == 0 && touches(n, axis, 1, edge(r, axis, 1));
+            if (wanted(0) && m_outer[axis] && !finished && m_limit.fits(e[axis][0] - m_kerf)) {
+                cutEdge(0, CutMethod::FarSide);
+                continue;
+            }
             int side = -1;
             for (int i = 1; i >= 0; --i) {
                 if (wanted(i) && m_limit.fits(size + e[axis][1 - i])) {
@@ -1436,6 +1403,7 @@ private:
 
     const FenceLimit &m_limit;
     const Length m_kerf;
+    const std::array<bool, 2> m_outer;
     const PackedSheet &m_s;
     const int m_panel;
     std::vector<Cut> &m_cuts;
@@ -1487,23 +1455,27 @@ bool shiftContents(PackedSheet &s, int n, int axis, Length distance)
     return true;
 }
 
-/// Cuts of node n (a panel or the whole sheet) for a limited fence. raw: the
+qsizetype guideRailCuts(const std::vector<Cut> &cuts)
+{
+    return std::count_if(cuts.begin(), cuts.end(), [](const Cut &c) {
+        return c.method == CutMethod::GuideRail;
+    });
+}
+
+/// Cuts of node n (a panel or the whole sheet) in sawing order. raw: the
 /// piece with its rough edges. If the low edge has too little allowance to cut
 /// it off as a strip, the parts are moved into the waste on the other side
-/// where that saves cuts with the guide rail.
-std::vector<Cut> fenceCuts(const Project &project, PackedSheet &s, int n, int panel, const Rect &raw)
+/// where that saves cuts with the guide rail. outer: see FenceSequencer.
+std::vector<Cut> fenceCuts(const Project &project, PackedSheet &s, int n, int panel, const Rect &raw, const std::array<bool, 2> &outer)
 {
+    // Without a limit every distance is possible.
+    const FenceLimit limit = project.fence.enabled ? project.fence : FenceLimit{true, std::numeric_limits<Length>::max(), 0};
     auto run = [&](const PackedSheet &sheet) {
         const Rect &r = sheet.nodes[n].r;
         std::vector<Cut> cuts;
-        FenceSequencer(project, sheet, panel, cuts)
+        FenceSequencer(limit, project.kerf, sheet, panel, outer, cuts)
             .process(n, {{{r.x - raw.x, raw.x + raw.w - r.x - r.w}, {r.y - raw.y, raw.y + raw.h - r.y - r.h}}});
         return cuts;
-    };
-    auto guideRailCuts = [](const std::vector<Cut> &cuts) {
-        return std::count_if(cuts.begin(), cuts.end(), [](const Cut &c) {
-            return c.method == CutMethod::GuideRail;
-        });
     };
     std::vector<Cut> best = run(s);
     if (guideRailCuts(best) == 0) {
@@ -1694,47 +1666,163 @@ void groupFenceSettings(std::vector<Cut> &cuts, size_t begin, const Rect &whole,
     }
 }
 
+/// Largest coordinate of a part edge in the subtree of node n, or -1 without
+/// parts (axis 1 = y, 2 = x, like Node::cut).
+Length partsEnd(const PackedSheet &s, int n, int axis)
+{
+    if (n < 0) {
+        return -1;
+    }
+    const Node &node = s.nodes[n];
+    if (node.placement >= 0) {
+        const Rect &r = s.placements[node.placement].rect;
+        return axis == 2 ? r.x + r.w : r.y + r.h;
+    }
+    return std::max(partsEnd(s, node.child[0], axis), partsEnd(s, node.child[1], axis));
+}
+
+/// Shortens the subtree of node n so that it ends at end. No part may lie
+/// beyond that. Cuts that only separated waste there are removed.
+void clipSubtree(PackedSheet &s, int n, int axis, Length end)
+{
+    // A cut at or behind the new end is no longer needed: its low piece
+    // takes the place of the node.
+    while (s.nodes[n].cut == axis && s.nodes[n].pos >= end) {
+        const int depth = s.nodes[n].depth;
+        s.nodes[n] = Node(s.nodes[s.nodes[n].child[0]]);
+        s.nodes[n].depth = depth;
+    }
+    Node &node = s.nodes[n];
+    (axis == 2 ? node.r.w : node.r.h) = end - (axis == 2 ? node.r.x : node.r.y);
+    if (node.cut == 0) {
+        return;
+    }
+    for (int i = node.cut == axis ? 1 : 0; i < 2; ++i) {
+        int &child = node.child[i];
+        if (child < 0) {
+            continue;
+        }
+        const Rect &r = s.nodes[child].r;
+        if ((axis == 2 ? r.x : r.y) >= end) {
+            child = -1; // only a sliver is left
+        } else {
+            clipSubtree(s, child, axis, end);
+        }
+    }
+}
+
+/// Moves rough cuts with only waste behind them to the parts, so that the
+/// waste stays in one piece and the panels get smaller. Returns false if
+/// nothing changed.
+bool tightenRoughCuts(PackedSheet &s)
+{
+    bool changed = false;
+    std::vector<int> stack = {0};
+    while (!stack.empty()) {
+        const int n = stack.back();
+        stack.pop_back();
+        if (n < 0 || !s.nodes[n].rough) {
+            continue;
+        }
+        const int axis = s.nodes[n].cut;
+        const auto [piece, waste] = s.nodes[n].child;
+        const Length end = partsEnd(s, piece, axis);
+        const Length distance = s.nodes[n].pos - end;
+        if (end >= 0 && distance > 0 && waste >= 0 && s.nodes[waste].isFreeLeaf()) {
+            clipSubtree(s, piece, axis, end);
+            s.nodes[n].pos = end;
+            Rect &r = s.nodes[waste].r;
+            (axis == 2 ? r.x : r.y) -= distance;
+            (axis == 2 ? r.w : r.h) += distance;
+            changed = true;
+        }
+        stack.push_back(waste);
+        stack.push_back(piece);
+    }
+    return changed;
+}
+
+/// Moves panels from the middle of the sheet to its edge: if a piece lies
+/// between a rough cut and waste that reaches the edge of the usable area u,
+/// the two change places. The panel then has a straight outer edge.
+void movePanelsOutwards(PackedSheet &s, const Rect &u)
+{
+    for (Node &node : s.nodes) {
+        if (!node.rough || node.child[0] < 0 || node.child[1] < 0) {
+            continue;
+        }
+        const bool x = node.cut == 2;
+        const Length low = x ? node.r.x : node.r.y;
+        const Length high = low + (x ? node.r.w : node.r.h);
+        const bool middle = low > (x ? u.x : u.y) && high == (x ? u.x + u.w : u.y + u.h);
+        if (!middle || !s.nodes[node.child[1]].isFreeLeaf() || !hasPlacement(s, node.child[0])) {
+            continue;
+        }
+        const auto [piece, waste] = node.child;
+        const Length pieceSize = x ? s.nodes[piece].r.w : s.nodes[piece].r.h;
+        const Length wasteSize = x ? s.nodes[waste].r.w : s.nodes[waste].r.h;
+        translateSubtree(s, waste, node.cut, -((x ? s.nodes[waste].r.x : s.nodes[waste].r.y) - low));
+        translateSubtree(s, piece, node.cut, high - pieceSize - low);
+        node.pos = low + wasteSize;
+        node.child = {waste, piece};
+    }
+}
+
+/// Mirrors the contents of node n (a panel) inside its rectangle along the
+/// axis (0 = x, 1 = y), together with its cuts from index begin on. The cut
+/// positions in the tree are not updated: call it when the cuts are done.
+void mirrorPanel(PackedSheet &s, int n, int axis, Length kerf, std::vector<Cut> &cuts, size_t begin)
+{
+    const Rect panel = s.nodes[n].r;
+    const Length sum = axis == 0 ? 2 * panel.x + panel.w : 2 * panel.y + panel.h;
+    auto mirror = [&](Rect &r) {
+        if (axis == 0) {
+            r.x = sum - r.x - r.w;
+        } else {
+            r.y = sum - r.y - r.h;
+        }
+    };
+    std::vector<int> stack = {n};
+    while (!stack.empty()) {
+        const int i = stack.back();
+        stack.pop_back();
+        if (i < 0) {
+            continue;
+        }
+        Node &node = s.nodes[i];
+        mirror(node.r);
+        if (node.placement >= 0) {
+            mirror(s.placements[node.placement].rect);
+        }
+        stack.insert(stack.end(), node.child.begin(), node.child.end());
+    }
+    for (size_t i = begin; i < cuts.size(); ++i) {
+        Cut &c = cuts[i];
+        Length &start = axis == 0 ? c.x : c.y;
+        if (c.vertical != (axis == 0)) {
+            start = sum - start - c.length;
+        } else {
+            // The position of a cut is the low side of the kerf, but that of a
+            // trim cut the finished edge.
+            start = sum - start - (c.trim ? 0 : kerf);
+        }
+    }
+}
+
 /// Fills cuts and rough panels of a layout from the cut tree.
 void buildCuts(const Project &project, const StockSheet &st, PackedSheet &s, SheetLayout &layout)
 {
     std::vector<Cut> &cuts = layout.cuts;
-    const Length t = st.trim;
     const Rect &u = layout.usable;
-    // With a fence limit the sheet edges are trimmed later, on the smaller
-    // pieces, because the fence does not open as wide as the sheet.
-    const bool limited = project.fence.enabled;
-    const bool groupFences = project.options.objective == Objective::MinimizeFenceChanges;
-    if (limited && !s.nodes[0].rough) {
-        cuts = fenceCuts(project, s, 0, -1, Rect{0, 0, st.length, st.width});
-        if (groupFences) {
-            groupFenceSettings(cuts, 0, Rect{0, 0, st.length, st.width}, project.kerf);
-        }
-        return;
-    }
-    // Trim cuts first: the two long edges, then the short edges.
-    if (!limited && t > 0) {
-        const Length innerH = st.width - 2 * t;
-        cuts.push_back(Cut{0, t, st.length, false, 0, true, false, t, -1});
-        cuts.push_back(Cut{0, st.width - t, st.length, false, 0, true, false, t, -1});
-        cuts.push_back(Cut{t, t, innerH, true, 0, true, false, t, -1});
-        cuts.push_back(Cut{st.length - t, t, innerH, true, 0, true, false, t, -1});
-    }
+    movePanelsOutwards(s, u);
 
-    if (!s.nodes[0].rough) {
-        collectCuts(s, 0, -1, cuts);
-        if (groupFences) {
-            groupFenceSettings(cuts, 0, Rect{0, 0, st.length, st.width}, project.kerf);
-        }
-        return;
-    }
-
-    // What the hand saw cuts from: with a fence limit the untrimmed sheet.
-    const Rect outer = limited ? Rect{0, 0, st.length, st.width} : u;
+    // The sheet edges are trimmed on the panels, not on the whole sheet.
+    const Rect outer{0, 0, st.length, st.width};
     const Length tol = project.preCut.tolerance;
     // The cut tree holds the clean sizes after trimming. The piece the hand
     // saw has to leave is larger by the inaccuracy on every rough edge, that
     // is every edge not on the usable sheet boundary. Edges on the boundary
-    // keep the trim of the sheet if that has not been cut yet.
+    // keep the trim of the sheet.
     auto untrimmed = [&](const Rect &r) {
         const Length x0 = r.x > u.x ? std::max(u.x, r.x - tol) : outer.x;
         const Length y0 = r.y > u.y ? std::max(u.y, r.y - tol) : outer.y;
@@ -1743,16 +1831,19 @@ void buildCuts(const Project &project, const StockSheet &st, PackedSheet &s, She
         return Rect{x0, y0, x1 - x0, y1 - y0};
     };
     auto roughCut = [&](const Node &node) {
-        Cut c = cutOfNode(node);
         const Rect r = untrimmed(node.r);
+        Cut c;
+        c.level = node.depth;
+        c.rough = true;
+        c.vertical = node.cut == 2;
         if (c.vertical) {
-            c.x = std::min(c.x + tol, r.x + r.w);
+            c.x = std::min(node.pos + tol, r.x + r.w);
             c.y = r.y;
             c.length = r.h;
             c.offset = c.x - r.x;
         } else {
             c.x = r.x;
-            c.y = std::min(c.y + tol, r.y + r.h);
+            c.y = std::min(node.pos + tol, r.y + r.h);
             c.length = r.w;
             c.offset = c.y - r.y;
         }
@@ -1761,7 +1852,7 @@ void buildCuts(const Project &project, const StockSheet &st, PackedSheet &s, She
     };
 
     // Two phases: first all rough cuts (hand saw), then each panel on the
-    // table saw: clean up the rough edges, then the fine cuts.
+    // table saw. Without rough cuts the whole sheet is the only piece.
     std::vector<int> panels;
     std::vector<int> stack = {0};
     while (!stack.empty()) {
@@ -1782,34 +1873,47 @@ void buildCuts(const Project &project, const StockSheet &st, PackedSheet &s, She
     }
     for (int n : panels) {
         const Rect r = s.nodes[n].r;
-        const int panel = int(layout.roughPanels.size());
         const Rect raw = untrimmed(r);
-        layout.roughPanels.push_back(raw);
+        int panel = -1;
+        if (s.nodes[0].rough) {
+            panel = int(layout.roughPanels.size());
+            layout.roughPanels.push_back(raw);
+        }
         const size_t begin = cuts.size();
-        if (limited) {
-            const std::vector<Cut> panelCuts = fenceCuts(project, s, n, panel, raw);
-            cuts.insert(cuts.end(), panelCuts.begin(), panelCuts.end());
-            if (groupFences) {
-                groupFenceSettings(cuts, begin, raw, project.kerf);
+        // The parts lie at the low edges. If only the high edge is an edge of
+        // the sheet, the panel is planned mirrored: the parts then lie at the
+        // straight outer edge, and the waste beside the rough cut, which often
+        // needs no trimming then.
+        const std::array<bool, 2> lowOuter = {r.x == u.x, r.y == u.y};
+        const std::array<bool, 2> flip = {!lowOuter[0] && r.x + r.w == u.x + u.w, !lowOuter[1] && r.y + r.h == u.y + u.h};
+        Rect planned = raw;
+        if (flip[0]) {
+            planned.x = 2 * r.x + r.w - raw.x - raw.w;
+        }
+        if (flip[1]) {
+            planned.y = 2 * r.y + r.h - raw.y - raw.h;
+        }
+        std::vector<Cut> panelCuts = fenceCuts(project, s, n, panel, planned, {lowOuter[0] || flip[0], lowOuter[1] || flip[1]});
+        if (!project.fence.enabled) {
+            for (Cut &c : panelCuts) {
+                if (c.trim) {
+                    // Without a limit a trim is only given as the width to take off.
+                    c.method = CutMethod::Fence;
+                    c.fence = 0;
+                }
             }
-            continue;
         }
-        // Trim the rough edges; the first two cuts run over the untrimmed length.
-        if (r.y > u.y) {
-            cuts.push_back(Cut{raw.x, r.y, raw.w, false, s.nodes[n].depth, true, false, r.y - raw.y, panel});
+        cuts.insert(cuts.end(), panelCuts.begin(), panelCuts.end());
+        if (project.options.objective == Objective::MinimizeFenceChanges) {
+            groupFenceSettings(cuts, begin, planned, project.kerf);
         }
-        if (r.y + r.h < u.y + u.h) {
-            cuts.push_back(Cut{raw.x, r.y + r.h, raw.w, false, s.nodes[n].depth, true, false, raw.y + raw.h - r.y - r.h, panel});
-        }
-        if (r.x > u.x) {
-            cuts.push_back(Cut{r.x, r.y, r.h, true, s.nodes[n].depth, true, false, r.x - raw.x, panel});
-        }
-        if (r.x + r.w < u.x + u.w) {
-            cuts.push_back(Cut{r.x + r.w, r.y, r.h, true, s.nodes[n].depth, true, false, raw.x + raw.w - r.x - r.w, panel});
-        }
-        collectCuts(s, n, panel, cuts);
-        if (groupFences) {
-            groupFenceSettings(cuts, begin, raw, project.kerf);
+        // fenceCuts() may have moved the low edge of the contents; mirror
+        // around the panel as it was.
+        s.nodes[n].r = r;
+        for (int axis = 0; axis < 2; ++axis) {
+            if (flip[axis]) {
+                mirrorPanel(s, n, axis, project.kerf, cuts, begin);
+            }
         }
     }
 }
@@ -2222,15 +2326,31 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
 
         // Convert the best run into sheet layouts.
         for (PackedSheet &ps : best.sheets) {
-            groupEqualPieces(ps, project.kerf, project.preCut.gap());
             const int stockIndex = g.stock[ps.stockPos];
             const StockSheet &st = project.sheets[stockIndex];
-            SheetLayout layout;
-            layout.stockIndex = stockIndex;
-            layout.length = st.length;
-            layout.width = st.width;
-            layout.usable = packer.usable(stockIndex);
-            buildCuts(project, st, ps, layout); // may move parts into the waste
+            auto layoutOf = [&](PackedSheet &sheet) {
+                groupEqualPieces(sheet, project.kerf, project.preCut.gap());
+                SheetLayout l;
+                l.stockIndex = stockIndex;
+                l.length = st.length;
+                l.width = st.width;
+                l.usable = packer.usable(stockIndex);
+                buildCuts(project, st, sheet, l); // may move parts into the waste
+                return l;
+            };
+            // Rough cuts as close to the parts as possible, unless a limited
+            // fence then needs more cuts with the guide rail: it may need some
+            // waste beside the parts (see fenceCuts()).
+            PackedSheet tight = ps;
+            SheetLayout layout = layoutOf(ps);
+            if (tightenRoughCuts(tight)) {
+                Packer::pruneEmptyRoughCuts(tight); // drops the nodes that were cut away
+                SheetLayout l = layoutOf(tight);
+                if (guideRailCuts(l.cuts) <= guideRailCuts(layout.cuts)) {
+                    ps = std::move(tight);
+                    layout = std::move(l);
+                }
+            }
             layout.placements = ps.placements;
             for (const Node &n : ps.nodes) {
                 if (n.isFreeLeaf()) {

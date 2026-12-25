@@ -22,6 +22,10 @@ All notable changes to KutList are listed here. The format follows
 ### Changed
 
 - The trim is now set per stock sheet (one value for all four edges) and per bar in stock, in the tables, instead of in the project settings; the default is 0. Older projects are converted: every sheet gets the largest of the four former values. Projects saved now can not be opened with 0.1.1
+- Pre-cutting: the parts of a panel lie at the outer edges of the sheet and the waste beside the rough cut; rough edges are only trimmed where a part touches them
+- Without a limited rip fence the sheet edges are now also trimmed only where parts lie, and with pre-cutting on the panels instead of on the whole sheet
+- Limited rip fence: the outer edges of the sheet are trimmed before the other cuts if the strip is wide enough for the fence. The fence is set to the strip (trim less kerf); only where the trim cut gives a finished size it is set to that size
+- Pre-cutting: rough cuts with only waste behind them run right beside the parts, so the waste stays in one large offcut and the panels are smaller
 - Goal “Fewest fence changes”: cuts with the same fence setting follow each other within a panel, also across strips; the statistics show how often the fence is moved
 - Table columns are only as wide as their header and contents; “Thickness” and “Priority” are
   abbreviated in the header, with the full title as tooltip
