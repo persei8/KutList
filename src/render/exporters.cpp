@@ -205,11 +205,12 @@ void drawFooter(QPainter &painter, const QRectF &page, const QString &text, int 
     painter.setPen(Qt::black);
 }
 
-LayoutRenderer::Style printStyle(qreal fontPoints)
+LayoutRenderer::Style printStyle(qreal fontPoints, const PlanColors &colors)
 {
     LayoutRenderer::Style style;
     style.fontPixelSize = pt(fontPoints);
     style.grainSpacing = mm(1.5);
+    style.setColors(colors);
     style.highlightedPart = -1;
     return style;
 }
@@ -412,7 +413,7 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
         if (options.preCutPages && !layout.roughPanels.empty()) {
             newPage();
             const qreal y = pageTitle(painter, area, i18n("Pre-cut: %1", title), i18n("Cut these rough cuts with the hand saw first, then each panel on the table saw."));
-            LayoutRenderer::Style style = printStyle(9);
+            LayoutRenderer::Style style = printStyle(9, options.colors);
             style.preCutView = true;
             style.showLabels = false;
             style.showOffcutSizes = false;
@@ -437,7 +438,7 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
 
         newPage();
         const qreal y = pageTitle(painter, area, title, subtitle);
-        LayoutRenderer::Style style = printStyle(8);
+        LayoutRenderer::Style style = printStyle(8, options.colors);
         style.showCutNumbers = options.cutLists;
         renderer.paint(&painter, QRectF(area.left(), y, area.width(), area.bottom() - y), style);
 
@@ -480,8 +481,8 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
                                  QLocale().toString(st.linearUsage() * 100.0, 'f', 1),
                                  formatLength(project.kerf, project.unit),
                                  unit));
-        LayoutRenderer::Style style = printStyle(8);
-        const qreal barH = mm(16);
+        LayoutRenderer::Style style = printStyle(8, options.colors);
+        const qreal barH = mm(18);
         for (size_t bi = 0; bi < solution.bars.size(); ++bi) {
             const BarLayout &bar = solution.bars[bi];
             const qreal blockH = barH + pt(10) * 1.6;
@@ -681,7 +682,7 @@ bool writeLabelsPdf(const Project &project, const Solution &solution, const QStr
     return true;
 }
 
-bool writeSheetSvg(const Project &project, const SheetLayout &layout, const QString &path, QString *error)
+bool writeSheetSvg(const Project &project, const SheetLayout &layout, const QString &path, QString *error, const PlanColors &colors)
 {
     const int width = 1600;
     const int height = layout.length > 0 ? int(width * double(layout.width) / double(layout.length)) + 40 : 1000;
@@ -701,12 +702,13 @@ bool writeSheetSvg(const Project &project, const SheetLayout &layout, const QStr
     painter.fillRect(QRect(0, 0, width, height), Qt::white);
     LayoutRenderer::Style style;
     style.fontPixelSize = 14;
+    style.setColors(colors);
     LayoutRenderer(project, layout).paint(&painter, QRectF(4, 4, width - 8, height - 8), style);
     painter.end();
     return true;
 }
 
-bool writeSheetPng(const Project &project, const SheetLayout &layout, const QString &path, int pixelWidth, QString *error)
+bool writeSheetPng(const Project &project, const SheetLayout &layout, const QString &path, int pixelWidth, QString *error, const PlanColors &colors)
 {
     const int width = std::max(200, pixelWidth);
     const int height = layout.length > 0 ? int(width * double(layout.width) / double(layout.length)) + width / 40 : width / 2;
@@ -715,6 +717,7 @@ bool writeSheetPng(const Project &project, const SheetLayout &layout, const QStr
     QPainter painter(&img);
     LayoutRenderer::Style style;
     style.fontPixelSize = std::max(11.0, width / 110.0);
+    style.setColors(colors);
     LayoutRenderer(project, layout).paint(&painter, QRectF(4, 4, width - 8, height - 8), style);
     painter.end();
     if (!img.save(path, "PNG")) {

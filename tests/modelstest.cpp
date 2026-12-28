@@ -53,6 +53,27 @@ private Q_SLOTS:
         QCOMPARE(parts->rowCount(), 1);
     }
 
+    void colorScheme()
+    {
+        {
+            ProjectController c;
+            QSignalSpy spy(&c, &ProjectController::planColorsChanged);
+            c.setColorScheme(3);
+            QCOMPARE(c.colorScheme(), 3);
+            QCOMPARE(spy.count(), 1);
+            c.setColorScheme(99); // unknown: standard colours
+            QCOMPARE(c.colorScheme(), 0);
+            c.setColorScheme(2);
+            c.setSheetPalette(1);
+        }
+        // Remembered for the next start.
+        ProjectController c;
+        QCOMPARE(c.colorScheme(), 2);
+        QCOMPARE(c.sheetPalette(), 1);
+        c.setColorScheme(0);
+        c.setSheetPalette(0);
+    }
+
     void preCutWarning()
     {
         ProjectController c;

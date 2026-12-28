@@ -1144,6 +1144,72 @@ msgctxt "@action:button"
 msgid "Show Cut Order"
 msgstr "Schnittreihenfolge anzeigen"
 
+#: src/app/qml/ResultPage.qml:164
+#, kde-format
+msgctxt "@action:button part colours in the plan"
+msgid "Colors"
+msgstr "Farben"
+
+#: src/app/qml/ResultPage.qml:165
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Colors of the parts, sheets and bars in the plan and in exports"
+msgstr "Farben der Teile, Platten und Stäbe im Plan und in Exporten"
+
+#: src/app/qml/ResultPage.qml:168
+#, kde-format
+msgctxt "@item:inmenu part colours"
+msgid "Standard"
+msgstr "Standard"
+
+#: src/app/qml/ResultPage.qml:169
+#, kde-format
+msgctxt "@item:inmenu part colours"
+msgid "Basic Colors"
+msgstr "Grundfarben"
+
+#: src/app/qml/ResultPage.qml:170
+#, kde-format
+msgctxt "@item:inmenu part colours"
+msgid "Muted"
+msgstr "Dezent"
+
+#: src/app/qml/ResultPage.qml:171
+#, kde-format
+msgctxt "@item:inmenu part colours"
+msgid "Pastel"
+msgstr "Pastell"
+
+#: src/app/qml/ResultPage.qml:172
+#, kde-format
+msgctxt "@item:inmenu part colours"
+msgid "Vivid"
+msgstr "Knallig"
+
+#: src/app/qml/ResultPage.qml:173
+#, kde-format
+msgctxt "@item:inmenu part colours"
+msgid "By Material"
+msgstr "Nach Material"
+
+#: src/app/qml/ResultPage.qml:175
+#, kde-format
+msgctxt "@item:inmenu colours of the sheets and bars"
+msgid "Sheets and Bars: Quiet"
+msgstr "Platten und Stäbe: Dezent"
+
+#: src/app/qml/ResultPage.qml:176
+#, kde-format
+msgctxt "@item:inmenu colours of the sheets and bars"
+msgid "Sheets and Bars: Natural"
+msgstr "Platten und Stäbe: Naturtöne"
+
+#: src/app/qml/ResultPage.qml:177
+#, kde-format
+msgctxt "@item:inmenu colours of the sheets and bars"
+msgid "Sheets and Bars: Strong"
+msgstr "Platten und Stäbe: Kräftig"
+
 #: src/app/qml/ResultPage.qml:149
 #, kde-format
 msgctxt "@title:window"

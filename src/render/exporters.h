@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "colorscheme.h"
 #include "project.h"
 #include "solution.h"
 #include "unplaced.h"
@@ -17,6 +18,7 @@ struct PdfOptions {
     bool partsList = true; ///< summary page with statistics and the parts list
     bool cutLists = true; ///< numbered cut list after each sheet
     bool preCutPages = true; ///< pre-cut overview per sheet when rough cuts exist
+    PlanColors colors;
 };
 
 /// Writes the cutting plan: summary, one page per sheet, cut lists.
@@ -35,10 +37,11 @@ bool writeLabelsPdf(const Project &project, const Solution &solution, const QStr
 bool hasQrSupport();
 
 /// Writes one sheet layout as SVG.
-bool writeSheetSvg(const Project &project, const SheetLayout &layout, const QString &path, QString *error = nullptr);
+bool writeSheetSvg(const Project &project, const SheetLayout &layout, const QString &path, QString *error = nullptr, const PlanColors &colors = {});
 
 /// Writes one sheet layout as PNG with the given width in pixels.
-bool writeSheetPng(const Project &project, const SheetLayout &layout, const QString &path, int pixelWidth = 2000, QString *error = nullptr);
+bool writeSheetPng(const Project &project, const SheetLayout &layout, const QString &path, int pixelWidth = 2000, QString *error = nullptr,
+                   const PlanColors &colors = {});
 
 /// One row per placed part instance with its sheet, position and sizes.
 QString cutListCsv(const Project &project, const Solution &solution);

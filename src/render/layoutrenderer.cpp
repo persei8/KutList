@@ -8,6 +8,10 @@
 #include <QPainter>
 #include <QPainterPath>
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+
 using namespace KutList;
 
 LayoutRenderer::LayoutRenderer(const Project &project, const SheetLayout &layout)
@@ -33,17 +37,154 @@ QTransform LayoutRenderer::transform(const QRectF &target) const
     return t;
 }
 
-QColor LayoutRenderer::materialColor(const QString &material, int partIndex)
+QColor LayoutRenderer::partColor(ColorScheme scheme, int partIndex, const QString &material)
 {
-    // Pastel colours; parts of one material share a hue, rows vary lightness slightly.
-    const QString key = materialKey(material);
-    const uint h = key.isEmpty() ? 30u : qHash(key) % 360u;
-    const int lightness = 200 + (partIndex % 4) * 8;
-    return QColor::fromHsl(int(h), 120, std::min(lightness, 235));
+    using Palette = std::array<QRgb, 10>;
+    static constexpr Palette standard = {0x4472c4, 0xed7d31, 0x70ad47, 0xc0504d, 0xffc000, 0x8064a2, 0x4bacc6, 0x9c6b30, 0xd977a8, 0xa5a552};
+    static constexpr Palette basic = {0x1976d2, 0xd32f2f, 0x388e3c, 0xfbc02d, 0x7b1fa2, 0xf57c00, 0x0097a7, 0x795548, 0xd81b60, 0xafb42b};
+    static constexpr Palette muted = {0x7a9cc6, 0xd9a679, 0x8fb996, 0xc98686, 0xd9c97c, 0xa08bb8, 0x7fb5b5, 0xa88f7a, 0xcfa0bc, 0xa9b07a};
+    static constexpr Palette pastel = {0xa9c9f0, 0xf9cfa3, 0xb5e0b0, 0xf5b5b0, 0xf7eda3, 0xd3bfea, 0xa8e0e0, 0xd9c3ae, 0xf5c2de, 0xd5de9f};
+
+    const int i = std::max(0, partIndex);
+    const auto pick = [i](const Palette &palette) {
+        // With more rows than colours the palette repeats in other shades.
+        static constexpr std::array<int, 4> shades = {0, -28, 20, -50};
+        const QColor c = QColor(palette[i % palette.size()]).toHsl();
+        const int shade = shades[(i / palette.size()) % shades.size()];
+        return QColor::fromHsl(std::max(0, c.hslHue()), c.hslSaturation(), std::clamp(c.lightness() + shade, 40, 235));
+    };
+
+    switch (scheme) {
+    case ColorScheme::Basic:
+        return pick(basic);
+    case ColorScheme::Muted:
+        return pick(muted);
+    case ColorScheme::Pastel:
+        return pick(pastel);
+    case ColorScheme::Vivid:
+        // The golden angle keeps the hues of neighbouring rows far apart, the
+        // lightness steps separate rows that get a similar hue.
+        return QColor::fromHsl(int(std::fmod(i * 137.508, 360.0)), 235, 105 + (i % 4) * 20);
+    case ColorScheme::Material: {
+        // Parts of one material share a hue, rows vary lightness slightly.
+        const QString key = materialKey(material);
+        const uint h = key.isEmpty() ? 30u : qHash(key) % 360u;
+        return QColor::fromHsl(int(h), 120, 200 + (i % 4) * 8);
+    }
+    case ColorScheme::Standard:
+        break;
+    }
+    return pick(standard);
 }
 
-QRectF LayoutRenderer::sheetArea(const QRectF &target, const Style &style) const
+namespace
 {
+/// Quiet background and strong frame colours for the rows of the stock table.
+struct StockColor {
+    QRgb fill;
+    QRgb frame;
+};
+using StockPalette = std::array<StockColor, 12>;
+constexpr StockPalette quietPalette = {{
+    {0xe8dcc4, 0x8a6d3b}, // wood
+    {0xcbdef0, 0x2f6ea8}, // blue
+    {0xd0e6c8, 0x4b8a3a}, // green
+    {0xf0d3d3, 0xa83c3c}, // red
+    {0xdcd2ee, 0x6b4ca0}, // violet
+    {0xf4ecb8, 0xc9a800}, // yellow
+    {0xc2e6e1, 0x1f8a80}, // teal
+    {0xdcdee0, 0x6b7075}, // grey
+    {0xf9d3ae, 0xe07a1f}, // orange
+    {0xf0cde6, 0xb03a92}, // pink
+    {0xe0ecb0, 0x8fae1b}, // lime
+    {0xc4c9ee, 0x3b46a0}, // indigo
+}};
+constexpr StockPalette naturalPalette = {{
+    {0xe8dcc4, 0x8a6d3b}, // beech
+    {0xc3d3d6, 0x4a7a87}, // water
+    {0xcfdab0, 0x5f7a35}, // moss
+    {0xe6b79c, 0xb04f26}, // terracotta
+    {0xcdbfd0, 0x66507a}, // heather
+    {0xf0e4b0, 0xc49a1c}, // straw
+    {0xc2a284, 0x5a3620}, // walnut
+    {0xd8d5cf, 0x7a7670}, // stone
+    {0xe0bcbc, 0x963f48}, // cherry
+    {0xb3c4a6, 0x2f5233}, // forest
+    {0xf3cf9f, 0xd98420}, // honey
+    {0xb9c2c6, 0x34454d}, // slate
+}};
+constexpr StockPalette strongPalette = {{
+    {0xdfc08a, 0x7a5a22}, // wood
+    {0x8fbce6, 0x1f5c96}, // blue
+    {0x9ed08c, 0x357a24}, // green
+    {0xee9f9f, 0x982a2a}, // red
+    {0xbfa6e4, 0x56368f}, // violet
+    {0xf2dc62, 0xb08f00}, // yellow
+    {0x82d0c6, 0x136e65}, // teal
+    {0xb4babf, 0x50565b}, // grey
+    {0xf7b068, 0xc4600c}, // orange
+    {0xe8a0d0, 0x96287a}, // pink
+    {0xc6dc60, 0x728c10}, // lime
+    {0x9aa4e4, 0x2c3688}, // indigo
+}};
+
+const StockColor &stockColor(SheetPalette palette, int stockIndex)
+{
+    const StockPalette &colors = palette == SheetPalette::Natural ? naturalPalette : palette == SheetPalette::Strong ? strongPalette : quietPalette;
+    return colors[std::max(0, stockIndex) % colors.size()];
+}
+} // namespace
+
+QColor LayoutRenderer::sheetFill(SheetPalette palette, int stockIndex)
+{
+    return QColor(stockColor(palette, stockIndex).fill);
+}
+
+QColor LayoutRenderer::sheetFrame(SheetPalette palette, int stockIndex)
+{
+    return QColor(stockColor(palette, stockIndex).frame);
+}
+
+void LayoutRenderer::Style::setColors(const PlanColors &colors)
+{
+    colorScheme = colors.parts;
+    sheetPalette = colors.sheets;
+    setStock(0);
+}
+
+void LayoutRenderer::Style::setStock(int stockIndex)
+{
+    sheet = sheetFill(sheetPalette, stockIndex);
+    trim = sheet.darker(133);
+    frame = sheetFrame(sheetPalette, stockIndex);
+}
+
+QColor LayoutRenderer::inkFor(const QColor &fill, const QColor &darkInk)
+{
+    const auto linear = [](qreal v) {
+        return std::pow(v, 2.2);
+    };
+    const auto luminance = [&linear](const QColor &c) {
+        return 0.2126 * linear(c.redF()) + 0.7152 * linear(c.greenF()) + 0.0722 * linear(c.blueF());
+    };
+    // Whichever of dark ink and white has the higher contrast ratio.
+    const qreal l = luminance(fill) + 0.05;
+    return l / (luminance(darkInk) + 0.05) >= 1.05 / l ? darkInk : QColor(Qt::white);
+}
+
+namespace
+{
+/// Width of the frame around a sheet.
+qreal frameWidth(const LayoutRenderer::Style &style)
+{
+    return std::max(3.0, style.fontPixelSize * 0.4);
+}
+} // namespace
+
+QRectF LayoutRenderer::sheetArea(const QRectF &fullTarget, const Style &style) const
+{
+    const qreal frame = frameWidth(style);
+    const QRectF target = fullTarget.adjusted(frame, frame, -frame, -frame);
     if (!style.showSheetDimensions) {
         return target;
     }
@@ -143,8 +284,10 @@ void drawDimensionLine(QPainter *painter, QPointF a, QPointF b, const QString &t
 }
 } // namespace
 
-void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const Style &style) const
+void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const Style &baseStyle) const
 {
+    Style style = baseStyle;
+    style.setStock(m_layout.stockIndex);
     const QRectF target = sheetArea(fullTarget, style);
     const QTransform t = transform(target);
     if (t.isIdentity()) {
@@ -159,6 +302,9 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
 
     // Sheet with trim area.
     const QRectF sheetRect = mapRect(Rect{0, 0, m_layout.length, m_layout.width});
+    // A frame outside the sheet keeps it visible when parts cover all of it.
+    const qreal frame = frameWidth(style);
+    painter->fillRect(sheetRect.adjusted(-frame, -frame, frame, frame), style.frame);
     painter->fillRect(sheetRect, style.trim);
     const QRectF usableRect = mapRect(m_layout.usable);
     // Kerf and slivers show in the sheet colour, slightly darker than offcuts.
@@ -204,7 +350,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
         const QRectF r = mapRect(pl.rect);
         const Part *part = pl.partIndex >= 0 && pl.partIndex < int(m_project.parts.size()) ? &m_project.parts[pl.partIndex] : nullptr;
         const bool highlighted = pl.partIndex == style.highlightedPart;
-        QColor fill = materialColor(part ? part->material : QString(), pl.partIndex);
+        QColor fill = partColor(style.colorScheme, pl.partIndex, part ? part->material : QString());
         if (highlighted) {
             fill = style.highlight.lighter(150);
         }
@@ -265,7 +411,8 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
             QFont f = font;
             f.setPixelSize(int(labelFontSize(r, style.fontPixelSize)));
             painter->setFont(f);
-            painter->setPen(style.ink);
+            const QColor ink = inkFor(fill, style.ink);
+            painter->setPen(ink);
             const qreal inset = 2 + (part->edges[0].isEmpty() && part->edges[1].isEmpty() && part->edges[2].isEmpty() && part->edges[3].isEmpty()
                                          ? 0
                                          : std::clamp(std::min(r.width(), r.height()) * 0.06, 2.0, 4.0));
@@ -274,8 +421,8 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
             // Name in the middle, in a muted colour, rotated for tall parts.
             const QString name = part->name.isEmpty() ? QStringLiteral("#%1").arg(pl.partIndex + 1) : part->name;
             const QFontMetricsF nfm(f);
-            QColor muted = style.ink;
-            muted.setAlphaF(0.55);
+            QColor muted = ink;
+            muted.setAlphaF(0.85);
             painter->setPen(muted);
             const bool vertical = inner.height() > inner.width() && nfm.horizontalAdvance(name) > inner.width();
             painter->save();
@@ -384,7 +531,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
 
     if (style.showSheetDimensions) {
         painter->setBackground(style.background);
-        const qreal gap = style.fontPixelSize * 0.5;
+        const qreal gap = frame + style.fontPixelSize * 0.5;
         qreal outer = 0; // extra distance of the overall dimensions
         if (!m_layout.roughPanels.empty()) {
             // Pre-cut panels as dimension chains outside the sheet: along each
@@ -401,7 +548,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
                     switch (edge) {
                     case 0:
                         if (pr.top() - u.top() <= tol) {
-                            const qreal y = sheetRect.top() - r + 1;
+                            const qreal y = sheetRect.top() - frame - r + 1;
                             drawDimensionLine(painter, QPointF(pr.left(), y), QPointF(pr.right(), y), formatLength(panel.w, m_project.unit), false);
                         }
                         break;
@@ -413,7 +560,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
                         break;
                     case 2:
                         if (pr.left() - u.left() <= tol) {
-                            const qreal x = sheetRect.left() - r + 1;
+                            const qreal x = sheetRect.left() - frame - r + 1;
                             drawDimensionLine(painter, QPointF(x, pr.bottom()), QPointF(x, pr.top()), formatLength(panel.h, m_project.unit), true);
                         }
                         break;
@@ -454,8 +601,10 @@ int LayoutRenderer::placementAt(const QRectF &target, const QPointF &point, cons
     return -1;
 }
 
-void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Project &project, const BarLayout &bar, const Style &style, int currentPiece)
+void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Project &project, const BarLayout &bar, const Style &baseStyle, int currentPiece)
 {
+    Style style = baseStyle;
+    style.setStock(bar.stockIndex);
     if (bar.length <= 0 || target.isEmpty()) {
         return;
     }
@@ -467,12 +616,15 @@ void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Pro
     const QFontMetricsF fm(font);
     // Room below the bar for the overall length.
     const qreal dimH = style.showSheetDimensions ? fm.height() * 1.7 : 0;
-    const QRectF barRect(target.left(), target.top(), target.width(), target.height() - dimH);
+    // The same frame as around sheets shows the kind of bar when parts cover all of it.
+    const qreal frame = frameWidth(style);
+    const QRectF barRect = QRectF(target.left(), target.top(), target.width(), target.height() - dimH).adjusted(frame, frame, -frame, -frame);
     const qreal scale = barRect.width() / qreal(bar.length);
     auto xAt = [&](Length x) {
         return barRect.left() + qreal(x) * scale;
     };
 
+    painter->fillRect(barRect.adjusted(-frame, -frame, frame, frame), style.frame);
     painter->fillRect(barRect, style.sheet.darker(115));
     if (bar.start > 0) {
         painter->fillRect(QRectF(barRect.left(), barRect.top(), xAt(bar.start) - barRect.left(), barRect.height()), style.trim);
@@ -494,7 +646,7 @@ void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Pro
         const BarPiece &pc = bar.pieces[i];
         const QRectF r(xAt(pc.x), barRect.top(), qreal(pc.length) * scale, barRect.height());
         const LinearPart *lp = pc.partIndex >= 0 && pc.partIndex < int(project.linearParts.size()) ? &project.linearParts[pc.partIndex] : nullptr;
-        QColor fill = materialColor(lp ? lp->material : QString(), pc.partIndex);
+        QColor fill = partColor(style.colorScheme, pc.partIndex, lp ? lp->material : QString());
         const bool current = int(i) == currentPiece;
         if (current) {
             fill = style.highlight.lighter(150);
@@ -507,14 +659,15 @@ void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Pro
         if (!style.showLabels || !lp) {
             continue;
         }
-        painter->setPen(style.ink);
+        const QColor ink = inkFor(fill, style.ink);
+        painter->setPen(ink);
         const QString len = formatLength(pc.length, project.unit);
         const QString name = lp->name.isEmpty() ? QStringLiteral("#%1").arg(pc.partIndex + 1) : lp->name;
         const QRectF inner = r.adjusted(2, 1, -2, -1);
         if (inner.height() >= fm.height() * 2 && fm.horizontalAdvance(len) <= inner.width()) {
             painter->drawText(QRectF(inner.left(), inner.top(), inner.width(), fm.height()), Qt::AlignHCenter | Qt::AlignTop, len);
-            QColor muted = style.ink;
-            muted.setAlphaF(0.55);
+            QColor muted = ink;
+            muted.setAlphaF(0.85);
             painter->setPen(muted);
             painter->drawText(QRectF(inner.left(), inner.top() + fm.height(), inner.width(), inner.height() - fm.height()), Qt::AlignCenter,
                               fm.elidedText(name, Qt::ElideRight, inner.width()));
@@ -529,7 +682,7 @@ void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Pro
     painter->drawRect(barRect.adjusted(0.5, 0.5, -0.5, -0.5));
     if (style.showSheetDimensions) {
         painter->setPen(QPen(style.dimension, 1));
-        const qreal y = barRect.bottom() + fm.height() * 0.4;
+        const qreal y = barRect.bottom() + frame + fm.height() * 0.4;
         drawDimensionLine(painter, QPointF(barRect.left(), y), QPointF(barRect.right(), y), formatLength(bar.length, project.unit), false);
     }
     painter->restore();

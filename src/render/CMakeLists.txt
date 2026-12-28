@@ -4,6 +4,7 @@
 # Drawing and export (PDF, SVG, PNG, CSV, labels). Shared by the app and the
 # command line tool; needs Qt Gui but no QML.
 add_library(kutlistrender STATIC
+    colorscheme.h
     layoutrenderer.cpp layoutrenderer.h
     exporters.cpp exporters.h
 )

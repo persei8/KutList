@@ -142,6 +142,42 @@ Kirigami.ScrollablePage {
         checkable: true
     }
 
+    // Part colours, one of the ColorScheme values; exclusive in the group.
+    readonly property QQC2.ActionGroup colorGroup: QQC2.ActionGroup {}
+    readonly property QQC2.ActionGroup sheetPaletteGroup: QQC2.ActionGroup {}
+    component ColorAction: Kirigami.Action {
+        required property int scheme
+        checkable: true
+        checked: ProjectController.colorScheme === scheme
+        onTriggered: ProjectController.colorScheme = scheme
+        QQC2.ActionGroup.group: page.colorGroup
+    }
+    // Colours of the sheets, one of the SheetPalette values.
+    component SheetPaletteAction: Kirigami.Action {
+        required property int palette
+        checkable: true
+        checked: ProjectController.sheetPalette === palette
+        onTriggered: ProjectController.sheetPalette = palette
+        QQC2.ActionGroup.group: page.sheetPaletteGroup
+    }
+    readonly property Kirigami.Action colorsAction: Kirigami.Action {
+        text: i18nc("@action:button part colours in the plan", "Colors")
+        tooltip: i18nc("@info:tooltip", "Colors of the parts, sheets and bars in the plan and in exports")
+        icon.name: "color-management"
+        children: [
+            ColorAction { scheme: 0; text: i18nc("@item:inmenu part colours", "Standard") },
+            ColorAction { scheme: 1; text: i18nc("@item:inmenu part colours", "Basic Colors") },
+            ColorAction { scheme: 2; text: i18nc("@item:inmenu part colours", "Muted") },
+            ColorAction { scheme: 3; text: i18nc("@item:inmenu part colours", "Pastel") },
+            ColorAction { scheme: 4; text: i18nc("@item:inmenu part colours", "Vivid") },
+            ColorAction { scheme: 5; text: i18nc("@item:inmenu part colours", "By Material") },
+            Kirigami.Action { separator: true },
+            SheetPaletteAction { palette: 0; text: i18nc("@item:inmenu colours of the sheets and bars", "Sheets and Bars: Quiet") },
+            SheetPaletteAction { palette: 1; text: i18nc("@item:inmenu colours of the sheets and bars", "Sheets and Bars: Natural") },
+            SheetPaletteAction { palette: 2; text: i18nc("@item:inmenu colours of the sheets and bars", "Sheets and Bars: Strong") }
+        ]
+    }
+
     actions: [optimizeSplitAction, settingsAction, cancelAction, workshopAction, exportPdfAction, mainMenuAction]
 
     Kirigami.PromptDialog {
@@ -230,7 +266,7 @@ Kirigami.ScrollablePage {
                 Layout.alignment: Qt.AlignTop
                 Layout.preferredWidth: maximumContentWidth
                 Layout.maximumWidth: maximumContentWidth
-                actions: [page.cutOrderAction, page.stockAction, page.zoomOutAction, page.zoomInAction]
+                actions: [page.colorsAction, page.cutOrderAction, page.stockAction, page.zoomOutAction, page.zoomInAction]
             }
         }
 
@@ -303,7 +339,7 @@ Kirigami.ScrollablePage {
                     }
                     BarView {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Kirigami.Units.gridUnit * 3.5
+                        Layout.preferredHeight: Kirigami.Units.gridUnit * 4
                         controller: ProjectController
                         barIndex: barDelegate.index
                         textColor: Kirigami.Theme.textColor
