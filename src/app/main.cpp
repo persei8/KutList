@@ -57,6 +57,11 @@ int main(int argc, char *argv[])
     about.processCommandLine(&parser);
 
     QQmlApplicationEngine engine;
+#ifdef Q_OS_WIN
+    // The Windows package has the QML modules in the qml folder next to the
+    // executable, which is not in the default import path of the MSYS2 Qt.
+    engine.addImportPath(QApplication::applicationDirPath() + QStringLiteral("/qml"));
+#endif
     KLocalization::setupLocalizedContext(&engine);
 
     // Use the KDE desktop style when it is installed, otherwise Fusion.

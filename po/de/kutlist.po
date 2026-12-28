@@ -279,6 +279,12 @@ msgstr "Zuschnittplan"
 msgid "Could not write %1."
 msgstr "%1 konnte nicht geschrieben werden."
 
+#: src/render/exporters.cpp:336
+#, kde-format
+msgctxt "title of a list that goes on from the previous page"
+msgid "%1 (continued)"
+msgstr "%1 (Fortsetzung)"
+
 #: src/render/exporters.cpp:306
 #, kde-format
 msgid "%1 sheets · %2 parts · usage %3 % · %4 cuts · kerf %5 %6"
@@ -325,6 +331,12 @@ msgstr "Gesamt: %1"
 #, kde-format
 msgid "Not placed: %1"
 msgstr "Nicht platziert: %1"
+
+#: src/render/exporters.cpp:385
+#, kde-format
+msgctxt "@title"
+msgid "Parts List"
+msgstr "Teileliste"
 
 #: src/render/exporters.cpp:348
 #, kde-format

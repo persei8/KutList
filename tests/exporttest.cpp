@@ -46,6 +46,38 @@ private Q_SLOTS:
         QVERIFY(f.size() > 10000);
     }
 
+    void pdfListOverSeveralPages()
+    {
+        Project p = m_project;
+        const Part part = p.parts[0];
+        for (int i = 0; i < 80; ++i) {
+            p.parts.push_back(part);
+        }
+        Export::PdfOptions o;
+        QVERIFY(Export::writePlanPdf(p, m_solution, path("long.pdf"), o));
+        QFile f(path("long.pdf"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray pdf = f.readAll();
+
+        // Every page has a footer, also those that a list goes on to. Its grey is not used elsewhere.
+        int pages = 0;
+        int footers = 0;
+        for (qsizetype at = 0; (at = pdf.indexOf("stream\n", at)) >= 0;) {
+            at += 7;
+            const qsizetype end = pdf.indexOf("endstream", at);
+            if (end < 0) {
+                break;
+            }
+            // qUncompress() expects the size in front of the data.
+            const QByteArray content = qUncompress(QByteArray(4, '\0') + pdf.mid(at, end - at));
+            pages += content.contains(" Tf") ? 1 : 0;
+            footers += content.contains("0.46666") ? 1 : 0;
+            at = end + 9;
+        }
+        QVERIFY(pages > int(m_solution.sheets.size()));
+        QCOMPARE(footers, pages);
+    }
+
     void labels()
     {
         Export::LabelOptions o;
