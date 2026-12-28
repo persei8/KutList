@@ -172,7 +172,7 @@ Kirigami.ScrollablePage {
 
             Choice {
                 Kirigami.FormData.label: i18nc("@label:listbox", "Goal:")
-                model: [i18nc("optimization goal", "Least waste"), i18nc("optimization goal", "Fewest cuts"), i18nc("optimization goal", "Fewest fence changes")]
+                model: [i18nc("optimization goal", "Least waste"), i18nc("optimization goal", "Fewest cuts"), i18nc("optimization goal", "Fewest fence changes"), i18nc("optimization goal", "Lowest cost")]
                 currentIndex: root.opt("objective")
                 onActivated: index => ProjectController.setOption("objective", index)
             }

@@ -61,6 +61,8 @@ class ProjectController : public QObject
     Q_PROPERTY(bool solutionOutdated READ isSolutionOutdated NOTIFY solutionOutdatedChanged)
     Q_PROPERTY(QVariantList resultSheets READ resultSheets NOTIFY solutionChanged)
     Q_PROPERTY(QVariantList unplacedParts READ unplacedParts NOTIFY solutionChanged)
+    /// Names of the sheets and bars that the goal "lowest cost" counted as free.
+    Q_PROPERTY(QStringList stockWithoutPrice READ stockWithoutPrice NOTIFY solutionChanged)
     Q_PROPERTY(QVariantMap statistics READ statistics NOTIFY solutionChanged)
     Q_PROPERTY(bool autoOptimize READ autoOptimize WRITE setAutoOptimize NOTIFY autoOptimizeChanged)
     /// Width of the input panel set by the user, 0 = default. Stored in the app config.
@@ -156,6 +158,7 @@ public:
     }
     QVariantList resultSheets() const;
     QVariantList unplacedParts() const;
+    QStringList stockWithoutPrice() const;
     QVariantMap statistics() const;
     bool autoOptimize() const
     {

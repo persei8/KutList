@@ -68,6 +68,22 @@ private:
 };
 
 constexpr int kMaxRecentFiles = 10;
+constexpr int kGoals = int(Objective::MinimizeCost) + 1;
+
+/// Names of the sheets and bars that the optimizer can use but that have no price.
+QStringList namesWithoutPrice(const Project &project)
+{
+    QStringList list;
+    for (int i : KutList::sheetsWithoutPrice(project)) {
+        const QString &name = project.sheets[i].name;
+        list << (name.isEmpty() ? i18n("Row %1", i + 1) : name);
+    }
+    for (int i : KutList::barsWithoutPrice(project)) {
+        const QString &name = project.linearStock[i].name;
+        list << (name.isEmpty() ? i18n("Row %1", i + 1) : name);
+    }
+    return list;
+}
 
 Project defaultProject()
 {
@@ -492,7 +508,7 @@ void ProjectController::setOption(const QString &key, const QVariant &value)
         } else if (key == QLatin1String("minEdgeOverhang")) {
             setLength(p.minEdgeOverhang);
         } else if (key == QLatin1String("objective")) {
-            p.options.objective = Objective(std::clamp(value.toInt(), 0, 2));
+            p.options.objective = Objective(std::clamp(value.toInt(), 0, kGoals - 1));
         } else if (key == QLatin1String("firstCut")) {
             p.options.firstCut = FirstCut(std::clamp(value.toInt(), 0, 2));
         } else if (key == QLatin1String("singleSheetSize")) {
@@ -902,6 +918,14 @@ QVariantList ProjectController::unplacedParts() const
         list << e;
     }
     return list;
+}
+
+QStringList ProjectController::stockWithoutPrice() const
+{
+    if (!m_solution || m_solutionProject.options.objective != Objective::MinimizeCost) {
+        return {};
+    }
+    return namesWithoutPrice(m_solutionProject);
 }
 
 QVariantMap ProjectController::statistics() const

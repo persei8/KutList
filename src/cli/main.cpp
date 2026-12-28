@@ -71,7 +71,7 @@ int main(int argc, char *argv[])
             out << i18n("Rough cuts: %1, %2 m", st.roughCutCount, QLocale().toString(double(st.roughCutLength) / 1e4, 'f', 2)) << Qt::endl;
         }
         if (st.hasCost) {
-            out << i18n("Cost: %1 %2", QLocale().toString(st.materialCost + st.edgeBandCost, 'f', 2), project.currency) << Qt::endl;
+            out << i18n("Cost: %1 %2", QLocale().toString(st.materialCost + st.edgeBandCost + st.linearCost, 'f', 2), project.currency) << Qt::endl;
         }
         if (st.barCount > 0 || st.linearUnplacedCount > 0) {
             out << i18n("Bars: %1, %2 pieces placed, %3 not placed, usage %4 %", st.barCount, st.linearPieceCount, st.linearUnplacedCount,

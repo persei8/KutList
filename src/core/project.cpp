@@ -44,6 +44,8 @@ QString objectiveToString(Objective o)
         return QStringLiteral("minCuts");
     case Objective::MinimizeFenceChanges:
         return QStringLiteral("minFenceChanges");
+    case Objective::MinimizeCost:
+        return QStringLiteral("minCost");
     case Objective::MinimizeWaste:
         break;
     }
@@ -57,6 +59,9 @@ Objective objectiveFromString(const QString &s)
     }
     if (s == QLatin1String("minFenceChanges")) {
         return Objective::MinimizeFenceChanges;
+    }
+    if (s == QLatin1String("minCost")) {
+        return Objective::MinimizeCost;
     }
     return Objective::MinimizeWaste;
 }
@@ -232,6 +237,45 @@ bool isUsableOffcut(Length a, Length b, const Project &project)
     const Length l = std::max(a, b);
     const Length w = std::min(a, b);
     return l >= project.minOffcutLength && w >= project.minOffcutWidth;
+}
+
+std::vector<int> sheetsWithoutPrice(const Project &project)
+{
+    std::vector<int> list;
+    for (size_t i = 0; i < project.sheets.size(); ++i) {
+        const StockSheet &s = project.sheets[i];
+        if (!s.enabled || s.price > 0 || validateSheet(s) != Problem::None) {
+            continue;
+        }
+        const bool used = std::any_of(project.parts.begin(), project.parts.end(), [&](const Part &part) {
+            return part.enabled && part.quantity > 0 && part.length > 0 && part.width > 0
+                && (!project.options.considerMaterial
+                    || (materialKey(part.material) == materialKey(s.material) && effectiveThickness(part, project) == effectiveThickness(s, project)));
+        });
+        if (used) {
+            list.push_back(int(i));
+        }
+    }
+    return list;
+}
+
+std::vector<int> barsWithoutPrice(const Project &project)
+{
+    std::vector<int> list;
+    for (size_t i = 0; i < project.linearStock.size(); ++i) {
+        const LinearStock &s = project.linearStock[i];
+        if (!s.enabled || s.price > 0 || validateLinearStock(s) != Problem::None) {
+            continue;
+        }
+        const bool used = std::any_of(project.linearParts.begin(), project.linearParts.end(), [&](const LinearPart &part) {
+            return part.enabled && part.quantity > 0 && part.length > 0
+                && (!project.options.considerMaterial || materialKey(part.material) == materialKey(s.material));
+        });
+        if (used) {
+            list.push_back(int(i));
+        }
+    }
+    return list;
 }
 
 } // namespace KutList

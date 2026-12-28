@@ -8,6 +8,7 @@
 #include <QTest>
 
 #include <map>
+#include <random>
 
 using namespace KutList;
 
@@ -970,6 +971,89 @@ private Q_SLOTS:
         const Solution w = Optimizer::optimize(p);
         QVERIFY(s.sheets.size() <= w.sheets.size());
         QVERIFY(s.stats.fenceSettings <= w.stats.fenceSettings);
+    }
+
+    void costObjective()
+    {
+        // Two small sheets have less waste, but the large one is cheaper.
+        Project p = baseProject(10000, 5000);
+        p.sheets[0].price = 30;
+        StockSheet large = p.sheets[0];
+        large.length = 25000;
+        large.width = 10000;
+        large.price = 50;
+        p.sheets.push_back(large);
+        p.parts.push_back(makePart(10000, 5000, 2));
+        const Solution waste = Optimizer::optimize(p);
+        QCOMPARE(waste.stats.materialCost, 60.0);
+        p.options.objective = Objective::MinimizeCost;
+        const Solution cost = Optimizer::optimize(p);
+        QVERIFY(cost.unplaced.empty());
+        verifyGeometry(p, cost);
+        QCOMPARE(cost.stats.materialCost, 50.0);
+
+        // Limited stock is respected, parts are never left out to save money.
+        p.sheets[1].quantity = 1;
+        p.parts[0].quantity = 7; // five fit on the large sheet
+        const Solution limited = Optimizer::optimize(p);
+        QVERIFY(limited.unplaced.empty());
+        QCOMPARE(limited.stats.materialCost, 50.0 + 2 * 30.0);
+
+        // Sheets with a better priority are still used first.
+        p.parts[0].quantity = 2;
+        p.sheets[0].priority = p.sheets[1].priority - 1;
+        QCOMPARE(Optimizer::optimize(p).stats.materialCost, 60.0);
+    }
+
+    void costDoesNotDependOnTheSeed()
+    {
+        // Only some seeds found the cheapest set of sheets for these parts
+        // before sets were tried one by one.
+        Project p = baseProject(25000, 12100);
+        p.kerf = 40;
+        p.options.randomRuns = 100;
+        p.options.generations = 20;
+        p.options.objective = Objective::MinimizeCost;
+        p.sheets[0].price = 28.0;
+        p.sheets[0].grain = Grain::Length;
+        auto addSheet = [&](Length l, Length w, double price) {
+            StockSheet s = p.sheets[0];
+            s.length = l;
+            s.width = w;
+            s.price = price;
+            p.sheets.push_back(s);
+        };
+        addSheet(25000, 6000, 15.2);
+        addSheet(20900, 8000, 15.5);
+        addSheet(42000, 8000, 31.1);
+        std::mt19937 rng(3);
+        for (int i = 0; i < 9; ++i) {
+            const Length l = 3000 + Length(rng() % 130) * 100;
+            const Length w = 1500 + Length(rng() % 40) * 100;
+            p.parts.push_back(makePart(l, w, 1 + int(rng() % 3), Grain::Length));
+        }
+        for (quint32 seed = 1; seed <= 4; ++seed) {
+            p.options.seed = seed;
+            const Solution s = Optimizer::optimize(p);
+            QVERIFY(s.unplaced.empty());
+            verifyGeometry(p, s);
+            QCOMPARE(s.stats.materialCost, 43.2);
+        }
+    }
+
+    void sheetsWithoutPriceAreReported()
+    {
+        Project p = baseProject(28000, 20700);
+        p.sheets[0].material = QStringLiteral("Oak");
+        p.sheets.push_back(p.sheets[0]);
+        p.sheets[1].price = 20;
+        p.sheets.push_back(p.sheets[0]);
+        p.sheets[2].material = QStringLiteral("Birch"); // no part needs it
+        p.sheets.push_back(p.sheets[0]);
+        p.sheets[3].enabled = false;
+        p.parts.push_back(makePart(6000, 4000));
+        p.parts[0].material = QStringLiteral("Oak");
+        QCOMPARE(sheetsWithoutPrice(p), std::vector<int>{0});
     }
 
     void geneticSearchIsDeterministic()

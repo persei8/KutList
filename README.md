@@ -6,7 +6,7 @@
 > Check the cutting plans before you cut expensive material, and please report problems in the
 > [issue tracker](https://github.com/persei8/KutList/issues).
 
-KutList optimizes cutting layouts for both sheet material (guillotine cuts) and linear stock such as bars and battens. It takes into account saw kerf, edge trim, grain direction, material and thickness, stock quantities with priorities, and edge banding with optional thickness compensation. For large sheets it can plan rough pre-cuts with a hand saw first. You can optimize for least waste, fewest cuts or fewest fence changes. Data entry works in spreadsheet-style tables, with copy and paste to and from LibreOffice, CSV import and full undo/redo. The output includes dimensioned cutting plans with statistics and costs, PDF plans, part labels with QR codes, and CSV, SVG and PNG exports. There is also a full-screen workshop mode, offcut stock management and a command-line tool.
+KutList optimizes cutting layouts for both sheet material (guillotine cuts) and linear stock such as bars and battens. It takes into account saw kerf, edge trim, grain direction, material and thickness, stock quantities with priorities, and edge banding with optional thickness compensation. For large sheets it can plan rough pre-cuts with a hand saw first. You can optimize for least waste, fewest cuts, fewest fence changes or lowest cost. Data entry works in spreadsheet-style tables, with copy and paste to and from LibreOffice, CSV import and full undo/redo. The output includes dimensioned cutting plans with statistics and costs, PDF plans, part labels with QR codes, and CSV, SVG and PNG exports. There is also a full-screen workshop mode, offcut stock management and a command-line tool.
 
 Website and user guide: (https://persei8.github.io/KutList/)
 
@@ -71,7 +71,7 @@ An example project is in [`docs/examples/base-cabinet.kutlist`](docs/examples/ba
   - grain direction of parts and sheets
   - materials by name (parts go only on sheets of the same material)
   - stock quantities, unlimited stock and sheet priorities (use offcuts first)
-  - goal: least waste, fewest cuts or fewest fence changes; optional direction of the first cut
+  - goal: least waste, fewest cuts, fewest fence changes or lowest cost; optional direction of the first cut
 - Pre-cut for large sheets: pieces larger than the table saw limit are first divided with rough
   cuts (hand saw). A rough cut takes the hand saw kerf plus its inaccuracy on both sides
   (defaults: limit 1500 × 800 mm, kerf 2.5 mm, inaccuracy 3 mm, so 8.5 mm per rough cut). The cut

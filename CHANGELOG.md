@@ -6,12 +6,17 @@ All notable changes to KutList are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- New goal Lowest cost: chooses the sheet sizes and bars with the lowest total price, then the plan with the fewest cuts. A message names sheets and bars without a price, as they count as free
+
 ### Changed
 
 - The same project now gives the same plan on Linux, Windows and macOS. Plans can therefore differ from those of earlier versions
 
 ### Fixed
 
+- kutlist-cli left the bars out of the printed cost
 - Pre-cutting: if the waste beside a part was narrower than the kerf, the cut could be missing from the plan, or the workshop mode showed it without the piece to be cut
 
 ## [0.1.2] - 2026-12-25

@@ -69,6 +69,50 @@ private Q_SLOTS:
         verifyBars(p, s);
     }
 
+    void costObjective()
+    {
+        // One long bar wastes less, but two short ones are cheaper.
+        Project p = barProject();
+        p.kerf = 0;
+        p.linearStock[0].price = 10;
+        LinearStock small = p.linearStock[0];
+        small.length = 15000;
+        small.price = 4;
+        p.linearStock.push_back(small);
+        p.linearParts.push_back(piece(12000, 2));
+        const Solution waste = Optimizer::optimize(p);
+        QCOMPARE(waste.stats.linearCost, 10.0);
+        p.options.objective = Objective::MinimizeCost;
+        const Solution cost = Optimizer::optimize(p);
+        QVERIFY(cost.unplacedLinear.empty());
+        QCOMPARE(cost.stats.linearCost, 8.0);
+        verifyBars(p, cost);
+
+        // Limited stock is respected, no piece is left out to save money.
+        p.linearStock[1].quantity = 1;
+        const Solution limited = Optimizer::optimize(p);
+        QVERIFY(limited.unplacedLinear.empty());
+        QCOMPARE(limited.stats.linearCost, 10.0);
+
+        // Bars with a better priority are still used first.
+        p.linearStock[1].quantity = 0;
+        p.linearStock[0].priority = -1;
+        QCOMPARE(Optimizer::optimize(p).stats.linearCost, 10.0);
+    }
+
+    void barsWithoutPriceAreReported()
+    {
+        Project p = barProject();
+        p.linearStock[0].material = QStringLiteral("Oak");
+        p.linearStock.push_back(p.linearStock[0]);
+        p.linearStock[1].price = 5;
+        p.linearStock.push_back(p.linearStock[0]);
+        p.linearStock[2].material = QStringLiteral("Pine"); // no part needs it
+        p.linearParts.push_back(piece(5000, 1));
+        p.linearParts[0].material = QStringLiteral("Oak");
+        QCOMPARE(barsWithoutPrice(p), std::vector<int>{0});
+    }
+
     void kerfNeedsRoom()
     {
         Project p = barProject();

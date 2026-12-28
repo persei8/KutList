@@ -1068,6 +1068,12 @@ msgctxt "optimization goal"
 msgid "Fewest fence changes"
 msgstr "Wenig Anschlagwechsel"
 
+#: src/app/qml/OptionsView.qml:175 src/app/qml/ResultPage.qml:32
+#, kde-format
+msgctxt "optimization goal"
+msgid "Lowest cost"
+msgstr "Geringste Kosten"
+
 #: src/app/qml/ResultPage.qml:33 src/app/qml/OptionsView.qml:186
 #, kde-format
 msgctxt "first cut direction"
@@ -1215,6 +1221,15 @@ msgstr[1] ""
 "%1 Teile sind größer als die Grenze der Tischkreissäge und müssen mit der "
 "Handkreissäge geschnitten werden. Sie sind in der Teileliste und im Plan "
 "markiert."
+
+#: src/app/qml/ResultPage.qml:211
+#, kde-format
+msgid ""
+"The goal is the lowest cost, but these sheets or bars have no price and "
+"count as free: %1"
+msgstr ""
+"Das Ziel ist „Geringste Kosten“, aber diese Platten oder Stäbe haben keinen "
+"Preis und zählen als kostenlos: %1"
 
 #: src/app/qml/ResultPage.qml:213
 #, kde-format

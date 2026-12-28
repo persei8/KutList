@@ -29,7 +29,7 @@ Kirigami.ScrollablePage {
         ProjectController.revision
         return ProjectController.option(key)
     }
-    readonly property var goalNames: [i18nc("optimization goal", "Least waste"), i18nc("optimization goal", "Fewest cuts"), i18nc("optimization goal", "Fewest fence changes")]
+    readonly property var goalNames: [i18nc("optimization goal", "Least waste"), i18nc("optimization goal", "Fewest cuts"), i18nc("optimization goal", "Fewest fence changes"), i18nc("optimization goal", "Lowest cost")]
     readonly property var firstCutNames: [i18nc("first cut direction", "Automatic"), i18nc("first cut direction", "Along the sheet length (rip)"), i18nc("first cut direction", "Across the sheet (cross cut)")]
 
     // A menu entry that selects one value of an optimizer option, shown as a
@@ -95,6 +95,7 @@ Kirigami.ScrollablePage {
                         OptionItem { key: "objective"; value: 0; text: page.goalNames[0]; QQC2.ButtonGroup.group: goalGroup }
                         OptionItem { key: "objective"; value: 1; text: page.goalNames[1]; QQC2.ButtonGroup.group: goalGroup }
                         OptionItem { key: "objective"; value: 2; text: page.goalNames[2]; QQC2.ButtonGroup.group: goalGroup }
+                        OptionItem { key: "objective"; value: 3; text: page.goalNames[3]; QQC2.ButtonGroup.group: goalGroup }
                         QQC2.MenuSeparator {}
                         MenuSection { text: i18nc("@title:menu", "First Cut") }
                         OptionItem { key: "firstCut"; value: 0; text: page.firstCutNames[0]; QQC2.ButtonGroup.group: firstCutGroup }
@@ -200,6 +201,14 @@ Kirigami.ScrollablePage {
             text: i18np("1 part is larger than the table saw limit and has to be cut with the hand saw. It is marked in the parts table and in the plan.",
                         "%1 parts are larger than the table saw limit and have to be cut with the hand saw. They are marked in the parts table and in the plan.",
                         ProjectController.statistics.oversized ?? 0)
+        }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            visible: ProjectController.stockWithoutPrice.length > 0
+            type: Kirigami.MessageType.Warning
+            text: i18n("The goal is the lowest cost, but these sheets or bars have no price and count as free: %1", ProjectController.stockWithoutPrice.join(", "))
         }
 
         Kirigami.InlineMessage {

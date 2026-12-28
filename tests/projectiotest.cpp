@@ -146,6 +146,15 @@ private Q_SLOTS:
         QVERIFY(r.project == p);
     }
 
+    void costObjectiveRoundTrip()
+    {
+        Project p;
+        p.options.objective = Objective::MinimizeCost;
+        const auto r = ProjectIO::fromJson(ProjectIO::toJson(p));
+        QVERIFY(r.ok);
+        QCOMPARE(r.project.options.objective, Objective::MinimizeCost);
+    }
+
     void decimalsAreKept()
     {
         Project p;

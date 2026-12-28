@@ -38,15 +38,18 @@ struct OpenBar {
 };
 
 enum class Fit { First, Best };
-enum class StockChoice { Longest, Shortest };
+enum class StockChoice { Longest, Shortest, Cheapest /* per length */ };
 
 struct Config {
     std::vector<int> order;
     Fit fit = Fit::Best;
     StockChoice stock = StockChoice::Longest;
+    /// Lowest cost only: how many bars of each kind to take before others are
+    /// tried, by position in Group::stock. Empty = no such limits.
+    std::vector<int> wanted = {};
 };
 
-using Score = std::array<qint64, 5>;
+using Score = std::array<qint64, 6>;
 
 struct Result {
     std::vector<OpenBar> bars;
@@ -60,6 +63,7 @@ public:
     Packer(const Project &p, const Group &g)
         : m_p(p)
         , m_g(g)
+        , m_byCost(p.options.objective == Objective::MinimizeCost)
     {
     }
 
@@ -107,7 +111,7 @@ public:
                 }
             }
             if (best < 0) {
-                const int s = chooseStock(len, remaining, cfg.stock);
+                const int s = chooseStock(len, remaining, cfg, res);
                 if (s < 0) {
                     res.unplaced.push_back(idx);
                     continue;
@@ -130,6 +134,36 @@ public:
     }
 
 private:
+    /// Stock for a new bar, with the wanted numbers of cfg if possible. They
+    /// never override the priorities.
+    int chooseStock(Length len, const std::vector<int> &remaining, const Config &cfg, const Result &res) const
+    {
+        const int pos = chooseStock(len, remaining, cfg.stock);
+        if (pos < 0 || cfg.wanted.empty()) {
+            return pos;
+        }
+        std::vector<int> left = cfg.wanted;
+        for (const OpenBar &bar : res.bars) {
+            --left[bar.stockPos];
+        }
+        for (size_t i = 0; i < left.size(); ++i) {
+            left[i] = std::min(left[i], remaining[i]);
+        }
+        const int wantedPos = chooseStock(len, left, cfg.stock);
+        return wantedPos >= 0 && stock(wantedPos).priority == stock(pos).priority ? wantedPos : pos;
+    }
+
+    const LinearStock &stock(int stockPos) const
+    {
+        return m_p.linearStock[m_g.stock[stockPos]];
+    }
+
+    /// Price in hundredths of the currency.
+    qint64 price(int stockPos) const
+    {
+        return qRound64(stock(stockPos).price * 100.0);
+    }
+
     int chooseStock(Length len, const std::vector<int> &remaining, StockChoice choice) const
     {
         int best = -1;
@@ -149,6 +183,13 @@ private:
                 }
                 continue;
             }
+            if (choice == StockChoice::Cheapest) {
+                // Price per usable length, compared without division.
+                if (price(int(i)) * usable(best) < price(best) * usable(int(i))) {
+                    best = int(i);
+                }
+                continue;
+            }
             if (choice == StockChoice::Longest ? a.length > b.length : a.length < b.length) {
                 best = int(i);
             }
@@ -156,7 +197,7 @@ private:
         return best;
     }
 
-    /// Replaces each bar by the shortest available stock that still holds its pieces.
+    /// Replaces each bar by the shortest (or cheapest) available stock that still holds its pieces.
     void downsize(Result &res, std::vector<int> &remaining) const
     {
         for (OpenBar &bar : res.bars) {
@@ -168,7 +209,7 @@ private:
                 }
                 const LinearStock &a = m_p.linearStock[m_g.stock[i]];
                 const LinearStock &b = m_p.linearStock[m_g.stock[best]];
-                if (a.priority < b.priority || (a.priority == b.priority && a.length < b.length)) {
+                if (a.priority < b.priority || (a.priority == b.priority && better(int(i), best))) {
                     best = int(i);
                 }
             }
@@ -181,6 +222,15 @@ private:
         }
     }
 
+    /// True if stock a is the better one for pieces that fit on both.
+    bool better(int a, int b) const
+    {
+        if (m_byCost && price(a) != price(b)) {
+            return price(a) < price(b);
+        }
+        return stock(a).length < stock(b).length;
+    }
+
     Score score(const Result &res) const
     {
         Length unplacedLength = 0;
@@ -189,16 +239,26 @@ private:
         }
         Length total = 0;
         Length largestOffcut = 0;
+        qint64 cost = 0;
         for (const OpenBar &bar : res.bars) {
             total += bar.end;
+            cost += m_byCost ? price(bar.stockPos) : 0;
             largestOffcut = std::max(largestOffcut, usable(bar.stockPos) - needed(bar.items));
         }
-        return {qint64(res.unplaced.size()), unplacedLength, total, qint64(res.bars.size()), -largestOffcut};
+        return {qint64(res.unplaced.size()), unplacedLength, cost, total, qint64(res.bars.size()), -largestOffcut};
     }
 
     const Project &m_p;
     const Group &m_g;
+    const bool m_byCost;
 };
+
+/// Random number of wanted bars of one kind: often none, sometimes any number.
+int randomWanted(std::mt19937 &rng, int items)
+{
+    const int v = int(rng() % 4);
+    return v == 0 ? 0 : (v == 1 ? INT_MAX : 1 + int(rng() % quint32(std::clamp(items, 1, 12))));
+}
 
 } // namespace
 
@@ -275,12 +335,30 @@ void LinearOptimizer::optimize(const Project &project, Solution &solution, const
                 consider(Config{sorted, fit, sc});
             }
         }
+        const bool byCost = project.options.objective == Objective::MinimizeCost && g.stock.size() > 1;
+        if (byCost) {
+            for (Fit fit : {Fit::First, Fit::Best}) {
+                consider(Config{sorted, fit, StockChoice::Cheapest});
+            }
+        }
         const int runs = std::max(0, project.options.randomRuns);
         for (int r = 0; r < runs && !cancel.load(std::memory_order_relaxed); ++r) {
             Config cfg = bestCfg;
             shuffle(cfg.order, rng);
             cfg.fit = rng() % 2 ? Fit::Best : Fit::First;
             cfg.stock = rng() % 2 ? StockChoice::Longest : StockChoice::Shortest;
+            if (byCost) {
+                if (rng() % 2) {
+                    cfg.order = sorted; // the mix of bars matters more than the order
+                }
+                if (rng() % 3 == 0) {
+                    cfg.stock = StockChoice::Cheapest;
+                }
+                cfg.wanted.resize(g.stock.size());
+                for (int &w : cfg.wanted) {
+                    w = randomWanted(rng, int(g.items.size()));
+                }
+            }
             consider(std::move(cfg));
         }
         // Local search: swap two pieces in the order of the best run.
@@ -288,6 +366,10 @@ void LinearOptimizer::optimize(const Project &project, Solution &solution, const
             for (int r = 0; r < runs && !cancel.load(std::memory_order_relaxed); ++r) {
                 Config cfg = bestCfg;
                 std::swap(cfg.order[rng() % cfg.order.size()], cfg.order[rng() % cfg.order.size()]);
+                if (byCost && rng() % 2) {
+                    cfg.wanted.resize(g.stock.size(), INT_MAX);
+                    cfg.wanted[rng() % cfg.wanted.size()] = randomWanted(rng, int(g.items.size()));
+                }
                 Result res = packer.run(cfg);
                 ++solution.runs;
                 if (res.score <= best.score) {
